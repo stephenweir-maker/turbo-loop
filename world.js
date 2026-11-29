@@ -52,6 +52,14 @@ function instanced(geo, list, mat, colors, cast, animated) {
     im.frustumCulled = true; SH(im, cast !== false, true); scene.add(im); if (!first) first = im; }
   return first;
 }
+// round 46: small static prop sets baked into ONE merged vertex-coloured mesh (one draw call for the whole set, instead of an
+// InstancedMesh split into 300 m chunks); list items as for instanced(): [x, y, z, ry, scale, sx, sy, sz]; colours multiply
+// the geometry's own vertex colours the way an instance colour does
+function bakeSet(geo, list, mat, colors, cast) { if (!list.length) return null; const base = geo.index ? geo.toNonIndexed() : geo, parts = [];
+  list.forEach((t, j) => { const g = base.clone(); const sc = t[4] || 1; g.applyMatrix4(MX(t[0], t[1], t[2], t[3] || 0, t[5] || sc, t[6] || sc, t[7] || sc)); const n = g.attributes.position.count, cs = new Float32Array(n * 3), bc = g.attributes.color ? g.attributes.color.array : null, c = colors ? colors[j] : null;
+    for (let i = 0; i < n; i++) { cs[i * 3] = (bc ? bc[i * 3] : 1) * (c ? c.r : 1); cs[i * 3 + 1] = (bc ? bc[i * 3 + 1] : 1) * (c ? c.g : 1); cs[i * 3 + 2] = (bc ? bc[i * 3 + 2] : 1) * (c ? c.b : 1); }
+    g.setAttribute('color', new THREE.BufferAttribute(cs, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); g.computeVertexNormals(); parts.push(g); });
+  const m = new THREE.Mesh(merge(parts), mat || vcMat); SH(m, !!cast, true); scene.add(m); return m; }
 // mesh builder for hand-made quads with world-scale UVs and optional vertex colours
 function MB() { const b = { pos: [], uv: [], col: [], idx: [] }; b.quad = (a, c, d, e, uvs, cl) => { const o = b.pos.length / 3; for (const v of [a, c, d, e]) b.pos.push(v[0], v[1], v[2]); if (uvs) for (const u of uvs) b.uv.push(u[0], u[1]); else b.uv.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) { const cc = cl || col(0xffffff); b.col.push(cc.r, cc.g, cc.b); } b.idx.push(o, o + 1, o + 2, o, o + 2, o + 3); };
   b.mesh = (mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); g.setIndex(b.idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); return m; }; return b; }
@@ -91,19 +99,30 @@ scene.fog = new THREE.Fog(0xcfe9f6, 700, 2400);
 
 // ---------------- coastline, sea, terrain ----------------
 // the north coast follows the clifftop road and the lighthouse turn a few metres past the parapet: a sheer drop to the sea
-const CLIFFPTS = (() => { const out = []; for (let s = AT(14, 120); s <= AT(17, 25); s += 20) { const i = sIdx(s), p = S[i]; const o = p.wr + 9; out.push([p.x + p.nx * o, p.z + p.nz * o]); } return out; })();
+// round 46: the cliff edge is 3.5 m past the sea-side rail along the clifftop, the sweeper and the lighthouse turn (it was 9 m
+// past a parapet, so the sea was out of sight); the lighthouse stands on a rocky point just outside the exit of its own turn,
+// where the chase camera looks through most of the turn; the coast then runs down the west side of the headland meadow
+const CLIFF_EDGE = 3.5, CLIFF0 = AT(15, -15), CLIFF1 = AT(17, 124);
+const cliffEdgeAt = s => CLIFF_EDGE + 5.5 * (1 - smoothstep(AT(14, 140), CLIFF0, s));
+const LH = (() => { const p = S[sIdx(AT(18, -2))]; const o = p.wr + 32; return { x: p.x + p.nx * o, z: p.z + p.nz * o }; })();
+const CLIFFPTS = (() => { const out = []; for (let s = AT(14, 110); s <= CLIFF1; s += 6) { const i = sIdx(s), p = S[i]; const o = p.wr + cliffEdgeAt(s); out.push([p.x + p.nx * o, p.z + p.nz * o]); }
+  const e = out[out.length - 1], a0 = Math.atan2(e[1] - LH.z, e[0] - LH.x); // round the point, seaward, then down the headland's west side
+  for (let k = 1; k <= 9; k++) { const a = a0 - k * 0.42, R = 14 + 3 * Math.sin(k * 1.7); out.push([LH.x + Math.cos(a) * R, LH.z + Math.sin(a) * R]); }
+  for (let s = AT(18, 40); s <= AT(18, 130); s += 15) { const i = sIdx(s), p = S[i]; const o = 50 + 4 * Math.sin(s * 0.05); out.push([p.x + p.nx * o, p.z + p.nz * o]); } return out; })();
+const NCLIFF = (() => { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of CLIFFPTS.slice(0, CLIFFPTS.length - 7)) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[1]); z1 = Math.max(z1, q[1]); } return { x0: x0 - 20, x1: x1 + 30, z0: z0 - 160, z1: z1 + 6 }; })();
 const LAND = [[-240, 12], [1700, 12], [1700, -870], [460, -870], ...CLIFFPTS, [-22, -620], [-60, -570], [-105, -510], [-122, -462], [-98, -425], [-82, -390], [-96, -332], [-140, -302], [-185, -318], [-218, -312], [-232, -300], [-229, -265], [-238, -205], [-248, -146], [-259, -87], [-262, -45], [-250, -5]]; // the beach: sand runs ~20 m from the boardwalk down to the water, so the waves visibly come in off the sea
 const LAGOON = [[-136, -13], [-62, -13], [-56, -80], [-108, -96], [-142, -58]];
 function inPoly(P, x, z) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (((a[1] > z) !== (b[1] > z)) && (x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0])) c = !c; } return c; }
 function segDist(P, x, z) { let m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], b = P[i]; const dx = b[0] - a[0], dz = b[1] - a[1]; const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t)); } return m; }
 function coastDist(x, z) { const land = inPoly(LAND, x, z) && !inPoly(LAGOON, x, z); const d = Math.min(segDist(LAND, x, z), segDist(LAGOON, x, z)); return land ? d : -d; }
 const noise2 = (x, z) => Math.sin(x * 0.021 + Math.sin(z * 0.017) * 1.7) * Math.cos(z * 0.019 - x * 0.006) + 0.5 * Math.sin(x * 0.053 + z * 0.047);
-const LH = (() => { const p = S[sIdx(AT(16, 0.5 * 80 * 100 * DEG))]; const R = 80 * track.L / SIM.TRACK_POINTS.total; return { x: p.x - p.nx * R, z: p.z - p.nz * R }; })();
+const HEADP = (() => { const a = S[sIdx(AT(17, 80))], b = S[sIdx(AT(18, 60))]; return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }; })(); // the high ground round the lighthouse turn and the headland
 const ROCK = { x: -25, z: -505 };
 function baseH(x, z) {
   let h = 3.2 + noise2(x, z) * 1.2;
   h += smoothstep(430, 780, -z) * smoothstep(-60, 120, x) * 26;                        // hills rising to the north cliffs
-  { const g = Math.exp(-((x - LH.x) ** 2 + (z - LH.z) ** 2) / (2 * 95 * 95)); h = h + (30.5 - h) * Math.min(1, g * 1.6); } // lighthouse headland: a level plateau at road height
+  { const g = Math.exp(-((x - HEADP.x) ** 2 + (z - HEADP.z) ** 2) / (2 * 105 * 105)); h = h + (31.5 - h) * Math.min(1, g * 1.6); } // lighthouse point and headland: a level plateau at road height (the dive cuts down through it)
+  { const g = Math.exp(-((x - LH.x) ** 2 + (z - LH.z) ** 2) / (2 * 16 * 16)); h = h + (30 - h) * Math.min(1, g * 1.4); } // the lighthouse point
   h += 52 * Math.exp(-((x - ROCK.x) ** 2 + (z - ROCK.z) ** 2) / (2 * 58 * 58));         // Gull Rock: the cave runs through it
   h += 13 * Math.exp(-((x - 90) ** 2 + (z + 330) ** 2) / (2 * 90 * 90)) + 8 * Math.exp(-((x + 70) ** 2 + (z + 200) ** 2) / (2 * 70 * 70));
   h += smoothstep(520, 1000, x) * 24;
@@ -120,6 +139,7 @@ function nearRoad(x, z, skipS) {
 function WRAPS(d) { const L = track.L; d = ((d % L) + L) % L; return d > L / 2 ? d - L : d; }
 function terrainH(x, z) {
   const cd = coastDist(x, z);
+  if (cd < 0 && x > NCLIFF.x0 && x < NCLIFF.x1 && z > NCLIFF.z0 && z < NCLIFF.z1) return -7.5 - Math.min(4, -cd * 0.08); // round 46: the north cliffs drop straight into the sea
   let b = baseH(x, z);
   const shore = smoothstep(-16, b > 12 ? 4 : 26, cd);
   b = -7.5 + (b + 7.5) * shore;
@@ -201,7 +221,7 @@ const M_ = (tex, c) => new THREE.MeshLambertMaterial({ map: tex, color: c || 0xf
 const settTex = canvasTex(256, 256, (g, w, h) => { const r = rnd(29); g.fillStyle = '#4c4743'; g.fillRect(0, 0, w, h); const n = 16, sz = w / n;
   for (let y = 0; y < n; y++) { const off = (y % 2) * sz / 2; for (let x = -1; x <= n; x++) { const v = 112 + r() * 46 | 0, t = r() * 14 | 0; g.fillStyle = `rgb(${v + t},${v + (t >> 1)},${v - 6})`; const px = x * sz + off + 1, py = y * sz + 1; g.fillRect(px, py, sz - 2.2, sz - 2.2); g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(px, py, sz - 2.2, 2); } } });
 const canalOn = i => ZI[i] === 'canal' && S[i].s >= F.water[0].s0 && S[i].s <= F.water[0].s1; // the canal proper (the zone starts 100 m earlier, at the corner onto it)
-strip(i => LATS(S[i]), 0, M_(settTex), { skip: i => notIn('prom', 'town', 'causeway', 'canal')(i) || canalOn(i), tile: 4 });
+strip(i => LATS(S[i]), 0, M_(settTex), { skip: i => notIn('prom', 'town', 'causeway', 'canal', 'hill')(i) || canalOn(i), tile: 4 }); // round 46: the cobbled town street carries on up the hill
 { const kerbStone = new THREE.MeshLambertMaterial({ color: 0xe9e2d3 }); const townish = notIn('prom', 'town', 'piazza', 'canal');
   strip(i => [S[i].rr, S[i].rr + 0.45], 0.05, kerbStone, { skip: townish }); strip(i => [-S[i].rl - 0.45, -S[i].rl], 0.05, kerbStone, { skip: i => townish(i) || canalOn(i) });
   // start grid: chequered line across the road and white grid boxes behind it
@@ -212,7 +232,10 @@ strip(i => LATS(S[i]), 0, M_(settTex), { skip: i => notIn('prom', 'town', 'cause
 strip(i => LATS(S[i]), 0, M_(tileTex), { skip: notIn('piazza'), tile: 4 });
 strip(i => [0.6, (S[i].rr + 0.6) / 2, S[i].rr], 0, M_(settTex), { skip: i => !canalOn(i), tile: 4 });
 strip(i => [-1.2, -0.3, 0.6], 0, M_(settTex), { skip: i => !canalOn(i), tile: 4 }); // under the canal wall (shows where the wall tapers in and out)
-strip(i => LATS(S[i]), 0, M_(asphaltTex), { skip: notIn('hill', 'cliff', 'headland'), tile: 6 });
+// round 46: the clifftop and the headland are a paved corniche (big grey-beige stone slabs) instead of a plain asphalt slab
+const corniTex = canvasTex(256, 256, (g, w, h) => { const r = rnd(191); g.fillStyle = '#6f6a62'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) { const off = (y % 2) * 32; for (let x = -1; x < 5; x++) { const v = 150 + r() * 40 | 0, t = r() * 10 | 0; g.fillStyle = `rgb(${v + t},${v + (t >> 1) - 4},${v - 14})`; g.fillRect(x * 64 + off + 2, y * 64 + 2, 60, 60);
+  for (let k = 0; k < 50; k++) { g.fillStyle = `rgba(80,70,60,${r() * 0.18})`; g.fillRect(x * 64 + off + r() * 58, y * 64 + r() * 58, 2 + r() * 3, 2); } g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x * 64 + off + 2, y * 64 + 2, 60, 3); } } });
+strip(i => LATS(S[i]), 0, M_(corniTex), { skip: notIn('cliff', 'headland'), tile: 4.5 });
 strip(i => LATS(S[i]), 0, new THREE.MeshLambertMaterial({ map: asphaltTex, color: 0xd6cabd, emissive: 0x2a2622 }), { skip: notIn('cave'), tile: 6 });
 strip(i => LATS(S[i]), 0, M_(plankTex), { skip: notIn('beach'), tile: 5 });
 // the canal lane: moving water, a little below the quay
@@ -222,7 +245,7 @@ strip(i => [-S[i].wl, -S[i].rl * 0.5, -2.7, -1.2], -0.04, M_(settTex), { skip: i
 strip(i => [-S[i].wl, -1.2], -1.4, M_(slabTex, 0x7a9890), { skip: i => !canalOn(i), tile: 4 }); // canal bed
 // edge lines on the asphalt, kerbs where the road opens out
 const lineMat = new THREE.MeshLambertMaterial({ color: 0xf8f4ea });
-strip(i => [S[i].rr - 0.75, S[i].rr - 0.4], 0.02, lineMat, { skip: notIn('hill', 'cliff', 'headland', 'cave') }); strip(i => [-S[i].rl + 0.4, -S[i].rl + 0.75], 0.02, lineMat, { skip: notIn('hill', 'cliff', 'headland', 'cave') });
+strip(i => [S[i].rr - 0.75, S[i].rr - 0.4], 0.02, lineMat, { skip: notIn('cave') }); strip(i => [-S[i].rl + 0.4, -S[i].rl + 0.75], 0.02, lineMat, { skip: notIn('cave') });
 const curbTex = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#e8283c'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#fff'; g.fillRect(0, h / 2, w, h / 2); });
 const curbMat = new THREE.MeshLambertMaterial({ map: curbTex });
 strip(i => [S[i].rr, S[i].rr + 1.2], 0.03, curbMat, { skip: notIn('hill', 'cliff', 'headland', 'beach'), tile: 3, uAcross: true }); strip(i => [-S[i].rl - 1.2, -S[i].rl], 0.03, curbMat, { skip: notIn('hill', 'cliff', 'headland', 'beach'), tile: 3, uAcross: true });
@@ -232,14 +255,14 @@ const kerbW = i => ({ hill: 1.2, cliff: 1.2, headland: 1.2, beach: 1.2 })[ZI[i]]
 { const caveFloor = new THREE.MeshLambertMaterial({ map: asphaltTex, color: 0x8a7e70, emissive: 0x1e1a16 }); const inCv = i => !(S[i].s > CAVE0 - 2.5 && S[i].s < CAVE1 + 2.5);
   strip(i => [S[i].rr, S[i].rr + 0.8, S[i].wr + 2.4], -0.03, caveFloor, { skip: inCv, tile: 6, flatY: (i, lat) => roadY(i, Math.min(lat, S[i].rr)) });
   strip(i => [-S[i].wl - 2.4, -S[i].rl - 0.8, -S[i].rl], -0.03, caveFloor, { skip: inCv, tile: 6, flatY: (i, lat) => roadY(i, Math.max(lat, -S[i].rl)) }); }
-strip(i => [S[i].rr + kerbW(i), Math.max(S[i].rr + kerbW(i) + 0.01, S[i].wr)], 0.012, vcMat, { skip: notIn('prom', 'town', 'piazza', 'canal', 'causeway'), color: i => ZC[ZI[i]], flatY: (i, lat) => roadY(i, lat) });
-strip(i => [Math.min(-S[i].rl - kerbW(i) - 0.01, -S[i].wl), -S[i].rl - kerbW(i)], 0.012, vcMat, { skip: i => notIn('prom', 'town', 'piazza', 'causeway', 'canal')(i) || canalOn(i), color: i => ZC[ZI[i]], flatY: (i, lat) => roadY(i, lat) });
+strip(i => [S[i].rr + kerbW(i), Math.max(S[i].rr + kerbW(i) + 0.01, S[i].wr)], 0.012, vcMat, { skip: notIn('prom', 'town', 'piazza', 'canal', 'causeway', 'hill'), color: i => ZI[i] === 'hill' ? ZC.town : ZC[ZI[i]], flatY: (i, lat) => roadY(i, lat) });
+strip(i => [Math.min(-S[i].rl - kerbW(i) - 0.01, -S[i].wl), -S[i].rl - kerbW(i)], 0.012, vcMat, { skip: i => notIn('prom', 'town', 'piazza', 'causeway', 'canal', 'hill')(i) || canalOn(i), color: i => ZI[i] === 'hill' ? ZC.town : ZC[ZI[i]], flatY: (i, lat) => roadY(i, lat) });
 
 // grass verges on the hill, the cliff road and the headland: blades, clover and the odd daisy, not flat paint
 { const grassTex = canvasTex(256, 256, (g, w, h) => { const r = rnd(97); g.fillStyle = '#62a845'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = r() < 0.5 ? 'rgba(40,110,40,.35)' : 'rgba(150,205,90,.35)'; const x = r() * w, y = r() * h; g.beginPath(); g.ellipse ? g.ellipse(x, y, 3 + r() * 5, 2 + r() * 3, r() * 3, 0, 7) : g.arc(x, y, 3, 0, 7); g.fill(); }
     g.lineWidth = 1.3; for (let i = 0; i < 1600; i++) { const x = r() * w, y = r() * h; g.strokeStyle = r() < 0.5 ? 'rgba(35,95,35,.55)' : 'rgba(170,220,110,.5)'; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 4); g.stroke(); }
     for (let i = 0; i < 40; i++) { const x = r() * w, y = r() * h; g.fillStyle = r() < 0.7 ? '#ffffff' : '#ffd23a'; g.fillRect(x, y, 2.5, 2.5); } });
-  const grassM = M_(grassTex); const gz = notIn('hill', 'cliff', 'headland');
+  const grassM = M_(grassTex); const gz = notIn('cliff', 'headland');
   strip(i => [S[i].rr + kerbW(i), Math.max(S[i].rr + kerbW(i) + 0.01, S[i].wr)], 0.012, grassM, { skip: gz, tile: 5, flatY: (i, lat) => roadY(i, lat) });
   strip(i => [Math.min(-S[i].rl - kerbW(i) - 0.01, -S[i].wl), -S[i].rl - kerbW(i)], 0.012, grassM, { skip: gz, tile: 5, flatY: (i, lat) => roadY(i, lat) }); }
 // beach verges: warm sand with grain and ripples (also the sand cut inside the beach corner)
@@ -265,7 +288,7 @@ strip(i => [Math.min(-S[i].rl - kerbW(i) - 0.01, -S[i].wl), -S[i].rl - kerbW(i)]
   if (zeb.length) scene.add(SH(new THREE.Mesh(merge(zeb), vcMat), false, true)); }
 // ---------------- walls by zone: stone parapets, retaining walls, sea walls, the boardwalk fence ----------------
 // (in town the buildings themselves are the walls)
-const WALLSTYLE = { town: [1.2, 1.2, 0xeadcc2], prom: [0, 1.0, 0xf0e4cc], piazza: [1.1, 1.1, 0xf0e4cc], canal: [1.2, 0, 0xe2d2b4], hill: [1.5, 1.5, 0xe4d4b8], cliff: [2.2, 0.95, 0xe4d4b8], headland: [0.95, 0.8, 0xe4d4b8], beach: [0, 0, 0], causeway: [1.0, 1.0, 0xeadcc2] };
+const WALLSTYLE = { town: [1.2, 1.2, 0xeadcc2], prom: [0, 1.0, 0xf0e4cc], piazza: [1.1, 1.1, 0xf0e4cc], canal: [1.2, 0, 0xe2d2b4], hill: [1.5, 1.5, 0xe4d4b8], cliff: [2.2, 0.45, 0xe4d4b8], headland: [0.95, 0.8, 0xe4d4b8], beach: [0, 0, 0], causeway: [1.0, 1.0, 0xeadcc2] };
 const wallMat = new THREE.MeshLambertMaterial({ map: stoneTex, vertexColors: true, side: THREE.DoubleSide });
 for (const side of [1, -1]) {
   const b = MB();
@@ -341,19 +364,85 @@ let W_tram = null;
     rb.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); }
 }
 
+// ---------------- round 46: the cliff edge along the clifftop, the sweeper and the lighthouse turn ----------------
+// A low stone kerb wall with a white rail on the sea side, a strip of grass to the edge 3.5 m beyond, then the rock face
+// straight down to the surf (the terrain beyond the coast line drops to the sea bed here), sea stacks and boats below.
+// Everything is merged per material: verge 1, rail 1, posts 1 (instanced), rock face 1, surf 1, stacks 1.
+{
+  const inC = i => !(S[i].s >= CLIFF0 - 6 && S[i].s <= CLIFF1 + 4);
+  const vergeTex = canvasTex(128, 128, (g, w, h) => { const r = rnd(141); g.fillStyle = '#6cb04a'; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { g.fillStyle = r() < 0.5 ? 'rgba(40,110,40,.4)' : 'rgba(170,220,110,.4)'; g.fillRect(r() * w, r() * h, 1 + r() * 2, 2 + r() * 3); }
+    for (let k = 0; k < 70; k++) { g.fillStyle = ['#ffffff', '#ffd23a', '#ff6aa8', '#b45cff'][(r() * 4) | 0]; g.fillRect(r() * w, r() * h, 2.5, 2.5); } });
+  strip(i => [S[i].wr + 0.55, S[i].wr + cliffEdgeAt(S[i].s) + 0.3], 0.01, M_(vergeTex), { skip: inC, tile: 4, flatY: (i, lat) => roadY(i, S[i].rr + 1.2) });
+  // white rail on the kerb wall: posts every 2.4 m (instanced) and two rails (vertical ribbons, so they never vanish edge-on)
+  const posts = [], rail = MB(); const rc = col(0xf6f8fb);
+  for (let s = CLIFF0; s < CLIFF1; s += 2.4) { const i = sIdx(s), p = S[i], o = p.wr + 0.3; posts.push([p.x + p.nx * o, roadY(i, p.rr + 1.2) + 0.45, p.z + p.nz * o, -p.a, 1]); }
+  for (let s = CLIFF0; s < CLIFF1; s += 1) { const i = sIdx(s), j = sIdx(s + 1), p = S[i], q = S[j], o1 = p.wr + 0.3, o2 = q.wr + 0.3, y1 = roadY(i, p.rr + 1.2), y2 = roadY(j, q.rr + 1.2);
+    for (const hy of [0.85, 1.25]) rail.quad([p.x + p.nx * o1, y1 + hy - 0.045, p.z + p.nz * o1], [q.x + q.nx * o2, y2 + hy - 0.045, q.z + q.nz * o2], [q.x + q.nx * o2, y2 + hy + 0.045, q.z + q.nz * o2], [p.x + p.nx * o1, y1 + hy + 0.045, p.z + p.nz * o1], null, rc); }
+  rail.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  { const pg = new THREE.BoxGeometry(0.12, 0.85, 0.12); pg.translate(0, 0.42, 0); bakeSet(pg, posts, new THREE.MeshLambertMaterial({ vertexColors: true }), posts.map(() => col(0xf6f8fb))); }
+  // the rock face: follows the coast line round the clifftop and the lighthouse point, from the top of the ground down into the sea
+  const pts = CLIFFPTS.slice(0, CLIFFPTS.length - 7), face = { pos: [], col: [], idx: [] }, surf = MB(), r = rnd(151);
+  const ROWS = [0, 0.12, 0.3, 0.55, 0.8, 1.0], RKC = [0xdcc6a2, 0xcdb592, 0xbfa684, 0xd6bf98].map(col), WET = col(0x7d6e5e), TOPG = col(0x6aa84a);
+  let prevRow = -1;
+  for (let k = 0; k < pts.length; k++) { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], tx = b[0] - a[0], tz = b[1] - a[1], tl = Math.hypot(tx, tz) || 1;
+    let nx = tz / tl, nz = -tx / tl; const x0 = pts[k][0], z0 = pts[k][1]; if (coastDist(x0 + nx * 4, z0 + nz * 4) > coastDist(x0 - nx * 4, z0 - nz * 4)) { nx = -nx; nz = -nz; } // seaward
+    const nr = nearRoad(x0, z0), top = (nr && nr.d < 24 ? roadY(nr.i, S[nr.i].rr + 1.2) : terrainH(x0 - nx * 1.2, z0 - nz * 1.2)) + 0.02, bot = -3.2, row = face.pos.length / 3;
+    for (let q = 0; q < ROWS.length; q++) { const f = ROWS[q], out = q === 0 ? 0 : f * 2.2 + 0.9 * Math.sin(k * 1.3 + q * 2.1) + 0.5 * Math.sin(k * 0.37 + q); const y = top + (bot - top) * f;
+      face.pos.push(x0 + nx * Math.max(0, out), y, z0 + nz * Math.max(0, out)); const c = (q === 0 ? TOPG : RKC[(r() * RKC.length) | 0].clone().lerp(WET, Math.max(0, f - 0.55) * 1.6)).clone().multiplyScalar(0.9 + 0.15 * r()); face.col.push(c.r, c.g, c.b); }
+    if (prevRow >= 0) for (let q = 0; q < ROWS.length - 1; q++) { const A = prevRow + q, B = row + q; face.idx.push(A, B, A + 1, A + 1, B, B + 1); }
+    prevRow = row;
+    if (k < pts.length - 1) { const c2 = pts[k + 1], o0 = 2.6 + 1.2 * Math.sin(k * 0.9), o1 = 6 + 2 * Math.sin(k * 0.6); const n2x = nx, n2z = nz; // surf: a band of foam at the foot of the cliff
+      surf.quad([x0 + nx * o0, 0.12, z0 + nz * o0], [c2[0] + n2x * o0, 0.12, c2[1] + n2z * o0], [c2[0] + n2x * o1, 0.1, c2[1] + n2z * o1], [x0 + nx * o1, 0.1, z0 + nz * o1], [[k * 0.25, 0], [(k + 1) * 0.25, 0], [(k + 1) * 0.25, 1], [k * 0.25, 1]], null); } }
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(face.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(face.col, 3)); g.setIndex(face.idx); g.computeVertexNormals(); scene.add(SH(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), true, true)); }
+  const surfT = canvasTex(128, 64, (g, w, h) => { const rr = rnd(5); g.fillStyle = 'rgba(255,255,255,0)'; g.clearRect(0, 0, w, h); for (let k = 0; k < 140; k++) { g.fillStyle = `rgba(255,255,255,${0.45 + rr() * 0.5})`; g.beginPath(); g.arc(rr() * w, rr() * h * (0.3 + 0.7 * rr()), 2 + rr() * 6, 0, 7); g.fill(); } });
+  surf.mesh(new THREE.MeshBasicMaterial({ map: surfT, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+  // seafront lamps along the sea rail with pennant strings between them, flower boxes on the land-side wall
+  { const lamps = [], pen = { pos: [], col: [] }, fbox = [], fboxC = [], PC = [0xe8283c, 0xffd23a, 0x1f7fd6, 0xffffff, 0x21a05a, 0xff8a1e].map(col), FB = [0xff5fa2, 0xe8283c, 0xffd23a, 0xb45cff, 0xffffff].map(col); let prev = null, k = 0;
+    for (let s2 = CLIFF0 + 4; s2 < CLIFF1 - 2; s2 += 17) { const i = sIdx(s2), p = S[i], o = p.wr + 1.3, x = p.x + p.nx * o, z = p.z + p.nz * o, y = roadY(i, p.rr + 1.2); lamps.push([x, y, z, -p.a + Math.PI / 2 * 0 + Math.atan2(p.nx, p.nz) * 0 + (-p.a - Math.PI / 2), 1]);
+      const top = [x, y + 4.4, z]; if (prev) { const n = 12; for (let q = 0; q < n; q++) { const u0 = q / n, u1 = (q + 0.8) / n, A = [prev[0] + (top[0] - prev[0]) * u0, prev[1] + (top[1] - prev[1]) * u0 - 1.0 * 4 * u0 * (1 - u0), prev[2] + (top[2] - prev[2]) * u0], B = [prev[0] + (top[0] - prev[0]) * u1, prev[1] + (top[1] - prev[1]) * u1 - 1.0 * 4 * u1 * (1 - u1), prev[2] + (top[2] - prev[2]) * u1];
+        const C = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 - 0.7, (A[2] + B[2]) / 2], cl = PC[(q + k) % PC.length]; pen.pos.push(...A, ...B, ...C); for (let t = 0; t < 3; t++) pen.col.push(cl.r, cl.g, cl.b); } } prev = top; k++; }
+    for (let s2 = CLIFF0 + 2; s2 < CLIFF1; s2 += 3.2) { const i = sIdx(s2), p = S[i], o = -(p.wl + 0.3); if (ZI[i] !== 'cliff') continue; fbox.push([p.x + p.nx * o, roadY(i, -p.rl - 1.2) + 2.2, p.z + p.nz * o, -p.a, 1]); fboxC.push(FB[(fbox.length * 7) % FB.length]); }
+    instanced(merge([part(new THREE.CylinderGeometry(0.1, 0.14, 4.6, 6), 0x2b3a5a, MX(0, 2.3, 0)), part(new THREE.BoxGeometry(1.2, 0.1, 0.1), 0x2b3a5a, MX(-0.5, 4.5, 0)), part(new THREE.SphereGeometry(0.32, 8, 6), 0xfff6c8, MX(-1.0, 4.25, 0)), part(new THREE.CylinderGeometry(0.22, 0.3, 0.35, 8), 0x2b3a5a, MX(0, 0.17, 0))]), lamps, null, null, true);
+    if (pen.pos.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pen.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(pen.col, 3)); g.computeVertexNormals(); scene.add(SH(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, false)); }
+    bakeSet(merge([part(new THREE.BoxGeometry(1.6, 0.35, 0.5), 0xa8643e, MX(0, 0.17, 0))]), fbox); bakeSet(merge([part(new THREE.IcosahedronGeometry(0.26, 0), 0xffffff, MX(-0.5, 0.45, 0)), part(new THREE.IcosahedronGeometry(0.28, 0), 0xffffff, MX(0.05, 0.48, 0.02)), part(new THREE.IcosahedronGeometry(0.25, 0), 0xffffff, MX(0.55, 0.44, -0.02)), part(new THREE.IcosahedronGeometry(0.2, 0), 0x3f9a46, MX(-0.25, 0.36, 0.12)), part(new THREE.IcosahedronGeometry(0.2, 0), 0x3f9a46, MX(0.3, 0.36, 0.12))]), fbox, null, fboxC); }
+  // sea stacks below the clifftop: rough rock pillars with foam round their feet
+  const sp = [], foam = [];
+  for (const [u, d, hgt, rad] of [[0.08, 34, 14, 6], [0.22, 58, 22, 8], [0.36, 40, 11, 5], [0.5, 70, 26, 9], [0.63, 46, 16, 6], [0.76, 30, 9, 4.5], [0.9, 62, 19, 7]]) {
+    const k = Math.min(pts.length - 2, Math.floor(u * (pts.length - 12))), a = pts[k], b = pts[k + 1], tl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = (b[1] - a[1]) / tl, nz = -(b[0] - a[0]) / tl; if (coastDist(a[0] + nx * 4, a[1] + nz * 4) > 0) { nx = -nx; nz = -nz; }
+    const x = a[0] + nx * d, z = a[1] + nz * d; if (coastDist(x, z) > -12) continue;
+    { const g = new THREE.CylinderGeometry(rad * 0.62, rad, hgt + 3, 7, 4); const P = g.attributes.position, rr2 = rnd((x * 13 + z * 7) | 0); // a tapered rock column, its faces knocked about a little
+      for (let q = 0; q < P.count; q++) { const yy = P.getY(q), sc = 1 + (rr2() - 0.5) * 0.28; P.setXYZ(q, P.getX(q) * sc, yy + (rr2() - 0.5) * 0.6, P.getZ(q) * sc); }
+      sp.push(part(g, 0xcdb592, MX(x, -3 + (hgt + 3) / 2 - 1.5, z, rr2() * 6))); }
+    for (let j = 0; j < 3; j++) sp.push(part(new THREE.DodecahedronGeometry(1, 0), [0xbfa684, 0xd6bf98, 0xb59c7c][j], MX(x + Math.cos(j * 2.1) * rad * 0.9, -0.6, z + Math.sin(j * 2.1) * rad * 0.9, j, rad * 0.45, rad * 0.35, rad * 0.4))); // fallen blocks at its foot
+    sp.push(part(new THREE.CylinderGeometry(rad * 0.58, rad * 0.64, 0.9, 7), 0x6aa84a, MX(x, -3 + hgt + 0.25, z)));   // grass cap
+    foam.push([x, 0.13, z, 0, 1, rad * 1.5, 1, rad * 1.5]); }
+  if (sp.length) scene.add(SH(new THREE.Mesh(merge(sp), vcMat), true, false));
+  instanced(new THREE.CylinderGeometry(1, 1, 0.04, 14), foam, new THREE.MeshBasicMaterial({ color: 0xf2fbff, transparent: true, opacity: 0.7, depthWrite: false }), null, false);
+}
+
 // ---------------- town: buildings at the street edge, shopfronts, balconies, roofs ----------------
 const PAL = [0xfff3de, 0xffe0a8, 0xffcfa0, 0xffb99a, 0xffffff, 0xdff0f6, 0xfff0a8, 0xffd2c4, 0xffe9c8, 0xe2f3d6, 0xf9d77e, 0xf6a986].map(col);
 const facadeB = MB(), roofB = MB(), shopB = MB(); const awnings = [[], [], []]; const balc = []; const wbox = [], wboxC = [], hsigns = [[], [], [], []], chim = [];
 const blocked = []; // footprints, to keep buildings off other streets
+// round 46 hill town helpers: the aqueduct line (houses keep clear of its piers) and the hairpin grandstands
+const AQ = { x0: 330, z0: -500, x1: 330, z1: -785 };
+function nearAqueduct(x, z, m) { const dx = AQ.x1 - AQ.x0, dz = AQ.z1 - AQ.z0, L2 = dx * dx + dz * dz, t = Math.max(0, Math.min(1, ((x - AQ.x0) * dx + (z - AQ.z0) * dz) / L2)); return Math.hypot(x - AQ.x0 - dx * t, z - AQ.z0 - dz * t) < 1.6 + m; }
+const HILLHOUSES = [];
+const CAFE = { s0: AT(13, 34), s1: AT(13, 66), side: 1 };   // café terrace on the downhill side of the street between the hairpins
+function hillSkip(q, side) { // keep the outside of both hairpins for the grandstands and their flags, and the café terrace
+  if (side === CAFE.side && q.s > CAFE.s0 - 6 && q.s < CAFE.s1 + 6) return true;
+  for (const seg of [12, 14]) { const sm = (AT(seg, 0) + AT(seg + 1, 0)) / 2; if (Math.abs(WRAPS(q.s - sm)) < 40) { const out = -Math.sign(SIM.angDiff(S[sIdx(sm + 15)].a, S[sIdx(sm - 15)].a)) || 1; if (side === out) return true; } }
+  return false; }
+function inHillHouse(x, z, m) { for (const h of HILLHOUSES) if (Math.hypot(x - h.x, z - h.z) < h.r + (m || 0)) return true; return false; }
 function outWalls(x, z, m) { const nr = nearRoad(x, z); if (!nr) return true; const p = S[nr.i]; const lat = (x - p.x) * p.nx + (z - p.z) * p.nz; return lat > p.wr + m || lat < -p.wl - m; } // never scatter props inside the walls (karts would drive through them)
 function freeAt(x, z, s, clear) { const nr = nearRoad(x, z); if (!nr) return coastDist(x, z) > 3; const p = S[nr.i]; const lat = (x - p.x) * p.nx + (z - p.z) * p.nz; const side = lat > 0 ? p.wr : p.wl; return Math.abs(lat) > side + clear && coastDist(x, z) > 3; }
-function building(cx, cz, ang, w, d, h, y0, c, shop, r) {
+function building(cx, cz, ang, w, d, h, y0, c, shop, r, skirt) {
   // front face centre at (cx,cz) facing the street (angle = road tangent), depth goes away from the street
   const ca = Math.cos(ang), sa = Math.sin(ang);
   const P = (u, v, y) => [cx + ca * u - sa * v, y, cz + sa * u + ca * v]; // u along the street, v away from it (side sign baked into v)
   const fl = Math.floor(h / 3.4);
   const quadW = (a, b2, c2, d2, uw, vh, cc, B) => (B || facadeB).quad(a, b2, c2, d2, [[0, 0], [uw / 4, 0], [uw / 4, vh / 3.4], [0, vh / 3.4]], cc);
-  const yb = y0 - 3, yt = y0 + h;
+  const yb = y0 - (skirt || 3), yt = y0 + h;
   // front: shop floor + upper floors
   if (shop) { shopB.quad(P(-w / 2, 0, yb), P(w / 2, 0, yb), P(w / 2, 0, y0 + 4.5), P(-w / 2, 0, y0 + 4.5), [[0, 0], [w / 4, 0], [w / 4, 2.2], [0, 2.2]], c); quadW(P(-w / 2, 0, y0 + 4.5), P(w / 2, 0, y0 + 4.5), P(w / 2, 0, yt), P(-w / 2, 0, yt), w, h - 4.5, c); }
   else quadW(P(-w / 2, 0, yb), P(w / 2, 0, yb), P(w / 2, 0, yt), P(-w / 2, 0, yt), w, h + 3, c);
@@ -379,18 +468,21 @@ function building(cx, cz, ang, w, d, h, y0, c, shop, r) {
     let s = 0;
     while (s < track.L) {
       const i = sIdx(s), p = S[i], z = ZI[i];
-      const want = (z === 'town' || z === 'canal' || (z === 'prom' && side < 0) || z === 'piazza');
+      const hill = z === 'hill' || (z === 'cliff' && side < 0 && s < AT(17, 105)) || (z === 'headland' && side < 0 && s > AT(18, 8) && s < AT(18, 118)); // round 46: the old town climbs the hill (terraced houses behind the parapets, stepping up the slope) and lines the land side of the clifftop
+      const want = (z === 'town' || z === 'canal' || (z === 'prom' && side < 0) || z === 'piazza' || hill);
       if (!want) { s += 4; continue; }
-      const w = 9 + r() * 7, ds = w * 0.92; const im = sIdx(s + ds / 2), q = S[im];
+      const w = hill ? 7.5 + r() * 4.5 : 9 + r() * 7, ds = w * (hill ? 1.02 : 0.92); const im = sIdx(s + ds / 2), q = S[im];
+      if (hill && hillSkip(q, side)) { s += 3; continue; }
       // on the inside of a sharp town corner the houses step back (a little plaza), so the camera never has a house corner in its face
       const turnHere = SIM.angDiff(S[sIdx(s + ds / 2 + 18)].a, S[sIdx(s + ds / 2 - 18)].a), insideHere = Math.sign(turnHere) === side && Math.abs(turnHere) > 0.28;
-      const off = (side > 0 ? q.wr : q.wl) + (z === 'piazza' ? 7 : z === 'prom' ? 4 : 0.05) + (insideHere && (z === 'town' || z === 'canal') ? 3.2 + Math.min(3, (Math.abs(turnHere) - 0.28) * 6) : 0);
+      const off = (side > 0 ? q.wr : q.wl) + (z === 'piazza' ? 7 : z === 'prom' ? 4 : hill ? 0.7 : 0.05) + (insideHere && (z === 'town' || z === 'canal' || hill) ? 3.2 + Math.min(3, (Math.abs(turnHere) - 0.28) * 6) : 0);
       const fx = q.x + q.nx * side * off, fz = q.z + q.nz * side * off;
-      const d = 9 + r() * 5, h = 7 + r() * 9 + (z === 'canal' ? 2 : 0);
+      const d = hill ? 8 + r() * 3 : 9 + r() * 5, h = hill ? 6.8 + r() * 5 : 7 + r() * 9 + (z === 'canal' ? 2 : 0);
       // keep the whole footprint clear of every other street
       const ca = Math.cos(q.a), sa = Math.sin(q.a);
-      let ok = true; for (const [u, v] of [[-w / 2, 2], [w / 2, 2], [-w / 2, d], [w / 2, d], [0, d / 2]]) { const x = fx + ca * u + q.nx * side * v, zz = fz + sa * u + q.nz * side * v; if (!freeAt(x, zz, q.s, 0.5)) { ok = false; break; } }
-      if (ok) building(fx, fz, q.a + (side < 0 ? Math.PI : 0), w, d, h, roadY(im, side * off), PAL[(r() * PAL.length) | 0], z !== 'canal' || r() < 0.5, r);
+      let ok = true; for (const [u, v] of [[-w / 2, 2], [w / 2, 2], [-w / 2, d], [w / 2, d], [0, d / 2]]) { const x = fx + ca * u + q.nx * side * v, zz = fz + sa * u + q.nz * side * v; if (!freeAt(x, zz, q.s, 0.5) || (hill && nearAqueduct(x, zz, 4))) { ok = false; break; } }
+      if (ok) { const y0 = roadY(im, side * Math.min(off, side > 0 ? q.rr : q.rl)); building(fx, fz, q.a + (side < 0 ? Math.PI : 0), w, d, h, y0, PAL[(r() * PAL.length) | 0], hill ? r() < 0.18 : (z !== 'canal' || r() < 0.5), r, hill ? 10 : 3);
+        if (hill) { HILLHOUSES.push({ x: fx + q.nx * side * d / 2, z: fz + q.nz * side * d / 2, r: Math.hypot(w, d) / 2 + 1, s: q.s, side, y0, h }); } }
       s += ds;
     }
   }
@@ -424,6 +516,36 @@ function building(cx, cz, ang, w, d, h, y0, c, shop, r) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); g.computeVertexNormals();
   const bm = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); SH(bm, true, false); scene.add(bm);
+}
+// round 46: washing lines strung across the hill street between the houses (high above the camera: lowest point 5.6 m),
+// wall lanterns on the house fronts, and a café terrace looking down over the town. One mesh for all the laundry.
+{
+  const r = rnd(171), b = { pos: [], col: [] }; const LC = [0xffffff, 0xf4f1ea, 0x9fd3e8, 0xff9ab8, 0xffe27a, 0xa8e6c4, 0xe8283c, 0x1f7fd6, 0xffffff].map(col);
+  const quadC = (A, B2, C2, D2, cl) => { b.pos.push(...A, ...B2, ...C2, ...A, ...C2, ...D2); for (let k = 0; k < 6; k++) b.col.push(cl.r, cl.g, cl.b); };
+  const housesAt = (s, side) => HILLHOUSES.some(h => h.side === side && Math.abs(WRAPS(h.s - s)) < 7);
+  let nLines = 0;
+  for (let s = AT(10, 30); s < AT(15, 0); s += 23) { const i = sIdx(s), p = S[i]; if (ZI[i] !== 'hill' || Math.abs(p.curv) > 1 / 70) continue; if (!housesAt(s, 1) || !housesAt(s, -1)) continue;
+    const L0 = -(p.wl + 0.7), L1 = p.wr + 0.7, y0 = Math.max(roadY(i, -p.rl), roadY(i, p.rr)) + 7.9, sag = 0.9, at = u => { const lat = L0 + (L1 - L0) * u; return [p.x + p.nx * lat, y0 - sag * 4 * u * (1 - u), p.z + p.nz * lat]; };
+    { const A = at(0), B2 = at(1); for (let k = 0; k < 16; k++) { const a = at(k / 16), c = at((k + 1) / 16); quadC([a[0], a[1], a[2]], [c[0], c[1], c[2]], [c[0], c[1] - 0.04, c[2]], [a[0], a[1] - 0.04, a[2]], col(0xeeeeee)); } }
+    for (let u = 0.06; u < 0.95; u += 0.045 + r() * 0.03) { const w = 0.45 + r() * 0.55, hgt = 0.55 + r() * 0.5, du = w / (L1 - L0); const a = at(u), c = at(Math.min(1, u + du)); const cl = LC[(r() * LC.length) | 0];
+      quadC([a[0], a[1] - 0.02, a[2]], [c[0], c[1] - 0.02, c[2]], [c[0], c[1] - hgt, c[2]], [a[0], a[1] - hgt * (0.9 + r() * 0.2), a[2]], cl); u += du; }
+    nLines++; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); g.computeVertexNormals();
+  if (b.pos.length) { const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); SH(m, true, false); scene.add(m); }
+  // lanterns on the hill house fronts (one instanced set) and on the clifftop houses
+  const lan = []; for (const h of HILLHOUSES) { if (r() < 0.35) continue; const i = sIdx(h.s), p = S[i], o = h.side * ((h.side > 0 ? p.wr : p.wl) + 0.55); lan.push([p.x + p.nx * o, h.y0 + 3.1, p.z + p.nz * o, -p.a + (h.side > 0 ? 0 : Math.PI), 1]); }
+  bakeSet(merge([part(new THREE.BoxGeometry(0.08, 0.08, 0.5), 0x2b3a5a, MX(0, 0.25, 0.25)), part(new THREE.BoxGeometry(0.34, 0.46, 0.34), 0x2b3a5a, MX(0, 0, 0.5)), part(new THREE.BoxGeometry(0.26, 0.34, 0.26), 0xfff2b0, MX(0, 0, 0.5))]), lan);
+  // the café terrace: a paved deck on a stone base, tables, umbrellas (with the piazza ones), a balustrade and string lights
+  { const parts = [], tables = [], bulbs = [], bc = []; const BC = [0xffd25a, 0xff9a3a, 0xfff2c0, 0x7fe8ff, 0xff6aa8].map(col);
+    for (let s2 = CAFE.s0; s2 < CAFE.s1; s2 += 2) { const i = sIdx(s2), p = S[i], o0 = p.wr + 0.6, o1 = p.wr + 9.5, y = roadY(i, p.rr + 1.2) + 0.05, ra = -p.a + Math.PI / 2;
+      const mid = (o0 + o1) / 2; parts.push(part(new THREE.BoxGeometry(o1 - o0, 7, 2.05), s2 % 4 < 2 ? 0xead6ae : 0xe2cba0, MX(p.x + p.nx * mid, y - 3.5, p.z + p.nz * mid, ra))); // deck on its stone base
+      parts.push(part(new THREE.BoxGeometry(0.35, 1.0, 2.05), 0xf3e5cc, MX(p.x + p.nx * (o1 - 0.2), y + 0.5, p.z + p.nz * (o1 - 0.2), ra)));          // balustrade
+      if (s2 % 6 < 2) { for (const f of [0.3, 0.62]) { const o = o0 + (o1 - o0) * f; tables.push([p.x + p.nx * o, y, p.z + p.nz * o, r() * 6, 1]); if (f > 0.5) W_umb.push([p.x + p.nx * o, y, p.z + p.nz * o, r() * 6, 0.9]); } } }
+    for (let s2 = CAFE.s0; s2 <= CAFE.s1; s2 += 1.2) { const i = sIdx(s2), p = S[i], u = ((s2 - CAFE.s0) % 8) / 8, o = p.wr + 9.2, y = roadY(i, p.rr + 1.2) + 3.4 - 0.6 * 4 * u * (1 - u); bulbs.push([p.x + p.nx * o, y, p.z + p.nz * o, 0, 1]); bc.push(BC[((s2 / 1.2) | 0) % BC.length]); }
+    for (const s2 of [CAFE.s0, (CAFE.s0 + CAFE.s1) / 2, CAFE.s1]) { const i = sIdx(s2), p = S[i], o = p.wr + 9.2; parts.push(part(new THREE.CylinderGeometry(0.06, 0.06, 3.6, 5), 0x2b3a5a, MX(p.x + p.nx * o, roadY(i, p.rr + 1.2) + 1.8, p.z + p.nz * o))); }
+    scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, true));
+    bakeSet(merge([part(new THREE.CylinderGeometry(0.05, 0.07, 0.75, 6), 0x2b3a5a, MX(0, 0.37, 0)), part(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 12), 0xffffff, MX(0, 0.76, 0)), part(new THREE.BoxGeometry(0.45, 0.5, 0.45), 0xe8283c, MX(0.85, 0.25, 0)), part(new THREE.BoxGeometry(0.45, 0.5, 0.45), 0x1f7fd6, MX(-0.85, 0.25, 0))]), tables);
+    bakeSet(new THREE.SphereGeometry(0.13, 6, 4), bulbs, new THREE.MeshBasicMaterial({ vertexColors: true }), bc); }
 }
 // stone arches over the street: the old-town gate, and two footbridges over the canal
 function arch(s, h, color) {
@@ -627,20 +749,31 @@ const CRY = [];
 
 // ---------------- landmarks and set pieces ----------------
 const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [], trams: [], beam: null, blades: null, jet: null, crowds: [] };
-// lighthouse on the headland, beam turning
+// lighthouse on the rocky point just outside the exit of the lighthouse turn (round 46: it stood at the centre of its own
+// turn and was never in the chase camera's view there; now it is in frame for ~2 s of the turn and grows on the clifftop approach)
 {
-  const gy = terrainH(LH.x, LH.z);
-  const stripeT = canvasTex(64, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e8283c' : '#ffffff'; g.fillRect(0, i * h / 8, w, h / 8); } });
-  const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.6, 32, 18), new THREE.MeshLambertMaterial({ map: stripeT })); tower.position.set(LH.x, gy + 16, LH.z); scene.add(SH(tower, true));
-  const gal = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.6, 0.8, 18), new THREE.MeshLambertMaterial({ color: 0x2b2b3a })); gal.position.set(LH.x, gy + 32.4, LH.z); scene.add(gal);
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 4, 12), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })); lamp.position.set(LH.x, gy + 34.8, LH.z); scene.add(lamp);
-  const dome = new THREE.Mesh(new THREE.ConeGeometry(3.4, 3, 12), new THREE.MeshLambertMaterial({ color: 0xe8283c })); dome.position.set(LH.x, gy + 38.3, LH.z); scene.add(dome);
-  const house = new THREE.Mesh(new THREE.BoxGeometry(12, 6, 9), new THREE.MeshLambertMaterial({ color: 0xffffff })); house.position.set(LH.x + 10, gy + 3, LH.z + 6); scene.add(SH(house, true));
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(8.4, 4, 4), new THREE.MeshLambertMaterial({ map: roofTex })); roof.rotation.y = Math.PI / 4; roof.position.set(LH.x + 10, gy + 8, LH.z + 6); roof.scale.set(1, 1, 0.75); scene.add(SH(roof, true));
-  const beamT = canvasTex(64, 16, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,250,200,.9)'); gr.addColorStop(1, 'rgba(255,250,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-  const beam = new THREE.Group(); beam.position.set(LH.x, gy + 34.8, LH.z);
-  // (no beam planes: it is daytime, and long additive planes read as a white streak across the sky)
-  scene.add(beam); W.beam = beam;
+  const gy = terrainH(LH.x, LH.z), toRoad = (() => { const nr = nearRoad(LH.x, LH.z), p = S[nr.i]; return Math.atan2(p.z - LH.z, p.x - LH.x); })();
+  const stripeT = canvasTex(64, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e8283c' : '#ffffff'; g.fillRect(0, i * h / 8, w, h / 8); } g.fillStyle = 'rgba(40,60,80,.55)'; for (const y of [40, 104, 168]) g.fillRect(28, y, 8, 12); });
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 4.4, 30, 18), new THREE.MeshLambertMaterial({ map: stripeT })); tower.position.set(LH.x, gy + 16, LH.z); scene.add(SH(tower, true));
+  const parts = [], dk = 0x2b2b3a;
+  parts.push(part(new THREE.CylinderGeometry(5.2, 5.6, 2.2, 18), 0xf3e5cc, MX(LH.x, gy + 0.6, LH.z)));                 // stone plinth
+  parts.push(part(new THREE.CylinderGeometry(4.7, 4.7, 0.6, 18), dk, MX(LH.x, gy + 31.3, LH.z)));                      // gallery floor
+  for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; parts.push(part(new THREE.BoxGeometry(0.1, 1.1, 0.1), dk, MX(LH.x + Math.cos(a) * 4.55, gy + 32.15, LH.z + Math.sin(a) * 4.55))); }
+  parts.push(part(new THREE.TorusGeometry(4.55, 0.07, 4, 24), dk, MX(LH.x, gy + 32.7, LH.z, 0, 1, 1, 1, Math.PI / 2)));
+  parts.push(part(new THREE.CylinderGeometry(2.7, 2.7, 0.5, 14), 0xe8283c, MX(LH.x, gy + 37.2, LH.z)));
+  parts.push(part(new THREE.ConeGeometry(3.2, 2.8, 14), 0xe8283c, MX(LH.x, gy + 38.8, LH.z))); parts.push(part(new THREE.SphereGeometry(0.45, 8, 6), 0xffd23a, MX(LH.x, gy + 40.4, LH.z)));
+  // keeper's cottage on the landward side of the tower, a little garden wall and a flagpole
+  const cx = LH.x + Math.cos(toRoad) * 8.5, cz = LH.z + Math.sin(toRoad) * 8.5, ry = -toRoad;
+  parts.push(part(new THREE.BoxGeometry(6.5, 4.2, 7.5), 0xffffff, MX(cx, gy + 2.1, cz, ry))); parts.push(part(new THREE.BoxGeometry(6.9, 0.3, 7.9), 0xe9d6b8, MX(cx, gy + 4.3, cz, ry)));
+  parts.push(part(new THREE.BoxGeometry(1.2, 2.2, 0.15), 0x1f6bff, MX(cx + Math.cos(toRoad) * 3.8, gy + 1.1, cz + Math.sin(toRoad) * 3.8, ry + Math.PI / 2)));
+  for (const sd of [-1.8, 1.8]) parts.push(part(new THREE.BoxGeometry(1.0, 1.0, 0.15), 0x9fd3e8, MX(cx + Math.cos(toRoad) * 3.8 + Math.cos(toRoad + Math.PI / 2) * sd, gy + 2.6, cz + Math.sin(toRoad) * 3.8 + Math.sin(toRoad + Math.PI / 2) * sd, ry + Math.PI / 2)));
+  parts.push(part(new THREE.CylinderGeometry(0.08, 0.1, 9, 6), 0xeeeeee, MX(LH.x + Math.cos(toRoad + 1.2) * 7, gy + 4.5, LH.z + Math.sin(toRoad + 1.2) * 7)));
+  parts.push(part(new THREE.BoxGeometry(0.05, 1.3, 2.2), 0x1f7fd6, MX(LH.x + Math.cos(toRoad + 1.2) * 7, gy + 8.2, LH.z + Math.sin(toRoad + 1.2) * 7 + 1.1)));
+  // rocks heaped round the point, down into the surf
+  const r = rnd(161); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r() * 0.3, R = 12 + r() * 6, x = LH.x + Math.cos(a) * R, z = LH.z + Math.sin(a) * R; if (coastDist(x, z) > 3) continue; const sc = 2.5 + r() * 3; parts.push(part(new THREE.DodecahedronGeometry(1, 0), [0xcdb592, 0xbfa684, 0xd6bf98][k % 3], MX(x, Math.max(-1.5, terrainH(x, z)) * 0.5 - 1, z, r() * 6, sc, sc * (1.4 + r()), sc))); }
+  scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, true));
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 4.2, 12), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })); lamp.position.set(LH.x, gy + 34.8, LH.z); scene.add(lamp);
+  const beam = new THREE.Group(); beam.position.set(LH.x, gy + 34.8, LH.z); scene.add(beam); W.beam = beam; // (no beam planes in daylight: they read as a white streak)
 }
 // glide rings over the bay
 {
@@ -689,13 +822,15 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
   const g = merge(hull); const list = []; const r = rnd(12);
   const spots = [[20, 40, 0.2], [60, 52, -0.1], [100, 38, 0.4], [150, 60, 2.9], [-20, 70, 1.2], [-80, 45, 0.6], [200, 40, -0.4], [-170, -400, 2.2], [-190, -360, 1.8], [80, -880, 0.3], [260, -880, -0.2], [-360, -200, 1.6], [300, 70, 0.9], [-250, 60, 0.3]];
   for (const sp of spots) list.push([sp[0], 0.2, sp[1], sp[2], 0.9 + r() * 0.4]);
+  for (const [u, d, ry] of [[0.18, 70, 0.4], [0.42, 95, 2.6], [0.6, 60, 1.2], [0.86, 85, -0.6]]) { const k = Math.floor(u * (CLIFFPTS.length - 7)), a = CLIFFPTS[k], b2 = CLIFFPTS[k + 1]; const tl = Math.hypot(b2[0] - a[0], b2[1] - a[1]) || 1; let nx = (b2[1] - a[1]) / tl, nz = -(b2[0] - a[0]) / tl; if (coastDist(a[0] + nx * 4, a[1] + nz * 4) > 0) { nx = -nx; nz = -nz; }
+    const x = a[0] + nx * d, z = a[1] + nz * d; if (coastDist(x, z) < -20) list.push([x, 0.2, z, ry, 0.9 + r() * 0.3]); } // round 46: boats moored under the cliffs, seen over the rail
   { const G = track.feat.glide; if (G) for (const b of list) for (let it = 0; it < 30; it++) { // keep moored boats out of the glide corridor where the karts fly lower than a mast
       let best = null; for (let sg = G.s0; sg <= G.s1; sg += 2) { if (track.glideY(sg) > 16) continue; const q = S[sIdx(sg)], d = Math.hypot(b[0] - q.x, b[2] - q.z), need = (track.glideHalf ? track.glideHalf(sg) : 30) + 14; if (d < need && (!best || need - d > best.gap)) best = { q, d, gap: need - d }; }
       if (!best) break; const ux = (b[0] - best.q.x) / (best.d || 1), uz = (b[2] - best.q.z) / (best.d || 1); b[0] += ux * 4; b[2] += uz * 4; } }
   W.boats = instanced(g, list, null, null, undefined, true); W.boatList = list;
   // the boats out in the bay sail slow circles (only circles that stay in open water, 12 m clear of any shore, and
   // clear of the glide corridor where the karts fly low)
-  const G0 = track.feat.glide; W.sail = list.map((b, j) => { if (j < 7 || j === 12 || j === 13) return null; for (const R of [70, 50, 35]) { let ok = true; for (let a = 0; a < 6.28; a += 0.2) { const x = b[0] + R * Math.cos(a), z = b[2] + R * Math.sin(a); if (coastDist(x, z) > -12) { ok = false; break; }
+  const G0 = track.feat.glide; W.sail = list.map((b, j) => { if (j < 7 || j >= 12) return null; for (const R of [70, 50, 35]) { let ok = true; for (let a = 0; a < 6.28; a += 0.2) { const x = b[0] + R * Math.cos(a), z = b[2] + R * Math.sin(a); if (coastDist(x, z) > -12) { ok = false; break; }
       if (G0) for (let sg = G0.s0; sg <= G0.s1; sg += 4) { const q = S[sIdx(sg)]; if (track.glideY(sg) < 16 && Math.hypot(q.x - x, q.z - z) < (track.glideHalf ? track.glideHalf(sg) : 30) + 14) { ok = false; break; } } if (!ok) break; } if (ok) return { cx: b[0], cz: b[2], R, w: (2.5 + j % 3) / R * (j % 2 ? 1 : -1), ph: j * 1.7 }; } return null; });
   const plank = new THREE.MeshLambertMaterial({ map: plankTex });
   for (const [x, l] of [[10, 42], [80, 36], [140, 30]]) { const pr = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, l), plank); pr.position.set(x, 1.5, 12 + l / 2); scene.add(SH(pr, true)); for (let z = 16; z < 12 + l; z += 7) for (const sx of [-2.2, 2.2]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4, 6), plank); post.position.set(x + sx, -0.3, z); scene.add(post); } }
@@ -732,10 +867,10 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
   const hutG = merge([part(new THREE.BoxGeometry(3.4, 3, 3), 0xffffff, MX(0, 1.5, 0)), part(new THREE.ConeGeometry(2.8, 1.6, 4), 0xffffff, MX(0, 3.8, 0, Math.PI / 4)), part(new THREE.BoxGeometry(1.2, 2, 0.1), 0x3a4a5a, MX(0, 1, 1.52))]);
   for (let k = 0; k < 3200 && (pines.length + cyp.length) < 520; k++) {
     const x = -300 + r() * 760, z = -830 + r() * 820; const nr = nearRoad(x, z); if (nr && (nr.d < 16 || (TOWNY[ZI[nr.i]] && nr.d < 46))) continue; if (!outWalls(x, z, 3)) continue; const cd = coastDist(x, z); if (cd < 10) continue;
-    const h = terrainH(x, z); if (h < 2.2) continue;
+    const h = terrainH(x, z); if (h < 2.2 || inHillHouse(x, z, 2)) continue;
     (r() < 0.45 ? cyp : pines).push([x, h - 0.3, z, r() * 6, 0.8 + r() * 0.6]);
   }
-  for (let i = 0; i < N; i += 9) { const p = S[i]; if (ZI[i] !== 'hill' && ZI[i] !== 'cliff') continue; for (const side of [1, -1]) if (r() < 0.25) { const o = side * ((side > 0 ? p.wr : p.wl) + 2.5 + r() * 3); const x = p.x + p.nx * o, z = p.z + p.nz * o; if (!freeAt(x, z, p.s, 1) || coastDist(x, z) < 4) continue; cyp.push([x, terrainH(x, z) - 0.2, z, r() * 6, 0.9 + r() * 0.4]); } }
+  for (let i = 0; i < N; i += 9) { const p = S[i]; if (ZI[i] !== 'hill' && ZI[i] !== 'cliff') continue; for (const side of [1, -1]) if (r() < 0.25) { const o = side * ((side > 0 ? p.wr : p.wl) + 2.5 + r() * 3); const x = p.x + p.nx * o, z = p.z + p.nz * o; if (!freeAt(x, z, p.s, 1) || coastDist(x, z) < 4 || inHillHouse(x, z, 1)) continue; cyp.push([x, terrainH(x, z) - 0.2, z, r() * 6, 0.9 + r() * 0.4]); } }
   for (let s = FM.land; s < AT(26, 0); s += 10) { const i = sIdx(s), p = S[i]; for (const side of [1, -1]) { const o = side * ((side > 0 ? p.wr : p.wl) + 3 + r() * 16); const x = p.x + p.nx * o, z = p.z + p.nz * o; const cd = coastDist(x, z); if (cd < 2) continue; if (!freeAt(x, z, s, 2)) continue; const h = terrainH(x, z); const v = r(); if (v < 0.45) palms.push([x, h - 0.2, z, r() * 6, 0.9 + r() * 0.5]); else if (v < 0.8) umb.push([x, h, z, r() * 6, 1]); else if (side > 0 || true) { huts.push([x, h, z, -p.a, 1]); hutC.push(col([0xe8283c, 0x1f7fd6, 0xffd23a, 0x21a05a][(r() * 4) | 0])); } } }
   for (let i = 0; i < N; i += 32) { const p = S[i]; if (ZI[i] !== 'prom' && ZI[i] !== 'canal' && ZI[i] !== 'causeway') continue; if (ZI[i] === 'canal') { const mm = track.medianAt(p.s); if (!mm || mm.b - mm.a < 1.2) continue; } const o = ZI[i] === 'prom' ? p.wr + 0.3 : (ZI[i] === 'canal' ? -0.3 : p.wr + 0.4); lamps.push([p.x + p.nx * o, roadY(i, o) + (ZI[i] === 'canal' ? 0.5 : 0), p.z + p.nz * o, -p.a + Math.PI / 2, 1]); }
   instanced(pineG, pines); instanced(cypG, cyp); instanced(palmG, palms); instanced(lampG, lamps);
@@ -784,13 +919,10 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
   SH(mb.mesh(new THREE.MeshLambertMaterial({ map: stoneTex, vertexColors: true, side: THREE.DoubleSide })), true, true);
   const wq = MB(); wq.quad(P3(0, -1.0, YT - 0.25), P3(Lq, -1.0, YT - 0.25), P3(Lq, 1.0, YT - 0.25), P3(0, 1.0, YT - 0.25), [[0, 0], [Lq / 6, 0], [Lq / 6, 0.4], [0, 0.4]], col(0xffffff)); wq.mesh(new THREE.MeshPhongMaterial({ map: waterTex, color: 0xcff6ff, shininess: 80, side: THREE.DoubleSide }));
 }
-// hillside village: little white houses with blue shutters near the hill road, flower bushes along the walls
+// flower bushes along the walls of the hill, the clifftop, the piazza and the headland (the old sparse hillside village is now
+// the hill town, built with the town above)
 {
-  const r = rnd(91); for (const B of [facadeB, roofB]) { B.pos.length = 0; B.uv.length = 0; B.col.length = 0; B.idx.length = 0; }
-  for (let s = AT(10, 20); s < AT(15, 0); s += 26) { const i = sIdx(s), p = S[i]; for (const side of [1, -1]) { if (r() < 0.45) continue; const off = (side > 0 ? p.wr : p.wl) + 11 + r() * 10; const fx = p.x + p.nx * side * off, fz = p.z + p.nz * side * off; const w = 7 + r() * 4, d = 7 + r() * 3, h = 5 + r() * 3; if (Math.abs(terrainH(fx, fz) - roadY(i, 0)) > 2.5) continue;
-    let ok = true; for (const [u, v] of [[-w / 2, 0], [w / 2, 0], [-w / 2, d], [w / 2, d]]) { const x = fx + Math.cos(p.a) * u + p.nx * side * v, z = fz + Math.sin(p.a) * u + p.nz * side * v; if (!freeAt(x, z, p.s, 7) || coastDist(x, z) < 6) { ok = false; break; } }
-    if (ok) building(fx, fz, p.a + (side < 0 ? Math.PI : 0), w, d, h, terrainH(fx, fz), col([0xfbf6ec, 0xf6efe0, 0xfff4d8][(r() * 3) | 0]), false, r); } }
-  SH(facadeB.mesh(new THREE.MeshLambertMaterial({ map: facadeTex, vertexColors: true, side: THREE.DoubleSide })), true, true); SH(roofB.mesh(new THREE.MeshLambertMaterial({ map: roofTex, side: THREE.DoubleSide })), true, true);
+  const r = rnd(91);
   const fl = [], flc = []; const FLC = [0xff5fa2, 0xe8283c, 0xb45cff, 0xffd23a, 0xff8a1e, 0xffffff].map(col);
   const bushG = merge([part(new THREE.IcosahedronGeometry(0.9, 0), 0x3f9a46, MX(0, 0.6, 0, 0, 1.2, 0.7, 1))]);
   const bloomG = merge([part(new THREE.IcosahedronGeometry(0.32, 0), 0xffffff, MX(0.4, 1.05, 0.2)), part(new THREE.IcosahedronGeometry(0.28, 0), 0xffffff, MX(-0.45, 0.98, -0.2)), part(new THREE.IcosahedronGeometry(0.26, 0), 0xffffff, MX(0.05, 1.15, -0.45)), part(new THREE.IcosahedronGeometry(0.24, 0), 0xffffff, MX(-0.1, 1.1, 0.5))]);
@@ -844,7 +976,7 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
   for (let z = hz0 - 110; z < hz1 + 110 && groves.length < 1600; z += 3.6) for (let x = hx0 - 110; x < hx1 + 110 && groves.length < 1600; x += 2.6) {
     const xx = x + (r() - 0.5) * 0.4; const nr = nearRoad(xx, z); if (!nr || nr.d < 17 || TOWNY[ZI[nr.i]] || nr.d > 120) continue; if (ZI[nr.i] !== 'hill' && ZI[nr.i] !== 'cliff') continue;
     if (coastDist(xx, z) < 14) continue; const h = terrainH(xx, z); if (h < 7) continue; const hn = terrainH(xx + 2, z), hm = terrainH(xx, z + 2); if (Math.hypot(hn - h, hm - h) > 1.3) continue;
-    if (Math.sin(xx * 0.021 + z * 0.017) < -0.35) continue; // patches, not a carpet
+    if (Math.sin(xx * 0.021 + z * 0.017) < -0.35 || inHillHouse(xx, z, 1.5)) continue; // patches, not a carpet (and never inside a hill house)
     groves.push([xx, h - 0.15, z, r() * 6, 0.8 + r() * 0.35]); gc.push(LEM[(r() * 3) | 0]); }
   const lemonG = merge([part(new THREE.CylinderGeometry(0.1, 0.14, 0.8, 4, 1, true), 0x7a5230, MX(0, 0.4, 0)), part(new THREE.IcosahedronGeometry(1.0, 0), 0xffffff, MX(0, 1.35, 0, 0, 1, 0.85, 1))]);
   const fruitG = merge([part(new THREE.OctahedronGeometry(0.2, 0), 0xffd23a, MX(0.55, 1.5, 0.45)), part(new THREE.OctahedronGeometry(0.18, 0), 0xffd23a, MX(-0.6, 1.25, 0.2)), part(new THREE.OctahedronGeometry(0.18, 0), 0xffd23a, MX(0.1, 1.7, -0.6))]);
@@ -950,18 +1082,61 @@ W.crowd = null; W.crowdList = [];
   instanced(merge([part(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 6), 0xeeeeee, MX(0, 2.1, 0)), part(new THREE.BoxGeometry(0.05, 0.9, 1.5), 0xffffff, MX(0, 3.7, 0.78))]), flags, new THREE.MeshLambertMaterial({ vertexColors: true }), flc);
   instanced(merge([part(new THREE.SphereGeometry(0.55, 10, 8), 0xffffff, MX(0, 0, 0, 0, 1, 1.15, 1)), part(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 3), 0xffffff, MX(0, -1.4, 0))]), bal, new THREE.MeshLambertMaterial({ vertexColors: true }), bc, false);
 }
+// ---------------- round 46: road paint on the clifftop and headland asphalt, the headland meadow, the windmill, the dive ----------------
+{
+  // dashed centre line, painted turn arrows before the lighthouse turn, and the course name across the clifftop straight
+  strip(i => [-0.14, 0.14], 0.02, lineMat, { skip: i => notIn('cliff', 'headland')(i) || (S[i].s % 9) > 3.2 || inCaveS(S[i].s) });
+  const arrowT = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.moveTo(98, 18); g.lineTo(98, 70); g.lineTo(46, 70); g.lineTo(46, 96); g.lineTo(8, 56); g.lineTo(46, 16); g.lineTo(46, 42); g.lineTo(70, 42); g.lineTo(70, 18); g.closePath(); g.fill(); });
+  const nameT = canvasTex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.88)'; g.font = '900 78px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GULL COVE', w / 2, h / 2 + 4); });
+  const decal = (sC, len, lat0, lat1, tex, flipU) => { const b = MB(); const n = Math.ceil(len / 1); for (let k = 0; k < n; k++) { const sa = sC - len / 2 + len * k / n, sb = sC - len / 2 + len * (k + 1) / n, ia = sIdx(sa), ib = sIdx(sb), pa = S[ia], pb = S[ib];
+      const P = (pp, ii, l) => [pp.x + pp.nx * l, roadY(ii, l) + 0.03, pp.z + pp.nz * l], u0 = k / n, u1 = (k + 1) / n; b.quad(P(pa, ia, lat0), P(pa, ia, lat1), P(pb, ib, lat1), P(pb, ib, lat0), flipU ? [[1, u0], [0, u0], [0, u1], [1, u1]] : [[0, u0], [1, u0], [1, u1], [0, u1]], null); }
+    b.mesh(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); };
+  decal(AT(16, 52), 9, -7.5, -1.5, arrowT); decal(AT(16, 78), 9, -7.5, -1.5, arrowT);   // turn left: the lighthouse turn tightens
+  decal(AT(15, 96), 5.5, -9, 9, nameT, true);
+  // the meadow inside the headland sweeper (low wildflower clumps on the grass cut: nothing a kart could hit), a windmill
+  // beyond its wall, rocks along the dive and lanterns at the cave mouth
+  const r = rnd(181), fl = [], fc = [], rocks = [], rc = []; const FLC = [0xffffff, 0xffd23a, 0xff6aa8, 0xb45cff, 0xff8a3a, 0x7fd0ff].map(col), RC = [0xb8a48c, 0xa8957e, 0xc9b79c, 0x988670].map(col);
+  for (let s2 = AT(18, 16); s2 < AT(18, 148); s2 += 1.6) { const i = sIdx(s2), p = S[i]; for (let k = 0; k < 2; k++) { const lat = p.rr + 2 + r() * (p.wr - p.rr - 3); if (lat > p.wr - 1) continue; fl.push([p.x + p.nx * lat, roadY(i, p.rr + 1.2) + 0.02, p.z + p.nz * lat, r() * 6, 0.8 + r() * 0.5, 0.8 + r() * 0.5, 1, 0.8 + r() * 0.5]); fc.push(FLC[(r() * FLC.length) | 0]); } }
+  bakeSet(merge([part(new THREE.CylinderGeometry(0.34, 0.4, 0.06, 7), 0x4f9e3e, MX(0, 0.03, 0)), part(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 6), 0xffffff, MX(0.14, 0.09, 0.05)), part(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 6), 0xffffff, MX(-0.15, 0.08, -0.08)), part(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 6), 0xffffff, MX(0.02, 0.1, -0.18))]), fl, null, fc); // flat clumps (under 0.15 m): the cut is drivable
+  const wallMax = (s2, sd) => { let m = 0; for (let d = -9; d <= 9; d += 1.5) { const q = S[sIdx(s2 + d)]; m = Math.max(m, sd > 0 ? q.wr : q.wl); } return m; }; // the widest wall line nearby (walls ramp in and out)
+  for (let s2 = AT(18, 112); s2 < CAVE0 - 2; s2 += 2.2) { const i = sIdx(s2), p = S[i], k = smoothstep(AT(18, 112), AT(20, 0), s2); for (const sd of [1, -1]) { if (r() < 0.25) continue; const sc = 1.2 + r() * 1.6 + k * 2.2, o = sd * (wallMax(s2, sd) + 0.6 + sc * 1.05 + r() * 2.5), x = p.x + p.nx * o, z = p.z + p.nz * o;
+    rocks.push([x, Math.max(roadY(i, sd > 0 ? p.rr : -p.rl), terrainH(x, z)) - 0.4 + sc * 0.3, z, r() * 6, 1, sc, sc * (0.8 + r() * 0.6 + k), sc]); rc.push(RC[(r() * RC.length) | 0]); } }
+  bakeSet(new THREE.DodecahedronGeometry(1, 0), rocks, null, rc, true);
+  { const cr = []; for (let q = 0; q < rocks.length; q += 2) { const R0 = rocks[q]; if (r() < 0.35) continue; cr.push([R0[0] + (r() - 0.5) * R0[5], R0[1] + R0[6] * (0.5 + r() * 0.4), R0[2] + (r() - 0.5) * R0[7], r() * 6, 0.4 + r() * 0.5]); }
+    const cg = new THREE.OctahedronGeometry(1, 0); cg.scale(0.6, 1.6, 0.6); bakeSet(cg, cr, new THREE.MeshBasicMaterial({ vertexColors: true }), cr.map((c, j) => col(j % 3 ? 0x5ff4ff : 0xc77dff))); }
+  { const bl = [], bcl = []; const BC = [0xffd25a, 0xff9a3a, 0xfff2c0, 0x7fe8ff, 0xff6aa8].map(col); // festoon bulbs along both sides of the cutting, leading into the cave's own lights
+    for (let s2 = AT(18, 128); s2 < CAVE0 + 4; s2 += 1.5) { const i = sIdx(s2), p = S[i], u = ((s2 - AT(18, 128)) % 10) / 10, sag = 0.8 * 4 * u * (1 - u); for (const sd of [1, -1]) { const o = sd * ((sd > 0 ? p.wr : p.wl) + 1.0); bl.push([p.x + p.nx * o, roadY(i, sd > 0 ? p.rr : -p.rl) + 4.4 - sag, p.z + p.nz * o, 0, 1]); bcl.push(BC[((s2 / 1.5) | 0) % BC.length]); } }
+    bakeSet(new THREE.SphereGeometry(0.19, 6, 4), bl, new THREE.MeshBasicMaterial({ vertexColors: true }), bcl); }
+  { const gs = AT(19, 14), i = sIdx(gs), p = S[i], g = arch(gs, 9.4, 0xe9d3a8); // the cave gate: a stone arch over the dive with the cave's name
+    const nt = canvasTex(512, 64, (g2, w, h) => { g2.fillStyle = '#1d2a44'; g2.fillRect(0, 0, w, h); g2.fillStyle = '#5ff4ff'; g2.fillRect(0, h - 6, w, 6); g2.fillRect(0, 0, w, 4); g2.fillStyle = '#ffffff'; g2.font = '900 38px sans-serif'; g2.textAlign = 'center'; g2.fillText('GULL ROCK CAVE', w / 2, 45); });
+    const half = (p.wl + p.wr) / 2 + 1.4, bn = new THREE.Mesh(new THREE.BoxGeometry(half * 2, 1.7, 0.3), [0, 0, 0, 0, 1, 1].map(k2 => k2 ? new THREE.MeshBasicMaterial({ map: nt }) : new THREE.MeshLambertMaterial({ color: 0x1d2a44 })));
+    const c = (p.wr - p.wl) / 2, top = Math.max(roadY(i, c), roadY(i, -p.wl), roadY(i, p.wr)) - 0.3; bn.position.set(p.x + p.nx * c - p.tx * 1.45, top + 9.4 * 0 + Math.max(0.7, 9.4 / ((p.wr + p.wl) / 2 + 0.4)) * ((p.wr + p.wl) / 2 + 2.2) - 0.2, p.z + p.nz * c - p.tz * 1.45); bn.rotation.y = -p.a + Math.PI / 2; scene.add(SH(bn, true, false)); }
+  { const parts = []; for (const sd of [1, -1]) for (const ds of [-14, -4]) { const s2 = CAVE0 + ds, i = sIdx(s2), p = S[i], o = sd * ((sd > 0 ? p.wr : p.wl) + 0.6), x = p.x + p.nx * o, z = p.z + p.nz * o, y = roadY(i, sd > 0 ? p.rr : -p.rl);
+      parts.push(part(new THREE.CylinderGeometry(0.1, 0.13, 3.4, 6), 0x2b3a5a, MX(x, y + 1.7, z))); parts.push(part(new THREE.BoxGeometry(0.5, 0.7, 0.5), 0x2b3a5a, MX(x, y + 3.6, z))); }
+    scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, false));
+    const gl = []; for (const sd of [1, -1]) for (const ds of [-14, -4]) { const s2 = CAVE0 + ds, i = sIdx(s2), p = S[i], o = sd * ((sd > 0 ? p.wr : p.wl) + 0.6); gl.push([p.x + p.nx * o, roadY(i, sd > 0 ? p.rr : -p.rl) + 3.6, p.z + p.nz * o, 0, 1]); }
+    bakeSet(new THREE.BoxGeometry(0.38, 0.52, 0.38), gl, new THREE.MeshBasicMaterial({ vertexColors: true }), gl.map(() => col(0xffe08a))); }
+  // the windmill on the headland, beyond the meadow wall, sails turning (in worldUpdate)
+  { const i = sIdx(AT(18, 78)), p = S[i], o = p.wr + 7, x = p.x + p.nx * o, z = p.z + p.nz * o, y = terrainH(x, z) - 0.3, face = Math.atan2(-p.nz, -p.nx);
+    const parts = [part(new THREE.CylinderGeometry(3.0, 3.6, 9, 14), 0xfbf6ec, MX(x, y + 4.5, z)), part(new THREE.ConeGeometry(3.4, 3.2, 14), 0xc85a36, MX(x, y + 10.6, z)), part(new THREE.BoxGeometry(1.2, 2.2, 0.2), 0x1f6bff, MX(x + Math.cos(face) * 3.3, y + 1.1, z + Math.sin(face) * 3.3, -face + Math.PI / 2)), part(new THREE.BoxGeometry(0.9, 0.9, 0.2), 0x1f6bff, MX(x + Math.cos(face) * 3.1, y + 6, z + Math.sin(face) * 3.1, -face + Math.PI / 2))];
+    scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, true));
+    const hub = new THREE.Group(); hub.position.set(x + Math.cos(face) * 3.4, y + 8.6, z + Math.sin(face) * 3.4); hub.rotation.y = -face; const sails = new THREE.Group(); hub.add(sails);
+    const sp = []; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; sp.push(part(new THREE.BoxGeometry(0.18, 6.5, 0.18), 0x8a5a2e, MX(0, Math.cos(a) * 3.25, Math.sin(a) * 3.25, 0, 1, 1, 1, -a))); sp.push(part(new THREE.BoxGeometry(0.06, 4.6, 1.4), 0xf4ead2, MX(0, Math.cos(a) * 4.0 + Math.cos(a + Math.PI / 2) * 0.75, Math.sin(a) * 4.0 + Math.sin(a + Math.PI / 2) * 0.75, 0, 1, 1, 1, -a))); }
+    sails.add(SH(new THREE.Mesh(merge(sp), vcMat), true, false)); scene.add(hub); W.mill = sails; }
+}
 // gulls circling over the water and the cliffs
 {
   const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.6, 0.1, 1.6, 0.5, 0, 0, 0, 0, 0, 0.5, 0, 0, -0.6, 0.1, -1.6], 3)); gg.computeVertexNormals();
   const gm = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }); const r = rnd(8);
-  const centres = [[60, 50], [-160, -380], [100, -880], [-280, -150], [300, -860], [-60, 60]];
-  for (let k = 0; k < 22; k++) { const c = centres[k % centres.length]; const m = new THREE.Mesh(gg, gm); m.scale.setScalar(1.4); scene.add(m); W.gulls.push({ m, cx: c[0] + (r() - 0.5) * 60, cz: c[1] + (r() - 0.5) * 60, R: 20 + r() * 45, y: 22 + r() * 30, a: r() * 6, w: (0.25 + r() * 0.25) * (r() < 0.5 ? 1 : -1), f: r() * 6 }); }
+  const centres = [[60, 50], [-160, -380], [100, -880], [-280, -150], [300, -860], [-60, 60], [LH.x - 30, LH.z - 50], [200, -880]];
+  for (let k = 0; k < 30; k++) { const c = centres[k % centres.length]; const m = new THREE.Mesh(gg, gm); m.scale.setScalar(1.4); scene.add(m); W.gulls.push({ m, cx: c[0] + (r() - 0.5) * 60, cz: c[1] + (r() - 0.5) * 60, R: 20 + r() * 45, y: 22 + r() * 30, a: r() * 6, w: (0.25 + r() * 0.25) * (r() < 0.5 ? 1 : -1), f: r() * 6 }); }
 }
 function caveK(s) { if (s < CAVE0 || s > CAVE1) return 0; return smoothstep(0, 28, Math.min(s - CAVE0, CAVE1 - s)); }
 function worldUpdate(dt, t, k) {
   seaTex.offset.x = (seaTex.offset.x + dt * 0.004) % 1; seaTex.offset.y = (seaTex.offset.y + dt * 0.0025) % 1;
   waterTex.offset.y = (waterTex.offset.y - dt * 0.08) % 1; waterTex.offset.x = (waterTex.offset.x + dt * 0.02) % 1;
   if (W.beam) W.beam.rotation.y += dt * 1.1;
+  if (W.mill) W.mill.rotation.x += dt * 0.9;
   if (W.wheel) { W.wheel.rotation.z += dt * 0.1; for (const g of W.gond) g.rotation.z = -W.wheel.rotation.z; }
   if (W.boats) { const d = new THREE.Object3D(); W.boatList.forEach((b, j) => { const sl = W.sail && W.sail[j]; if (sl) { const a = sl.ph + t * sl.w; b[0] = sl.cx + sl.R * Math.cos(a); b[2] = sl.cz + sl.R * Math.sin(a); b[3] = -Math.atan2(Math.cos(a) * sl.w, -Math.sin(a) * sl.w); } d.position.set(b[0], b[1] + Math.sin(t * 1.3 + j) * 0.25, b[2]); d.rotation.set(Math.sin(t * 0.9 + j * 2) * 0.04, b[3], Math.sin(t * 1.1 + j) * 0.05); d.scale.setScalar(b[4]); d.updateMatrix(); W.boats.setMatrixAt(j, d.matrix); }); W.boats.instanceMatrix.needsUpdate = true; }
   for (const g of W.gulls) { g.a += g.w * dt; g.f += dt * 7; g.m.position.set(g.cx + Math.cos(g.a) * g.R, g.y + Math.sin(g.a * 2) * 2, g.cz + Math.sin(g.a) * g.R); g.m.rotation.set(0, -g.a - (g.w > 0 ? 0 : Math.PI), Math.sin(g.f) * 0.3); g.m.scale.y = 1 + Math.sin(g.f) * 0.5; }
@@ -990,4 +1165,4 @@ function worldUpdate(dt, t, k) {
 }
 const CROWDZ = [[-150, 110], [F.medians[0].s0 - 20, F.medians[0].s1 + 20], [AT(12, 20), AT(13, 0)], [AT(14, 20), AT(15, 0)], [F.waves[0].s - 40, F.waves[F.waves.length - 1].s + 40]];
 function crowdK(s) { let best = 1e9; for (const [a, b] of CROWDZ) for (const ss of [s, s - track.L, s + track.L]) { const d = ss < a ? a - ss : ss > b ? ss - b : 0; best = Math.min(best, d); } return Math.max(0, 1 - best / 60); }
-const WORLD = { caveK, worldUpdate, W, dashTex, glideTex, LH, inCaveS, zoneOf, CAVE0, CAVE1, terrainH, sIdx, roadY, crowdK };
+const WORLD = { caveK, worldUpdate, W, dashTex, glideTex, LH, inCaveS, zoneOf, CAVE0, CAVE1, terrainH, sIdx, roadY, crowdK, LAND, coastDist };

@@ -46,7 +46,8 @@ function run(touchHoldFrom, opts = {}) {
     R.mix[s0] = { z: G.WORLD.zoneOf ? G.WORLD.zoneOf(G.track.S[G.kart.idx].s) : '?', g: AU.music.sg.map(x => +x.gain.value.toFixed(2)), lp: AU.music.filt.frequency.value, send: AU.music.send.gain.value }; } }
   return R;
 }
-const res = { rocket: run(1.4, { release: true }), early: run(2.6), good: run(1.9), none: run(null, { finalLap: true }), zones: run(null, { zones: [700, 1000, 1950] }), rivals: run(null, { rivals: true, ticks: 600 }) };
+// round 46: the cave moved to s 2036-2223 (longer middle third), so the cave probe is at s 2090 (was 1950)
+const res = { rocket: run(1.4, { release: true }), early: run(2.6), good: run(1.9), none: run(null, { finalLap: true }), zones: run(null, { zones: [700, 1000, 2090] }), rivals: run(null, { rivals: true, ticks: 600 }) };
 const checks = [
   ['music rendered as 4 stems', res.none.musicReady === true],
   ['music silent during the countdown', res.none.musicGainInCount === 0],
@@ -62,7 +63,7 @@ const checks = [
   ['a mini-turbo call cannot overwrite FINAL LAP!', res.none.callAfterLowPri === 'FINAL LAP!'],
   ['town mix before the canal exit (no high lead)', res.zones.mix[700].g.join() === '1,1,1,0'],
   ['hills mix after the canal exit (chords 0.6, high lead 0.7)', res.zones.mix[1000].g.join() === '1,0.6,1,0.7'],
-  ['cave: muffled (lowpass 650 Hz) with the echo send', res.zones.mix[1950].lp === 650 && res.zones.mix[1950].send === 0.3],
+  ['cave: muffled (lowpass 650 Hz) with the echo send', res.zones.mix[2090].lp === 650 && res.zones.mix[2090].send === 0.3],
   ['7 rival racers on the grid, all the other animals', res.rivals.rivalN === 7 && new Set(res.rivals.rivalNames).size === 7 && !res.rivals.rivalNames.includes('Pip')],
   ['rivals drive off at GO (all past 30 m after ~5 s of racing)', res.rivals.rivalMoved.every(m => m > 30)],
   ['place shown top-left during the race (1st..8th)', /^[1-8](st|nd|rd|th)$/.test(res.rivals.rankTxt) && res.rivals.rankShown === 'block'],

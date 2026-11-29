@@ -124,13 +124,13 @@ const TRACK_SEGS = [
   ['A', 70, -100],   // 10 leave town, start climbing
   ['S', 60],         // 11
   ['A', 55, 170],    // 12 hairpin 1
-  ['S', 80],         // 13
+  ['S', 120],        // 13 terraced street up the hill, under the aqueduct
   ['A', 55, -170],   // 14 hairpin 2
-  ['S', 220],        // 15 clifftop: crest jump and the view
-  ['A', 80, -100],   // 16 banked turn round the lighthouse
-  ['S', 30],         // 17
-  ['A', 90, 50],     // 18 headland: grass cut with dash pads
-  ['S', 30],         // 19
+  ['S', 109.3],      // 15 clifftop: crest jump under the GP gantry
+  ['A', 200, 28],    // 16 fast sweeper out towards the cliff edge (flat out)
+  ['C', 150, 42, -138], // 17 lighthouse turn: tightens from 150 m to 42 m round the point (late apex)
+  ['A', 160, 60],    // 18 headland sweeper: grass cut with dash pads on the inside
+  ['S', 49.7],       // 19 the dive: the road drops into the cave mouth
   ['A', 90, 45],     // 20 sea cave: ledge lane or low road
   ['A', 90, -25],    // 21
   ['S', 60],         // 22 cave mouth, glide pad
@@ -142,10 +142,15 @@ const TRACK_SEGS = [
   ['S', 40],         // 28
 ];
 const FREE_SEGS = [9, 26];
+// length of an arc ('A': radius, degrees) or a variable-radius corner ('C': entry radius, exit radius, degrees; the curvature
+// changes linearly along it, so its length is the angle over the mean curvature)
+function segLen(s) { if (s[0] === 'S') return s[1]; if (s[0] === 'C') return Math.abs(s[3]) * Math.PI / 180 / ((1 / s[1] + 1 / s[2]) / 2); return s[1] * Math.abs(s[2]) * Math.PI / 180; }
 function turtle(segs, free) {
   const run = (lens) => { let x = 0, z = 0, h = 0; const pts = [[x, z]];
     for (let i = 0; i < segs.length; i++) { const s = segs[i];
       if (s[0] === 'S') { const L = free.includes(i) ? lens[free.indexOf(i)] : s[1]; const n = Math.max(1, Math.ceil(L / 4)); for (let j = 1; j <= n; j++) pts.push([x + Math.cos(h) * L * j / n, z + Math.sin(h) * L * j / n]); x += Math.cos(h) * L; z += Math.sin(h) * L; }
+      else if (s[0] === 'C') { const L = segLen(s, i), k0 = 1 / s[1], k1 = 1 / s[2], sg = Math.sign(s[3]), n = Math.ceil(L / 3), ds = L / n; // curvature ramps linearly from 1/R0 to 1/R1 (a tightening or opening corner)
+        for (let j = 1; j <= n; j++) { const dh = sg * (k0 + (k1 - k0) * (j - 0.5) / n) * ds; x += Math.cos(h + dh / 2) * ds; z += Math.sin(h + dh / 2) * ds; h += dh; pts.push([x, z]); } }
       else { const R = s[1], a = s[2] * Math.PI / 180, sg = Math.sign(a); const cx = x + Math.cos(h + sg * Math.PI / 2) * R, cz = z + Math.sin(h + sg * Math.PI / 2) * R; const n = Math.ceil(Math.abs(a) * R / 3); const a0 = h - sg * Math.PI / 2; for (let j = 1; j <= n; j++) { const t = a0 + a * j / n; pts.push([cx + Math.cos(t) * R, cz + Math.sin(t) * R]); } h += a; x = pts[pts.length - 1][0]; z = pts[pts.length - 1][1]; } }
     return { pts, x, z, h }; };
   const r0 = run([0, 0]), r1 = run([1, 0]), r2 = run([0, 1]);
@@ -155,7 +160,7 @@ function turtle(segs, free) {
   const out = [];
   for (const p of r.pts) { const q = out[out.length - 1]; if (!q || Math.hypot(p[0] - q[0], p[1] - q[1]) > 1) out.push(p); }
   const marks = []; let acc = 0;
-  for (let i = 0; i < segs.length; i++) { marks.push(acc); const sg = segs[i]; acc += sg[0] === 'S' ? (free.includes(i) ? [l1, l2][free.indexOf(i)] : sg[1]) : sg[1] * Math.abs(sg[2]) * Math.PI / 180; }
+  for (let i = 0; i < segs.length; i++) { marks.push(acc); const sg = segs[i]; acc += sg[0] === 'S' ? (free.includes(i) ? [l1, l2][free.indexOf(i)] : sg[1]) : segLen(sg, i); }
   out.marks = marks; out.total = acc; out.free = [l1, l2];
   return out;
 }
@@ -180,11 +185,15 @@ function courseFeatures(track) {
   const lip = at(22, 58), land = at(23, 150), touch = at(23, 178); // glide: off the cave mouth, over the bay, down onto the boardwalk
   const canalLen = TRACK_POINTS.free[0], cwLen = TRACK_POINTS.free[1];
   return widenCourse({
-    heights: [[0, 2], [at(1, 0), 2], [at(3, 0), 3], [at(5, 0), 4], [at(6, 30), 4], [at(8, 0), 2.5], [at(9, 0), 1.6], [at(9, canalLen), 1.6], [at(11, 0), 6], [at(12, 0), 10], [at(13, 0), 15], [at(14, 0), 19], [at(15, 0), 24],
-      [at(16, 0), 30], [at(17, 0), 30], [at(19, 0), 29], [at(20, 0), 28], [at(22, 0), 24], [lip, 24], [land, 2.6], [touch, 2.6], [at(25, 0), 2.6], [at(26, 0), 2.2], [track.L, 2]],
+    // round 46: the old-town streets climb 7 m to a brow and drop into the piazza (the fountain appears over the crest), then
+    // fall to the canal; the hill climbs to the clifftop, the lighthouse point is the high point (31.5 m), and the road dives
+    // ~9 m off the headland into the cave mouth. All of it is the road's own height (no add-on ramps).
+    heights: [[0, 2], [at(1, 0), 2], [at(2, 10), 2.8], [at(3, 40), 5.8], [at(4, 42), 9.2], [at(5, 4), 7.2], [at(5, 44), 6.8], [at(6, 60), 5.2], [at(7, 30), 3.4], [at(8, 50), 2.0], [at(9, 0), 1.6], [at(9, canalLen), 1.6],
+      [at(11, 0), 6], [at(12, 0), 10], [at(13, 0), 15], [at(14, 0), 19.5], [at(15, 0), 24], [at(16, 0), 29], [at(17, 0), 30.5], [at(17, 100), 31.5], [at(18, 60), 31], [at(18, 120), 29], [at(19, 0), 26.6], [at(20, 0), 22.5],
+      [at(21, 0), 21.6], [at(22, 0), 21], [lip, 21], [land, 2.6], [touch, 2.6], [at(25, 0), 2.6], [at(26, 0), 2.2], [track.L, 2]],
     // natural jumps: a sharp crest on the clifftop and a humpback bridge on the causeway (launch only at speed)
-    humps: [{ s: at(15, 150), h: 2.6, w: 30 }, { s: at(26, cwLen - 26), h: 2.8, w: 30 }],
-    banks: [[at(12, 5), at(13, 0), 7], [at(14, 5), at(15, 0), 7], [at(16, 0), at(17, 10), 18], [at(25, 10), at(26, 0), 6]],
+    humps: [{ s: at(15, 48), h: 2.6, w: 30 }, { s: at(26, cwLen - 26), h: 2.8, w: 30 }],
+    banks: [[at(12, 5), at(13, 0), 7], [at(14, 5), at(15, 0), 7], [at(17, 70), at(18, 4), 14], [at(25, 10), at(26, 0), 6]],   // the lighthouse turn banks where it tightens
     widths: [
       { s0: -40, s1: at(1, 20), rl: 9, rr: 9, wl: 10, wr: 10.5 },                    // promenade
       { s0: at(1, 20), s1: at(5, -10), rl: 7.5, rr: 7.5, wl: 8.9, wr: 8.9 },          // old-town streets (a kerb's width of pavement before the house fronts)
@@ -192,8 +201,8 @@ function courseFeatures(track) {
       { s0: at(6, 20), s1: at(8, 0), rl: 7, rr: 7, wl: 8.4, wr: 8.4 },
       { s0: at(8, 10), s1: at(10, 10), rl: 13, rr: 8, wl: 14, wr: 8.8 },              // canal (water lane left) + quay (right)
       { s0: at(10, 10), s1: at(15, 0), rl: 8, rr: 8, wl: 9.2, wr: 9.2 },              // hill road
-      { s0: at(15, 0), s1: at(18, 0), rl: 9, rr: 9, wl: 10.5, wr: 10.5 },             // clifftop + lighthouse
-      { s0: at(18, 4), s1: at(18, 76), wr: 36 },                                      // headland: open grass inside
+      { s0: at(15, 0), s1: at(18, 0), rl: 9, rr: 9, wl: 10.5, wr: 10.5 },             // clifftop, sweeper and lighthouse turn (low rail on the sea side, the drop beyond)
+      { s0: at(18, 14), s1: at(18, 150), wr: 36 },                                    // headland sweeper: open grass inside
       { s0: at(20, 0), s1: lip, rl: 10, rr: 9, wl: 11.5, wr: 10.5 },                  // cave
       { s0: land, s1: track.L - 20, rl: 8, rr: 8, wl: 9.5, wr: 9.5 },                 // beach boardwalk + causeway
       { s0: land - 10, s1: touch + 40, rl: 11, rr: 11, wl: 12.5, wr: 12.5 },          // wide landing deck under the end of the glide
@@ -208,14 +217,14 @@ function courseFeatures(track) {
     ledges: [{ s0: at(20, 20), s1: at(21, 26), latMin: 1.0, h: 3, ramp: 18 }],
     air: [{ s0: lip, s1: land, half: 36 }],
     // the glide follows a set line (like a Mario Kart glider: steer only), lands softly on the deck at 'touch'
-    glide: { s0: lip, s1: touch, y0: 24, y1: 2.6, arc: 3.2, half0: 30, half1: 10.5 },
+    glide: { s0: lip, s1: touch, y0: 21, y1: 2.6, arc: 3.2, half0: 30, half1: 10.5 },
     ramps: [],
     dash: [
       { s0: at(5, 14), s1: at(5, 20), lat0: 5.6, lat1: 11.5 },                        // piazza: the narrow inside lane right of the fountain
       { s0: at(9, 30), s1: at(9, 36), lat0: -12, lat1: -3 },                         // canal water lane
-      { s0: at(18, 12), s1: at(18, 18), lat0: 10, lat1: 18, grass: true, edgeHalf: 9 },           // headland cut
+      { s0: at(18, 52), s1: at(18, 58), lat0: 12, lat1: 20, grass: true, edgeHalf: 9 },           // headland cut (inside of the sweeper)
       { s0: at(25, 10), s1: at(25, 16), lat0: -11, lat1: -6, grass: true, time: 1.5, edgeHalf: 8 }, // beach corner sand cut (longer pad: the risky line pays ~0.3 s)
-      { s0: at(18, 44), s1: at(18, 50), lat0: 16, lat1: 24, grass: true, edgeHalf: 9 },
+      { s0: at(18, 96), s1: at(18, 102), lat0: 13, lat1: 21, grass: true, edgeHalf: 9 },
       { s0: at(20, 46), s1: at(20, 52), lat0: 3.2, lat1: 8 },                        // cave ledge
       { s0: lip - 30, s1: lip - 20, lat0: -9, lat1: 9, glide: true },                // glide pad
       { s0: at(24, 90), s1: at(24, 96), lat0: 2.5, lat1: 8, edgeHalf: 8 },                        // beach boardwalk, sea side, between the waves (risky lane)
@@ -235,6 +244,23 @@ function courseFeatures(track) {
     // reversing at buffer stops before T1 and near the start. Slow (9 m/s), big, belled, on rails you can see; at the
     // start it is 100 m ahead running away, then comes back towards you (MK8 Toad Harbor's trams are the model)
     trams: [{ s0: 30, s1: 122, lat: 6.2, halfW: 1.35, len: 13, speed: 9, phase: 0.76, pingpong: true }],
+    // round 46 coin lines (picked up and scored by coins.js): { s, lat, n, ds, dl } = n coins from lap distance s and lateral lat
+    // (metres, + = the track normal side), ds metres along and dl sideways per coin. Placed after widening, on paved road only
+    // (inside rl/rr; never on grass cuts, medians, the sea, a jump or the glide): tight inside lines mid-corner, the risky side of
+    // each route choice, and the rebuilt middle third. 44 coins in 11 clusters of 3-5.
+    coins: [
+      { s: at(1, 16), lat: -8.0, n: 4, ds: 8, dl: -0.45 },   // T1: a line leading to the inside of the first corner
+      { s: at(5, 24), lat: 8.6, n: 4, ds: 7, dl: 0 },        // piazza: the narrow inside lane right of the fountain (after its pad)
+      { s: at(9, 46), lat: -8.0, n: 4, ds: 9, dl: 0 },       // canal: on the water lane, not the quay
+      { s: at(12, 56), lat: 9.8, n: 4, ds: 10, dl: -0.4 },   // hairpin 1: tight on the inside kerb
+      { s: at(14, 40), lat: -10.2, n: 3, ds: 10, dl: 0.6 },  // hairpin 2: tight on the inside kerb
+      { s: at(16, 58), lat: 9.6, n: 5, ds: 8, dl: -2.0 },    // clifftop sweeper: an arc from the cliff-side edge across to the lighthouse turn-in
+      { s: at(17, 98), lat: -11.0, n: 5, ds: 8, dl: 0.1 },   // lighthouse turn: the late inside line where it tightens
+      { s: at(19, 6), lat: 2.6, n: 4, ds: 9, dl: 0 },        // the dive: straight down into the cave mouth
+      { s: at(20, 30), lat: 6.6, n: 4, ds: 8, dl: 0 },       // cave: up on the ledge lane (the low road has none)
+      { s: at(24, 124), lat: 8.2, n: 4, ds: 6, dl: 0 },      // boardwalk: the sea lane between the second and third wave
+      { s: at(25, 48), lat: -9.4, n: 3, ds: 11, dl: 0 },     // beach corner: tight on the inside kerb
+    ],
     marks: { lip, land, touch, at },
   }, WIDEN);
 }

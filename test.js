@@ -120,5 +120,5 @@ function driftRun(steerIn,sec){const k=fresh();k.speed=T.vmax;const log=[];run(k
  for (let f = 0; f < 60 * 10.1; f++) C.coinStep(cs, [], tr2, T.dt); check('coins: it is back after 10 s', C.coinStep(cs, [{ k }], tr2, T.dt).length, 1, 1);
  const far = SIM.createKart(tr2); Object.assign(far, { x: c0.x + S2[c0.i].nx * 4, z: c0.z + S2[c0.i].nz * 4, y: c0.y - 1.1, idx: c0.i, lat: 4 }); for (let f = 0; f < 60 * 10.1; f++) C.coinStep(cs, [], tr2, T.dt);
  check('coins: 4 m to the side misses', C.coinStep(cs, [{ k: far }], tr2, T.dt).length, 0, 0);
- const crs = (SIM.buildCourse().feat.coins || []).reduce((a, c) => a + (c.n || 1), 0); check('coins on Gull Cove per lap (course data)', crs, 0, 60); }
+ const crs = (SIM.buildCourse().feat.coins || []).reduce((a, c) => a + (c.n || 1), 0); check('coins on Gull Cove per lap (course data)', crs, 25, 60); }
 console.log(R.join('\n'));console.log(`SCORE ${score}/${max}`);

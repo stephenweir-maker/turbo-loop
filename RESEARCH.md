@@ -382,3 +382,58 @@ Owner: "I will be replacing the drivers in the future with custom ones I make in
 - `swapDriver()` in racers.js, `DRIVER_MODELS` + `loadCustomDrivers()` in game.html, hands moved to their own group, rival merge keeps driver and hands separate. How-to in RACERS.md ("Custom drivers").
 - Verified in real three.js r128 (owner's PC, built-in browser, a blank page with the artifact-like CSP `default-src 'self'`): GLTFLoader 0.128.0 from jsdelivr loads, textures decode via createImageBitmap with no CSP violations, the model fits on a normal and a merged racer, the built-in animal and hands hide, the head turn rotates the head bone +0.8 rad about the kart's up axis and +0.3 about forward.
 - Not verified: inside the real artifact frame (needs a GLB in the artifact; do it with his first model). check.sh ALL CHECKS OK.
+
+## Round 46 (29 Nov 2026): middle third rebuilt, corner variety and height from terrain, coin lines placed
+Owner approved the MK8 expert's track fixes ("All of them"); this round builds fix 1 (middle third), fix 3 (corner shapes and height) and places the coin lines of fix 2 (the coin system itself is in `coins.js` / `game.html`, not this round). Brief: `design/expert_track_review_2026-11-29b.md`. Before files kept as `sim_v12_pre_r46.js`, `world_v11_pre_r46.js`, `design/racingline_pre_r46.js`.
+
+### What changed, by section
+- **Layout (sim.js `TRACK_SEGS`).** Segments 0-12 and 20-28 are unchanged and sit exactly where they were (canal 110.8 m and causeway 82.9 m free lengths, so the cave, glide, beach and the hard-coded coast stay valid). Rebuilt 13-19: the street between the hairpins is 120 m (was 80); clifftop straight 109 m with the crest jump moved to its first half (lands ~15 m before the sweeper); new fast right sweeper R200, 28 deg, out towards the cliff edge; the lighthouse turn is a new **`C` segment** (curvature ramps linearly from 1/150 to 1/42 over 158 m, 138 deg: a tightening corner with a late apex, banked 14 deg where it tightens); headland right sweeper R160, 60 deg, grass cut on its inside; a 50 m dive straight into the cave mouth. Lap 2,776 -> 2,900 m. Min distance between separate road parts 56.6 m.
+- **Old town (heights only).** The streets climb from 2 m to a 9.2 m brow at the end of the esses and drop 2-2.5 m into the piazza (the fountain appears over the crest), then fall to the canal. Vertical radius kept above ~250 m so nothing launches.
+- **Hill (world.js).** The town carries on up the hill: the cobbled street continues (setts, pale kerb stones and pavements instead of asphalt and grass verges), terraced houses behind the 1.5 m parapets on both sides with 10 m foundations for the slope (houses built by the town loop, so they get the same window boxes, balconies, chimneys, awnings), clear of the aqueduct piers and the hairpin grandstands; washing lines across the street between the houses (lowest point 5.6 m, above the camera), wall lanterns, a café terrace with tables, umbrellas and string lights on the downhill side between the hairpins. The old sparse hillside village is gone (replaced).
+- **Clifftop and lighthouse turn.** Paved corniche (big grey-beige stone slabs) instead of plain asphalt, dashed centre line, two painted turn arrows before the tightening turn, GULL COVE painted across the straight; land side: the last houses of the hill town behind the retaining wall with flower boxes on it; sea side: a 0.45 m kerb wall with a white rail, a grass strip to a real cliff edge 3.5 m past the rail (the coast polygon now follows that edge; beyond it the ground drops straight to the sea bed), a rock face down to the surf, a foam line at the cliff foot, 7 sea stacks (tapered rock columns with grass caps and foam rings), 4 boats moored under the cliffs, seafront lamps with pennant strings along the rail, more gulls.
+- **Lighthouse.** Moved from the centre of its turn (never on screen there) to a rocky promontory just outside the exit of the new tightening turn, the spot found by scanning the camera's view over the bot's lap: tower, gallery, lamp, keeper's cottage, flagpole, rocks heaped into the surf.
+- **Headland and the dive.** Houses along the outside of the headland sweeper; flat wildflower clumps on the grass cut (under 0.15 m: the cut is drivable), a windmill with turning sails beyond the meadow wall; the road dives 9 m off the headland (31.5 m at the lighthouse point -> 22.5 m at the cave mouth, steepest ~8 %, no launch) through a rock cutting with crystals, festoon bulbs and portal lanterns, under a stone gate with a GULL ROCK CAVE banner. Glide now starts at 21 m (was 24).
+- **Coins** (`courseFeatures().coins`, 44 per lap in 11 clusters of 3-5, all on paved road inside rl/rr, max sideways step 0.25 m per metre): T1 inside line (4), piazza inside lane right of the fountain (4), canal water lane (4), hairpin 1 inside kerb (4), hairpin 2 inside kerb (3), clifftop sweeper arc to the turn-in (5), lighthouse turn late inside line (5), the dive into the cave mouth (4), cave ledge lane (4), boardwalk sea lane between waves 2 and 3 (4), beach corner inside kerb (3). None on grass cuts, medians, jumps, the glide or the sea. The planner bot, which ignores coins, drives through 23-26 a lap; the rest need the risky lane or the tight line.
+
+### Corners before -> after (bot flying lap, lap 2)
+| # | before | after |
+|---|---|---|
+| 1-8 town | R60/65/65/60/70 arcs, 1.2-1.5 s each | unchanged shapes; esses now climb to the brow (1.27 / 1.45 s) |
+| 10 leave town | R70 -100, 1.62 s | same, 1.90 s |
+| 12 / 14 hairpins | R55 +/-170, 2.50 / 2.55 s | same, 2.50 / 2.55 s |
+| 16 | lighthouse R80 -100, 1.75 s (100 % drift) | sweeper R200 +28, 1.25 s, flat out (0 % drift, 75.6 m/s avg) |
+| 17 | - | lighthouse turn, tightening 150 -> 42 m, -138 deg, 2.18 s (73 % drift); radius variation inside the corner 0.68 (every other corner 0.00) |
+| 18 | headland R90 +50, 1.18 s | headland sweeper R160 +60, 2.62 s (62 % drift: short drift) |
+| 20-27 | cave R90 +45 / -25, glide R300, beach R85 -110, kink | unchanged |
+Time per lap by path radius: straight 20.7 -> 19.5 s, **sweepers 110-250 m 1.1 -> 5.0 s**, drift band 65-110 m 11.7 -> 10.5 s, tight < 65 m 8.5 -> 9.4 s. Corner types: drift arcs, hairpins, esses, fast sweepers, a tightening corner. Not reached: the expert's optional probe "one corner where the bot dips below 80 % without a drift" (lowest speed 48.8 m/s = 81 %).
+
+### Height
+Road profile every 2 s of the bot lap, before: 2 2 3 4 4 3 1 3 9 15 19 25 28 28 30 29 24 6 3 2 2 m; after: 2 2 5 9 5 2 2 4 10 15 18 24 29 31 32 28 25 21 3 3 2 2 2 m. Total climb 35 -> 41 m, road descent (glide excluded) 14 -> 23 m. New: the brow into the piazza and the dive into the cave. The coast (34-46 s) is still flat (2-3 m): not in this brief.
+
+### Measured (soft render, same formulas as round 45)
+| metric | round 45 | round 46 | MK8 / target |
+|---|---|---|---|
+| detail, middle third frames (13.5-30 s), mean | 14.3 | **26.7** | Stadium 23.2 |
+| detail, middle third, lowest frame | 12.9 | **19.2** | Stadium lowest 14.2; expert target >= 18 |
+| detail, whole lap mean (`design/r46_metrics.py`) | 19.4 | 26.0 | |
+| water in view on clifftop frames (%) | 5.3, 3.6, 0.3 | 15.9, 10.1, 0.3 | expert target >= 15 |
+| tall objects 0-12 m outside the walls per 100 m, left/right (`r45_density.js`) | hill 31/56, clifftop 5/18, headland 5/0 | hill 79/99, clifftop 112/21, headland 95/51 | >= 25 on one side |
+| lighthouse in frame (`design/r46_landmarks.js`) | 9.0 s/lap, 0.00 s of its 1.77 s turn, max 36 % of frame height | 12.0 s/lap, **2.22 s of its 2.43 s turn**, max 85 % | >= 2 s inside its turn |
+| scene draw calls / triangles (softrender2 DRAWSTATS) | 402 / 794k | 446 / 889k | |
+| main-pass draw calls / triangles per chase view in the middle third, after frustum culling as r128 does it (`design/r46_drawcost.js`, 11 views) | 170 / 595k | 208 / 657k | |
+Water on straights is geometry-limited: from a camera 3.35 m above the road, sea beyond a cliff edge ~17 m to the side only fills a thin wedge under the horizon (~4-5 % of the lower frame), whatever the cliff height; the big sea views come where the road turns towards the sea (crest landing and sweeper). Small static prop sets (rail posts, flower boxes, lanterns, café tables, bulbs, meadow flowers, dive rocks, crystals) are baked into single merged meshes (`bakeSet` in world.js); the rest of the extra draw calls are the hill houses' window boxes, balconies and awnings, which reuse the town's chunked instanced sets.
+
+### Bot, CPUs, checks
+- Planner bot laps 46.00 / 44.30 / 43.53 s (3-lap average 44.6 s; was 43.68 / 41.98). 6 natural jumps in 3 laps, glide 2.57 s, both rings reachable.
+- CPU line re-baked (`node design/bakeline.js`, 2,900 m, drifting 51 % of the lap). 8-kart race (test.js setup): all 7 CPUs finish, 0 hard wall hits, 0 respawns, CPU laps 47.1-48.8 s (were 43-46 s), 12-17 wall scrapes per CPU per race (were 8-12), 718 kart contacts (437). A lone CPU is ~2.5 s a lap off the bot (was 1.1 s), losing most in the sweeper, the tightening turn and the cave. Field (`r45_field.js`): at the bot's pace a rival is in view 25 % of the race (was 11 %); at CPU pace 95 %, 4th; 3 % slower 5th; 7 % slower 8th.
+- Wall-riding every corner 7.4 s/lap slower than a clean line (was 5.7); narrowest road 21.7 m = 0.36 s.
+- test.js 96/96 with no range changes. stubstart.js: the cave music probe moved from s 1950 to s 2090 (the cave now starts at s 2036). audit.js: 0 drive-through, 0 invisible walls, 0 floor mismatches; camaudit bot: hidden 1/897, clipping 0; the wall- and island-hugging variants show the same 2-7 single-frame grazes as before (town and canal; medL +2 at the cave mouth). spherecheck 0 outside. **check.sh: ALL CHECKS OK.**
+- Images: `design/track_lap_contact_r46.jpg` (lap contact sheet, `r45_lapcam.js` + `design/r46_sheet.py`), `design/track_before_after_r46.jpg` (7 matched middle-third frames, coins as yellow spheres, `design/r46_lapcam.js` with COINS=1), `design/track_plan_r46.png` (plan, new over old).
+
+### Notes for game.html (not edited)
+- Road-surface sound: the hill zone is now cobbled, but game.html plays the cobble rattle only for prom/town/canal/causeway; adding `z0 === 'hill'` to that list matches the look. The clifftop and headland are stone slabs (currently the quiet asphalt sound).
+- No hard-coded lap positions in game.html needed changing (zone names, `marks[1]` and `WORLD.CAVE0` still work).
+
+### Not done here
+- The cave interior is still the emptiest stretch (detail 2.6-6.1 at 31.5-33 s): expert fix 5.1 (lighting), not in this brief.
+- The coast after the glide is still flat; one clifftop frame (inside the lighthouse turn, looking inland) has almost no sea.

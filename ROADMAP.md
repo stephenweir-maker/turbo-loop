@@ -25,6 +25,9 @@ Order of work. Ask the owner before any design change; do only what is asked.
      himself (no keys or passwords handled by the AI).
    - Testing: 2-4 players simulated with added lag, jitter and lost messages first, then a real race with a friend.
    - Only works on the website version: the artifact page cannot connect to outside services.
+   **Live since 29 Nov 2026:** https://stephenweir-maker.github.io/turbo-loop/ (first push 29 Nov = the course before round 46; round 46 pushed the same evening).
+   Release steps: `check.sh` (or `node tools/check.js`) prints ALL CHECKS OK, publish the artifact, then
+   `/home/claude/export_repo.sh` (clean copy + `tools/site.js` + checks again), commit, push to `main`; Pages rebuilds `docs/`.
 7. **Hand over to Gemini / Antigravity** when the game is complete: AGENTS.md + GEMINI.md (Antigravity loads both
    automatically), the MK8 expert as an Antigravity skill in `.agents/skills/`, and Windows-friendly
    `node tools/build.js` / `node tools/check.js` / `node tools/serve.js` (already in place).

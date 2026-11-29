@@ -1,8 +1,8 @@
 # Turbo Loop
 
 An original kart racer that plays in the browser on phones and computers. Drift through the corners for mini-turbo
-boosts and race seven CPU rivals. There's one course so far, **Gull Cove**: a seaside
-town, a canal, clifftops, a sea cave, a glide down to the beach and a causeway home. The cast is eight original animal
+boosts, race seven CPU rivals and collect coins for extra speed. There's one course so far, **Gull Cove**: a seaside
+town, a canal, a hill town, a clifftop road past the lighthouse, a sea cave, a glide down to the beach and a causeway home. The cast is eight original animal
 racers, with Pip the red panda as the player's racer.
 
 **Play: https://stephenweir-maker.github.io/turbo-loop/**

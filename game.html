@@ -730,7 +730,7 @@ function render(dt, a, inp) {
       AU.bellT = (AU.bellT || 0) - dt; if (d > 4 && d < 110 && AU.bellT <= 0) { const v = 0.09 * (1 - d / 140); tone(1568, 0.22, 'triangle', v); tone(1568, 0.22, 'triangle', v * 0.8, null, 0.16); AU.bellT = 1.5; } }
     if (AU.road) { const z0 = zoneOf(S[k.idx].s), onRoad = k.surface === 'road' && !k.jump && !k.glide && k.speed > 3; let fq = 260, q = 1.0, g = 0, lf = 0, am = 0;
       if (onRoad && k.onWater) { fq = 2200; q = 0.7; g = 0.045; }
-      else if (onRoad && (z0 === 'prom' || z0 === 'town' || z0 === 'canal' || z0 === 'causeway')) { fq = 260; q = 1.0; g = 0.12; }
+      else if (onRoad && (z0 === 'prom' || z0 === 'town' || z0 === 'canal' || z0 === 'causeway' || z0 === 'hill')) { fq = 260; q = 1.0; g = 0.12; } // the hill street is cobbled too (round 46)
       else if (onRoad && z0 === 'piazza') { fq = 420; q = 1.4; g = 0.10; }
       else if (onRoad && z0 === 'beach') { fq = 150; q = 2.5; g = 0.26; lf = Math.max(2, k.speed / 4.5); am = 0.5; } // levels set offline: 17-20 dB under the engine at full speed (the grass rumble is 16 dB under)
       AU.road.g.gain.setTargetAtTime(state.phase === 'title' ? 0 : g * Math.min(1, sp * 1.2), t, 0.08); AU.road.bp.frequency.setTargetAtTime(fq, t, 0.05); AU.road.bp.Q.setTargetAtTime(q, t, 0.05);
