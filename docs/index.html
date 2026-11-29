@@ -811,6 +811,7 @@ function cpuInput(c, k, track, line) {
     if (latP > limR || latP < limL) { const away = latP > limR ? -1 : 1, over = away < 0 ? latP - limR : limL - latP; steer = away;
       if (over > 0.9) c.lift = Math.max(c.lift, 0.1); } } // keep any drift (it turns tighter than grip), just lift
   if (c.lift > 0) c.lift -= T.dt;
+  if (k.jump && !k.trick && k.t - k.jumpT < 0.25) drift = !k.prevDrift; // trick off every jump, as the player can (MK8 CPUs trick too): a fresh press in the first moments of the jump
   return { steer, accel: !(c.lift > 0), brake: false, drift, analog: true };
 }
 // CPUs look ~10 m ahead for a kart in their lane and steer round it on the side with more room (MK8 CPUs pass, they rarely ram);
@@ -3003,7 +3004,7 @@ function render(dt, a, inp) {
   for (const r of rivals) { const q = r.k, m = r.model, rx = SIM.lerp(r.prev.x, q.x, a), rz = SIM.lerp(r.prev.z, q.z, a), ry = SIM.lerp(r.prev.y, q.y, a), rh = r.prev.h + SIM.angDiff(q.heading, r.prev.h) * a;
     const ddx = rx - x, ddz = rz - z, d2 = ddx * ddx + ddz * ddz; m.visible = d2 < 260 * 260; if (!m.visible) continue;
     const qa = (q.idx + 4) % N, qb = (q.idx - 4 + N) % N, qp = q.jump ? Math.atan2(q.vy, Math.max(8, q.speed)) * 0.6 : Math.atan2(S[qa].h - S[qb].h, 4) * Math.cos(SIM.angDiff(q.heading, S[q.idx].a));
-    m.position.set(rx, ry, rz); m.rotation.order = 'YZX'; m.rotation.set(q.mode === 'drift' ? -q.driftDir * 0.05 : -q.steer * 0.03, -rh - (q.spinT > 0 ? (0.85 - q.spinT) * 7.4 : 0), qp);
+    m.position.set(rx, ry, rz); m.rotation.order = 'YZX'; m.rotation.set((q.mode === 'drift' ? -q.driftDir * 0.05 : -q.steer * 0.03) + (q.trick && q.jump ? Math.min(1, q.trickT / 0.42) * Math.PI * 2 * -(q.driftDir || 1) : 0), -rh - (q.spinT > 0 ? (0.85 - q.spinT) * 7.4 : 0), qp); // trick: the same barrel roll as the player's kart
     for (const w of m.userData.wheels) { w.userData.spin.rotation.z -= q.speed * dt / (w.userData.r * m.scale.x); if (w.userData.front) w.rotation.y = -(q.mode === 'drift' ? -q.driftDir * 0.15 + q.steer * 0.25 : q.steer * 0.35); }
     if (m.userData.applyWheels) { r.wspin = (r.wspin || 0) - q.speed * dt / (0.34 * m.scale.x); m.userData.applyWheels(r.wspin, -(q.mode === 'drift' ? -q.driftDir * 0.15 + q.steer * 0.25 : q.steer * 0.35)); }
     if (d2 < 4900) { const c = Math.cos(q.heading), sn = Math.sin(q.heading);

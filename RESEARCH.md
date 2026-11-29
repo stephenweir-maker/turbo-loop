@@ -452,3 +452,10 @@ Water on straights is geometry-limited: from a camera 3.35 m above the road, sea
   respawns 0. check.sh ALL CHECKS OK (slowest CPU lap in the 8-kart race 48.7 s).
 - Open: CPUs never trick off jumps (the bot does: about 0.5 s a lap on the clifftop alone). Adding CPU tricks would close most of the
   remaining gap; it is a behaviour change, so ask the owner first.
+
+## Round 46c (29 Nov 2026): CPU rivals trick off jumps
+Owner said yes to CPUs doing tricks off jumps (MK8 CPUs do). `cpuInput` gives a fresh drift-button press in the first 0.25 s of every
+jump (the same input the player uses); rival karts in game.html do the player's barrel-roll spin while tricking. One CPU lap: 2 launches +
+1 glide, 3 tricks, 3 trick boosts (the bot tricks only once a lap). Bench (8 CPU setups, clean laps): 46.4 -> 44.8 s, gap to the bot ~0.9 s
+(1.1 s on the old course before round 46), scrapes 70 -> 84, hard hits 0, respawns 0. New test: CPUs trick off every jump (1.00). check.sh
+ALL CHECKS OK (97/97; slowest CPU lap in the 8-kart race 47.8 s).

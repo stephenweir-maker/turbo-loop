@@ -712,6 +712,7 @@ function cpuInput(c, k, track, line) {
     if (latP > limR || latP < limL) { const away = latP > limR ? -1 : 1, over = away < 0 ? latP - limR : limL - latP; steer = away;
       if (over > 0.9) c.lift = Math.max(c.lift, 0.1); } } // keep any drift (it turns tighter than grip), just lift
   if (c.lift > 0) c.lift -= T.dt;
+  if (k.jump && !k.trick && k.t - k.jumpT < 0.25) drift = !k.prevDrift; // trick off every jump, as the player can (MK8 CPUs trick too): a fresh press in the first moments of the jump
   return { steer, accel: !(c.lift > 0), brake: false, drift, analog: true };
 }
 // CPUs look ~10 m ahead for a kart in their lane and steer round it on the side with more room (MK8 CPUs pass, they rarely ram);

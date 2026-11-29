@@ -94,6 +94,8 @@ function driftRun(steerIn,sec){const k=fresh();k.speed=T.vmax;const log=[];run(k
    SIM.bumpKarts([{ k: P, m: 1.4, r: 0.9 }, ...Rv.map((q, n) => ({ k: q.k, m: MS[n], r: MS[n] > 2 ? 1.05 : MS[n] > 1 ? 0.9 : 0.82 }))]); if (pFin != null && Rv.every(q => q.fin != null)) break; }
  check('rivals: all 7 CPUs finish 3 laps', Rv.filter(q => q.fin != null).length, 7, 7); check('rivals: hard wall hits in a full 8-kart race', hard, 0, 1); check('rivals: respawns', resp, 0, 0);
  check('rivals: slowest CPU lap (s)', worstLap, 40, 52, 's'); check('governor never speeds a CPU up', maxMul, 0, 1.0000001); check('governor never holds below x0.86', minMul, 0.86, 1);
+ { const k = SIM.createKart(tr), c = SIM.createCPU({ off: 0, wob: 0.4, ph: 9 }); let la = 0, tk = 0; for (let f = 0; f < 60 * 120 && k.lap < 1; f++) { SIM.stepKart(k, SIM.cpuInput(c, k, tr, RACING_LINE), tr, T.dt); for (const e of k.events) { if (e === 'launch' || e === 'glide') la++; if (e === 'trickBoost') tk++; } k.events.length = 0; }
+   check('rivals: CPUs trick off every jump (trick boosts per jump, one lap)', la ? tk / la : 0, 0.99, 1.01); }
  check('governor: CPU 120 m past its slot is held', SIM.formationMul(120, 0), 0.86, 0.95); check('governor: CPU level with the player eases off a touch', SIM.formationMul(5, 0), 0.98, 0.99);
  const a = SIM.createKart(tr), b = SIM.createKart(tr); a.x = 0; a.z = 0; b.x = 1.2; b.z = 0; a.travel = b.travel = 0; a.speed = 30; b.speed = 25; a.y = b.y = 0; a.respawnT = b.respawnT = 0;
  const hh = SIM.bumpKarts([{ k: a, m: 1, r: 0.9 }, { k: b, m: 1, r: 0.9 }]);
