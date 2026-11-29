@@ -1,0 +1,7 @@
+const vm=require('vm');const fs=require('fs');
+function deep(name){const f=function(){};return new Proxy(f,{get(t,p){if(p===Symbol.toPrimitive)return()=>1;if(p==='toString')return()=>name;if(p==='then')return undefined;if(p==='length')return 4;if(!(p in t))t[p]=deep(name+'.'+String(p));return t[p];},set(t,p,v){t[p]=v;return true},apply(){return deep(name+'()')},construct(){return deep('new '+name)}});}
+const html=fs.readFileSync('dist/index.html','utf8');const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+let rafs=[];
+const ctx={THREE:deep('THREE'),console,Math,JSON,Object,Array,Float32Array,Symbol,Number,String,Promise,setTimeout:(f)=>0,performance:{now:()=>0},location:{hash:process.argv[2]||''},innerWidth:900,innerHeight:500,devicePixelRatio:2,navigator:{getGamepads:()=>[]},addEventListener(){},requestAnimationFrame:f=>rafs.push(f),document:deep('document'),window:{}};
+ctx.AudioContext=deep('AC');ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
+try{for(const s of scripts)vm.runInContext(s,ctx);ctx.__game.audioInit();if(process.argv[3])ctx.__game.stripRun(process.argv[3]);let t=0;for(let i=0;i<200;i++){const f=rafs.shift();if(!f)break;t+=16.7;f(t);}console.log('ran OK, frames',200,'kart',JSON.stringify({x:ctx.__game.kart.x.toFixed(1),v:ctx.__game.kart.speed.toFixed(1),mode:ctx.__game.kart.mode}));}catch(e){console.log('ERR',e.stack.split('\n').slice(0,4).join('\n'));}
