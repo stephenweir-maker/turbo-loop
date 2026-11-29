@@ -789,7 +789,7 @@ function botInput(bot, k, track) {
 // cost: one stepKart per frame (~4 us), so seven rivals are fine on a phone; the planner bot (botInput) is ~460 steps per frame
 function createCPU(o) { return { dodge: 0, lift: 0, off: o.off || 0, offT: 0, look: o.look || 0.34, gain: o.gain || 2.4, early: o.early || 0, hold: 0, wob: o.wob || 0, ph: o.ph || 0 }; }
 function cpuInput(c, k, track, line) {
-  const N = line.N, s = track.S[k.idx].s, la = 7 + Math.max(10, k.speed) * c.look;
+  const N = line.N, s = track.S[k.idx].s, la = 7 + Math.max(10, k.speed) * c.look * (k.mode === 'drift' ? 0.8 : 1); // look a little less far ahead while drifting (tracks tightening corners better)
   const at = (q) => { q = ((q % N) + N) % N; const i = Math.floor(q), f = q - i; return (line.lat[i] * (1 - f) + line.lat[(i + 1) % N] * f) / 10; };
   c.offT += T.dt; const off = c.off + c.wob * Math.sin(c.offT * 0.37 + c.ph);
   const iT = Math.round(((s + la) % track.L) / track.step) % track.N, P = track.S[iT];
@@ -800,7 +800,8 @@ function cpuInput(c, k, track, line) {
   let drift = false, steer = raw;
   c.hold -= T.dt;
   const dAt = q => { const ch = line.drift[Math.floor(((q % N) + N) % N)]; return ch === 'r' ? 1 : ch === 'l' ? -1 : 0; };
-  if (k.mode === 'drift') drift = dir === k.driftDir || dAt(s + c.early + 7) === k.driftDir || dAt(s + c.early + 14) === k.driftDir || c.hold > 0;   // hold through short gaps in the line's window (hop grace 0.25 s)
+  if (k.mode === 'drift') drift = dir === k.driftDir || dAt(s + c.early + 7) === k.driftDir || dAt(s + c.early + 14) === k.driftDir || c.hold > 0;
+  if (drift && k.mode === 'drift' && raw * k.driftDir < -0.9 && Math.abs(k.lat - (at(s) + off + c.dodge)) > 3) drift = false; // well off its line and wanting to turn hard the other way: let go of the drift (round 46: CPUs slid wide out of the headland drift into the cave cutting)   // hold through short gaps in the line's window (hop grace 0.25 s)
   else if (dir !== 0 && k.mode === 'grip' && k.speed > T.driftStartFrac * T.vmax * 1.05) { drift = true; steer = dir; c.hold = 0.25; } // hop in toward the corner
   // wall sense (walls cost speed now): if the kart will be within 0.6 m of a wall in 0.4 s, steer away; if it is going
   // to hit hard, lift for a moment as well

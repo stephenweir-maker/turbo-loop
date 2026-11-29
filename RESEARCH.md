@@ -437,3 +437,18 @@ Water on straights is geometry-limited: from a camera 3.35 m above the road, sea
 ### Not done here
 - The cave interior is still the emptiest stretch (detail 2.6-6.1 at 31.5-33 s): expert fix 5.1 (lighting), not in this brief.
 - The coast after the glide is still flat; one clifftop frame (inside the lighthouse turn, looking inland) has almost no sea.
+
+## Round 46b (29 Nov 2026): CPU rivals after the rebuild, integration
+- Integration: `game.html` plays the cobble rattle on the hill zone too (the hill street is cobbled now); the test for coins per lap is now 25-60 (44 placed).
+- CPU pace after round 46 (bench: the 8 race CPU setups solo, laps 2-3, laps with a wave hit excluded; `scratch/cpubench.js`): old course 43.1 s
+  (bot 42.0, gap 1.1 s); new course 47.1 s (bot 43.5-44.3, gap ~3.2 s), 115 wall scrapes. Per-100 m map: the loss is at the line (the bot
+  carries a boost across it), the clifftop (the bot tricks off the new crest, CPUs never trick), the headland/cave mouth (CPUs come out of the
+  lighthouse turn 6-7 m off their line, start the headland drift from there, slide wide into the cave cutting and then miss the first dash pad)
+  and the beach.
+- Tried and rejected: no drift start when > 2.5-4.5 m off the line (CPUs are often that far off: drift share halves, laps +1.5-2 s);
+  wall sense looking 0.4 s ahead for narrowing road (no gain); releasing the drift when heading for the inside wall (no gain on average).
+- Kept: a drifting CPU that wants to turn hard the other way (steer demand < -0.9 against its drift) while more than 3 m off its line lets go
+  of the drift; look-ahead x0.8 while drifting. Clean CPU laps 47.1 -> 46.4 s (gap to the bot ~2.5 s), scrapes 115 -> 70, hard hits 0,
+  respawns 0. check.sh ALL CHECKS OK (slowest CPU lap in the 8-kart race 48.7 s).
+- Open: CPUs never trick off jumps (the bot does: about 0.5 s a lap on the clifftop alone). Adding CPU tricks would close most of the
+  remaining gap; it is a behaviour change, so ask the owner first.
