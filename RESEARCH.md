@@ -583,3 +583,79 @@ Backups: `world_v12_pre_r48.js`, `game_v11_pre_r48.html`.
 - The clifftop frame at 24 s is the lowest-detail frame of the middle third (18.3, target >= 18); the warm sky is softer than the old blue.
 - Portrait results table: the times column runs off the right edge on a 390 px wide screen (seen in `knockout_menus_r48.jpg`; the
   table's rows are unchanged this round, so this predates round 48).
+
+## Round 49 (30 Nov 2026): quick wins (cave, road markings, results screen)
+Owner-approved quick wins: expert fix 5.1 (light up the cave) and fix 6 (road markings) from `design/expert_track_review_2026-11-29b.md`,
+plus the upright-phone results table. Layout, heights, walls, TRACK_SEGS, sim.js, racing line, coins, racers, music and race flow not
+edited. Backups: `world_v13_pre_r49.js`, `game_v12_pre_r49.html`.
+
+### What changed
+- **Champion's Cave lit like a show (world.js).** 48 lanterns along both walls (one every 6 m on each side, the sides staggered 3 m;
+  25 gold, 23 red glass; iron post, glowing glass box with band and corner bars, pyramid cap; posts 0.12 m outside the wall line, heads
+  1.5-2.1 m up). A crystal cluster at the foot of the wall opposite every lantern (sea-cave cyan and violet, every third one gold) and
+  a second cluster 3.2-4.6 m up the wall leaning out over the verge; crystal clusters at the foot of the rock between the two lanes
+  (inside its footprint). Road paint, flat 3.5 cm up with a polygon offset: edge glow strips on both edges striped like the ring ropes
+  (2 m gold, 1 m red), red glow strips at the foot of the rock between the lanes, bright dashed centre lines where there is one road
+  and a lane line down each lane beside the rock (none under the glide pad or the ledge's dash pad). Lighting is baked into vertex
+  colours: each lantern's light on the rock, the road and the verges round it (road strip given more points across, same plane), the
+  roof festoons' glow on the vault, the red strips' glow on the foot of the central rock; the rock 1.3-1.35x lighter overall. The
+  cave rock (tube, central rock, grotto) now has a drawn sandstone texture (wavy bedding lines, cracks with a lit lip, pits, mica glints;
+  2.5 m tiles), multiplied by those colours. Soft light (additive): warm pools on the road under every lantern.
+- **The sea window.** On the sea side (right), s 2121.7-2155.7 (just past halfway; it starts where the rock between the lanes ends,
+  so the ledge lane sees all of it and the low road its last arches): three 10 m arches cut out of the tube's upper wall with 2 m rock
+  pillars; the sill (the wall, 0.9 m high) stays. Behind them a grotto built from the tube's own rows (vault out to 10.6 m past the wall
+  line, stone sill cap, textured, lit by baked daylight brighter towards the sea, a ripple of pool light on the vault), a rippling sunlit
+  pool (animated in `worldUpdate`), and on the far side a sea arch onto the bay at golden hour (sky, sun and its path on the water,
+  headlands, a sailing boat, rock pillars); three sun shafts. Gold crystals along the sill and big gold clusters at the pillars. Gull Rock
+  is hollowed under the dome behind it (`terrainH` wraps the old `terrainH0`; visual only, 1.5 m+ inside the dome's edge, never under
+  the road). No crystals of the old random set float in the arches (filtered without changing the random sequence).
+- **Hill street markings (world.js, one canvas atlas, one mesh, lit like the road, polygon offset, no collision).** White edge lines
+  (0.3 m), pale granite gutters with a wet channel (0.8 m) along both edges, a dashed centre line (3 m every 9 m), three big painted
+  chevrons on the outside lane before each hairpin (10 m long each so they read as arrowheads from the low camera), three worn or
+  re-laid patches and five tar repair seams, placed clear of the chevrons. s 852-1455.
+- **Clifftop straight.** Its one road print (s 1552.7) is now a fight-night print: KNOCKOUT COVE in gold with a red outline between two
+  boxing gloves, FIGHT NIGHT and two drawn stars, on a dark plate with a gold rim, worn like road paint (8 m along, 20 m across; was
+  plain white text 5.5 x 18 m). The old print was mirrored for an approaching driver (`flipU`); the new one reads the right way.
+  The clifftop decals now use a polygon offset too.
+- **Shadows.** The aqueduct and the bunting already cast real shadows onto the road (castShadow true): left as they were.
+- **Results screen (game.html).** `resRows()` builds the rows: lap and best-lap labels span the place and name columns (so "Best lap
+  ever" no longer widens the place column), a thin rule above the lap rows; upright phones: text `clamp(14px, 4.7vw, 20px)`, cells
+  5-10 px, names left-aligned, table at most 100vw - 16 px. Short landscape: the rule is 1 px with no padding, so the layout keeps
+  round 48's position (title top 3 px, buttons ending at 381 px).
+- Tools: `design/r49_views.js` + `design/r49_beforeafter.py` (fixed chase views, before/after sheet), `design/r49_detail.py` (the
+  round-45/46 detail score for a lap-cam run, cave frames summarised), `design/r49_results.js` (results screen at 390x844, 360x780,
+  844x390 in headless Chrome: fit and button sizes measured).
+
+### Measured (before = round 48 files, after = round 49; same tools, same renderer)
+| metric | before | after |
+|---|---|---|
+| cave detail, race-lap contact sheet frames (every 1.5 s, as rounds 46/48): 33.0 s / 34.5 s | 5.4 / 5.9 | **16.7 / 15.3** (target >= 14) |
+| cave detail, every 0.25 s inside the cave (12 frames, s 2037-2199), mean (lowest) | 4.8 (2.6) | **15.2 (12.9)**; 10 of 12 >= 14 |
+| fixed views: cave entry / middle / sea window / exit | 3.8 / 5.8 / 2.7 / 11.9 | 12.0 / 15.1 / 13.8 / 17.4 |
+| fixed views: hill hairpin / hill road / clifftop | 25.4 / 31.1 / 17.6 | 25.4 / 32.3 / 18.4 |
+| middle third 13.5-30 s, mean (lowest); whole lap mean | 26.1 (18.3); 27.5 | 26.6 (18.4); 28.4 |
+| main-pass draw calls / triangles per view (`r46_drawcost.js`, 116 views every 25 m), whole lap | 198 / 647k | 200 / 657k (+1.0 % / +1.5 %) |
+| per section, draw calls / triangles | | prom +0.1 / +0.6 %, town +0.9 / +1.4 %, piazza +1.2 / +2.3 %, canal +0.6 / +1.1 %, hill +1.6 / +1.8 %, cliff +1.9 / +2.1 %, headland +1.3 / +2.2 %, **cave +2.5 / +2.6 %** (164 / 541k -> 168 / 555k), air 0 / +0.5 %, beach 0 / +0.6 %, causeway +0.3 / +1.1 % |
+| worst single view | | s 2125 (cave) 132 -> 137 draw calls (+3.8 %), 513k -> 528k (+2.9 %) |
+| scene objects | 467 | 473 |
+| results table, upright 390 / 360 wide | cells to 430 px (runs off) | fits: cells 53-337 / 49-311 px, text 18 / 17 px |
+| results, buttons (RACE AGAIN / CHANGE RACER) | 217x54 / 188x54 (landscape 53 / 50) | the same |
+- New cave parts are one merged unlit mesh (lanterns, crystals, paint) plus the grotto rock, the pool, the sea arch and the soft light
+  (5 draw calls, all culled outside the cave); the hill markings are one mesh; the clifftop print replaced the old one.
+- The two dense cave frames under 14: 33.5 s (13.7: the kart beside the end of the central rock, which fills the left of the frame)
+  and 35.0 s (12.9: 7 m from the mouth, half the frame is the outside view).
+- With only the lanterns, crystals, strips and window the cave frames scored 5.7-11.2: the walls and road stayed dark flat paint, so
+  the lanterns' light is baked onto the rock and road and the rock got its texture (still the cave's colours).
+
+### Checks
+- test.js 97/97; stubstart and stublap pass; audit 0 drive-through, 0 invisible wall runs, 0 floor mismatches, camera corridor empty;
+  camaudit identical to round 48 in all six modes (bot hidden 1/897, clipping 0/897; weave 0/5, left 0/6, right 0/6, medL 0/7,
+  medR 0/6); spherecheck 0 outside (121 chunks). **check.sh: ALL CHECKS OK (SCORE 97/97; AUDIT drive-through hits 0, invisible wall
+  runs 0, floor mismatches 0; CAMAUDIT hidden 1/897 frames, clipping 0/897 frames).**
+- Images: `design/polish_before_after_r49.jpg` (cave entry, cave middle, sea window, cave exit, hill hairpin, hill road, clifftop),
+  `design/results_r49.jpg` (results at 390x844, 360x780 and 844x390, after and round 48).
+
+### Not done / open
+- Not seen on a real phone: the mipmapped rock texture will be softer than the soft render (nearest sampling flatters it), the polygon
+  offset on the decals, the pool ripple and the additive light.
+- The low road sees only the last arch of the sea window (the rock between the lanes hides the rest).

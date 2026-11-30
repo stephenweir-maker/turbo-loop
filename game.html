@@ -41,6 +41,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1030;touch-action:n
 .keys{font-size:14px;opacity:.8;font-weight:600}
 table.res{margin:6px auto;font-size:20px;border-collapse:collapse}
 table.res td{padding:2px 14px;text-align:right;white-space:nowrap}
+/* round 49: the lap rows put their label across the place and name columns ("Best lap ever" no longer widens the place column),
+   a thin rule above them; on an upright phone the table shrinks to fit the width, names left-aligned, tighter cells */
+table.res td.lab{text-align:left}
+table.res tr.lap1 td{border-top:2px solid rgba(255,255,255,.28);padding-top:4px}
+@media (orientation:portrait){ table.res{font-size:clamp(14px,4.7vw,20px);max-width:calc(100vw - 16px)} table.res td{padding:1px clamp(5px,2vw,10px)} table.res td.nm{text-align:left} }
 /* touch controls */
 #touch{position:fixed;inset:0;display:none;z-index:3}
 #steerZone{position:absolute;left:0;bottom:0;width:58%;height:70%}
@@ -57,7 +62,7 @@ table.res td{padding:2px 14px;text-align:right;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 #racerChip{font-size:16px;font-weight:800;opacity:.95;margin:2px 0 0}
 #racerChip b{padding:1px 10px;border-radius:10px;text-shadow:none}
-@media (max-height:520px){ .panel h1{font-size:clamp(36px,7vw,64px)} .panel p{font-size:14px;margin:6px 18px} .panel .keys{font-size:12px} .btn{margin:6px 8px;min-height:50px} table.res{font-size:15px} table.res td{padding:0 10px} .panel p.sub{font-size:14px;margin:0 0 2px} }
+@media (max-height:520px){ .panel h1{font-size:clamp(36px,7vw,64px)} .panel p{font-size:14px;margin:6px 18px} .panel .keys{font-size:12px} .btn{margin:6px 8px;min-height:50px} table.res{font-size:15px} table.res td{padding:0 10px} table.res tr.lap1 td{border-top-width:1px;padding-top:0} .panel p.sub{font-size:14px;margin:0 0 2px} }
 /* racer select: big cards in each racer's colours, a live 3D preview of the highlighted racer */
 #select{justify-content:flex-start;padding:8px 10px 6px;box-sizing:border-box;background:linear-gradient(180deg,rgba(30,12,60,.9),rgba(24,10,48,.96))}
 body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
@@ -622,10 +627,12 @@ function finish() {
   const order = [{ name: RU.name, me: true, t: kart.t, p: Infinity }, ...rivals.map(r => ({ name: r.name, me: false, t: r.finishT, p: progress(r.k) }))]
     .sort((A, B) => A.me ? (B.t != null && B.t < A.t ? 1 : -1) : B.me ? (A.t != null && A.t < B.t ? -1 : 1) : (A.t != null && B.t != null) ? A.t - B.t : A.t != null ? -1 : B.t != null ? 1 : B.p - A.p);
   el('resTitle').textContent = ORD(place) + ' PLACE'; el('resTitle').style.color = RANKC[place - 1]; callAfter(0.9, ORD(place) + ' PLACE!', RANKC[place - 1], 2, 3);
-  el('resTable').innerHTML = order.map((o, i) => `<tr${o.me ? ' style="color:#ffd23a"' : ''}><td>${ORD(i + 1)}</td><td>${o.name}</td><td>${o.me ? fmt(o.t) : o.t != null ? fmt(o.t) : '-'}</td></tr>`).join('')
-    + lt.map((t, i) => `<tr><td>Lap ${i + 1}</td><td></td><td>${fmt(t)}</td></tr>`).join('') + `<tr><td>Best lap ever</td><td></td><td>${fmt(state.best)}</td></tr>`;
+  el('resTable').innerHTML = resRows(order, lt, state.best);
   setTimeout(() => { el('results').style.display = 'flex'; }, 900);
 }
+function resRows(order, lt, best) { // round 49: the results rows (lap rows label across two columns, so the table fits an upright phone)
+  return order.map((o, i) => `<tr${o.me ? ' style="color:#ffd23a"' : ''}><td>${ORD(i + 1)}</td><td class="nm">${o.name}</td><td>${o.me ? fmt(o.t) : o.t != null ? fmt(o.t) : '-'}</td></tr>`).join('')
+    + lt.map((t, i) => `<tr class="lap${i ? '' : ' lap1'}"><td class="lab" colspan="2">Lap ${i + 1}</td><td>${fmt(t)}</td></tr>`).join('') + `<tr class="lap"><td class="lab" colspan="2">Best lap ever</td><td>${fmt(best)}</td></tr>`; }
 function togglePause() { if (state.phase !== 'race' && state.phase !== 'count') return; state.paused = !state.paused; el('pause').style.display = state.paused ? 'flex' : 'none'; }
 el('go').onclick = titleGo; el('again').onclick = startRace; el('resume').onclick = togglePause; el('restart').onclick = startRace; el('pauseBtn').onclick = togglePause;
 el('change').onclick = () => openSelect('title'); el('change2').onclick = () => openSelect('results');
@@ -1026,7 +1033,7 @@ function stripRun(kind) {
 }
 addEventListener('keydown', e => { const c = el('strip'); if (c && c.style.display !== 'none' && e.code === 'Escape') c.style.display = 'none'; });
 requestAnimationFrame(frame);
-window.__game = { tourRun,  get kart() { return kart; }, get playerId() { return PLAYER_ID; }, get racer() { return RACER; }, setPlayerRacer, lines: LINES, lineWant, select: { show: openSelect, pick: selHighlight, confirm: selConfirm, back: selBack, move: selMove, key: selKey, state: SEL }, titleGo, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; } };
+window.__game = { tourRun, resRows,  get kart() { return kart; }, get playerId() { return PLAYER_ID; }, get racer() { return RACER; }, setPlayerRacer, lines: LINES, lineWant, select: { show: openSelect, pick: selHighlight, confirm: selConfirm, back: selBack, move: selMove, key: selKey, state: SEL }, titleGo, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; } };
 }
 </script>
 </body>

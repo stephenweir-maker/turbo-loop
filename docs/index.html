@@ -50,6 +50,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1030;touch-action:n
 .keys{font-size:14px;opacity:.8;font-weight:600}
 table.res{margin:6px auto;font-size:20px;border-collapse:collapse}
 table.res td{padding:2px 14px;text-align:right;white-space:nowrap}
+/* round 49: the lap rows put their label across the place and name columns ("Best lap ever" no longer widens the place column),
+   a thin rule above them; on an upright phone the table shrinks to fit the width, names left-aligned, tighter cells */
+table.res td.lab{text-align:left}
+table.res tr.lap1 td{border-top:2px solid rgba(255,255,255,.28);padding-top:4px}
+@media (orientation:portrait){ table.res{font-size:clamp(14px,4.7vw,20px);max-width:calc(100vw - 16px)} table.res td{padding:1px clamp(5px,2vw,10px)} table.res td.nm{text-align:left} }
 /* touch controls */
 #touch{position:fixed;inset:0;display:none;z-index:3}
 #steerZone{position:absolute;left:0;bottom:0;width:58%;height:70%}
@@ -66,7 +71,7 @@ table.res td{padding:2px 14px;text-align:right;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 #racerChip{font-size:16px;font-weight:800;opacity:.95;margin:2px 0 0}
 #racerChip b{padding:1px 10px;border-radius:10px;text-shadow:none}
-@media (max-height:520px){ .panel h1{font-size:clamp(36px,7vw,64px)} .panel p{font-size:14px;margin:6px 18px} .panel .keys{font-size:12px} .btn{margin:6px 8px;min-height:50px} table.res{font-size:15px} table.res td{padding:0 10px} .panel p.sub{font-size:14px;margin:0 0 2px} }
+@media (max-height:520px){ .panel h1{font-size:clamp(36px,7vw,64px)} .panel p{font-size:14px;margin:6px 18px} .panel .keys{font-size:12px} .btn{margin:6px 8px;min-height:50px} table.res{font-size:15px} table.res td{padding:0 10px} table.res tr.lap1 td{border-top-width:1px;padding-top:0} .panel p.sub{font-size:14px;margin:0 0 2px} }
 /* racer select: big cards in each racer's colours, a live 3D preview of the highlighted racer */
 #select{justify-content:flex-start;padding:8px 10px 6px;box-sizing:border-box;background:linear-gradient(180deg,rgba(30,12,60,.9),rgba(24,10,48,.96))}
 body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
@@ -938,6 +943,11 @@ const Z = [['town', AT(1, 20), AT(5, -10)], ['piazza', AT(5, -10), AT(6, 20)], [
 function zoneOf(s) { s = ((s % track.L) + track.L) % track.L; for (const z of Z) if (s >= z[1] && s < z[2]) return z[0]; return 'prom'; }
 const ZI = new Array(N); for (let i = 0; i < N; i++) ZI[i] = zoneOf(S[i].s);
 const inCaveS = s => s > CAVE0 && s < CAVE1;
+// round 49: the sea window, a little past halfway through the cave on the sea side (right): three arches in the wall onto a grotto
+// pool lit by daylight through a sea arch (the arches start where the rock between the two lanes ends, so both lanes see them)
+const GROT = { s0: AT(21, 12), s1: AT(21, 12) + 34, bb: null };
+const grotOpen = s => s > GROT.s0 && s < GROT.s1 && !(s > GROT.s0 + 10 && s < GROT.s0 + 12) && !(s > GROT.s0 + 22 && s < GROT.s0 + 24); // three 10 m arches, 2 m rock pillars
+{ let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let s = GROT.s0 - 16; s <= GROT.s1 + 16; s += 2) { const p = S[sIdx(s)]; for (const o of [p.wr - 2, p.wr + 24]) { const x = p.x + p.nx * o, z = p.z + p.nz * o; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } } GROT.bb = [x0 - 8, x1 + 8, z0 - 8, z1 + 8]; }
 const TOWNY = { prom: 1, town: 1, piazza: 1, canal: 1 };
 function smoothstep(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 function col(h) { return new THREE.Color(h); }
@@ -1158,7 +1168,13 @@ function nearRoad(x, z, skipS) {
   return best < 0 ? null : { i: best, d: Math.sqrt(bd) };
 }
 function WRAPS(d) { const L = track.L; d = ((d % L) + L) % L; return d > L / 2 ? d - L : d; }
-function terrainH(x, z) {
+// round 49: under the cave's rock dome, Gull Rock is hollowed out behind the sea window so the grotto pool has room (visual only:
+// the hollow is inside the dome, 1.5 m+ clear of its edge, and never under the road)
+function terrainH(x, z) { const h = terrainH0(x, z); const B = GROT.bb; if (x < B[0] || x > B[1] || z < B[2] || z > B[3]) return h;
+  const nr = nearRoad(x, z); if (!nr) return h; const p = S[nr.i]; if (p.s < GROT.s0 - 14 || p.s > GROT.s1 + 14) return h; const lat = (x - p.x) * p.nx + (z - p.z) * p.nz; if (lat < p.wr - 1) return h;
+  const k = Math.min(smoothstep(GROT.s0 - 14, GROT.s0 - 6, p.s), 1 - smoothstep(GROT.s1 + 6, GROT.s1 + 14, p.s), 1 - smoothstep(p.wr + 17.5, p.wr + 21.5, lat)); if (k <= 0) return h;
+  const low = track.groundAt(nr.i, p.rr, p.s) - 4.5; return h + (Math.min(h, low) - h) * k; }
+function terrainH0(x, z) {
   const cd = coastDist(x, z);
   if (cd < 0 && x > NCLIFF.x0 && x < NCLIFF.x1 && z > NCLIFF.z0 && z < NCLIFF.z1) return -7.5 - Math.min(4, -cd * 0.08); // round 46: the north cliffs drop straight into the sea
   let b = baseH(x, z);
@@ -1223,6 +1239,15 @@ sea.rotation.x = -Math.PI / 2; sea.position.set(CX, SIM.SEA_Y, CZ); sea.receiveS
 
 // ---------------- the road: surface per zone, kerbs, edge lines ----------------
 const roadY = (i, lat) => track.groundAt(i, lat, S[i].s) - track.rampAt(S[i].s, lat);
+// round 49: lanterns along both cave walls, one every 6 m on each side (the sides staggered 3 m), gold and red glass in turn like
+// the fight-night bulbs outside; posts 0.12 m outside the wall line (the kart's body never reaches them), heads 1.5-2.1 m up. Their
+// light is baked into the rock, the road and the verges round them (vertex colours), so they glow warm in pools.
+const CAVE_LAMPS = [];
+{ let n = 0; for (let s = CAVE0 + 5; s < CAVE1 - 3; s += 3, n++) { const sd = n % 2 ? 1 : -1; if (sd > 0 && s > GROT.s0 - 1.5 && s < GROT.s1 + 1.5) continue; // no lantern in front of the sea window's arches
+  const i = sIdx(s), p = S[i], lat = sd > 0 ? p.wr + 0.12 : -p.wl - 0.12, red = ((n >> 1) % 2) === 1;
+  CAVE_LAMPS.push({ s, sd, i, a: p.a, lat, x: p.x + p.nx * lat, y: roadY(i, sd > 0 ? p.rr : -p.rl), z: p.z + p.nz * lat, red, c: col(red ? 0xff4b36 : 0xffc84a) }); } }
+const CAVE_WHITE = col(0xffffff); // (rows away from the cave: no lantern light, nothing to compute)
+function caveLampLit(v, c) { for (const L of CAVE_LAMPS) { const dx = v[0] - L.x, dy = v[1] - (L.y + 1.8), dz = v[2] - L.z, d2 = dx * dx + dy * dy + dz * dz; if (d2 > 64) continue; const w = 1.05 * Math.exp(-d2 / (2 * 2.7 * 2.7)); c.r += L.c.r * w; c.g += L.c.g * w; c.b += L.c.b * w; } return c; }
 function strip(latFn, yOff, mat, opts) {
   opts = opts || {}; const tile = opts.tile || 4;
   const pos = [], uvs = [], cols = [], idx = []; let rows = 0;
@@ -1257,7 +1282,8 @@ strip(i => [-1.2, -0.3, 0.6], 0, M_(settTex), { skip: i => !canalOn(i), tile: 4 
 const corniTex = canvasTex(256, 256, (g, w, h) => { const r = rnd(191); g.fillStyle = '#6f6a62'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) { const off = (y % 2) * 32; for (let x = -1; x < 5; x++) { const v = 150 + r() * 40 | 0, t = r() * 10 | 0; g.fillStyle = `rgb(${v + t},${v + (t >> 1) - 4},${v - 14})`; g.fillRect(x * 64 + off + 2, y * 64 + 2, 60, 60);
   for (let k = 0; k < 50; k++) { g.fillStyle = `rgba(80,70,60,${r() * 0.18})`; g.fillRect(x * 64 + off + r() * 58, y * 64 + r() * 58, 2 + r() * 3, 2); } g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x * 64 + off + 2, y * 64 + 2, 60, 3); } } });
 strip(i => LATS(S[i]), 0, M_(corniTex), { skip: notIn('cliff', 'headland'), tile: 4.5 });
-strip(i => LATS(S[i]), 0, new THREE.MeshLambertMaterial({ map: asphaltTex, color: 0xd6cabd, emissive: 0x2a2622 }), { skip: notIn('cave'), tile: 6 });
+{ const LC = p => [-p.rl, -p.rl + 1.3, -p.rl + 2.8, -p.rl * 0.5, -1.2, 0, 0.6, 1.0, (p.rr + 1.0) / 2, p.rr - 2.8, p.rr - 1.3, p.rr]; // round 49: the cave road (same plane, more points across) carries the lanterns' light
+  strip(i => LC(S[i]), 0, new THREE.MeshLambertMaterial({ map: asphaltTex, color: 0xd6cabd, emissive: 0x2a2622, vertexColors: true }), { skip: notIn('cave'), tile: 6, color: (i, j) => { const p = S[i], l = LC(p)[j]; if (p.s < CAVE0 - 12 || p.s > CAVE1 + 12) return CAVE_WHITE; return caveLampLit([p.x + p.nx * l, roadY(i, l), p.z + p.nz * l], col(0xffffff)); } }); }
 strip(i => LATS(S[i]), 0, M_(plankTex), { skip: notIn('beach'), tile: 5 });
 // the canal lane: moving water, a little below the quay
 const WATER_MID = sIdx((F.water[0].s0 + F.water[0].s1) / 2), waterY = (i, lat) => Math.min(roadY(i, lat), roadY(WATER_MID, lat)); // the water stays level; the slipways rise out of it
@@ -1273,9 +1299,11 @@ strip(i => [S[i].rr, S[i].rr + 1.2], 0.03, curbMat, { skip: notIn('hill', 'cliff
 // pavement / verge between the road edge and the wall
 const ZC = { prom: col(0xeadbbd), town: col(0xe6d4b2), piazza: col(0xeadbbd), canal: col(0xe6d4b2), hill: col(0x74bd4e), cliff: col(0x74bd4e), headland: col(0x74bd4e), cave: col(0x5d5349), air: col(0x74bd4e), beach: col(0xf0dca6), causeway: col(0xe3d6bd) };
 const kerbW = i => ({ hill: 1.2, cliff: 1.2, headland: 1.2, beach: 1.2 })[ZI[i]] || 0;
-{ const caveFloor = new THREE.MeshLambertMaterial({ map: asphaltTex, color: 0x8a7e70, emissive: 0x1e1a16 }); const inCv = i => !(S[i].s > CAVE0 - 2.5 && S[i].s < CAVE1 + 2.5);
-  strip(i => [S[i].rr, S[i].rr + 0.8, S[i].wr + 2.4], -0.03, caveFloor, { skip: inCv, tile: 6, flatY: (i, lat) => roadY(i, Math.min(lat, S[i].rr)) });
-  strip(i => [-S[i].wl - 2.4, -S[i].rl - 0.8, -S[i].rl], -0.03, caveFloor, { skip: inCv, tile: 6, flatY: (i, lat) => roadY(i, Math.max(lat, -S[i].rl)) }); }
+{ const caveFloor = new THREE.MeshLambertMaterial({ map: asphaltTex, color: 0x8a7e70, emissive: 0x1e1a16, vertexColors: true }); const inCv = i => !(S[i].s > CAVE0 - 2.5 && S[i].s < CAVE1 + 2.5);
+  const lit = (latFn, cl) => (i, j) => { const p = S[i], l = latFn(i)[j]; if (p.s < CAVE0 - 12 || p.s > CAVE1 + 12) return CAVE_WHITE; return caveLampLit([p.x + p.nx * l, roadY(i, cl(i, l)), p.z + p.nz * l], col(0xffffff)); }; // round 49: lantern light on the verges
+  const vR = i => [S[i].rr, S[i].rr + 0.8, S[i].wr + 2.4], vL = i => [-S[i].wl - 2.4, -S[i].rl - 0.8, -S[i].rl];
+  strip(vR, -0.03, caveFloor, { skip: inCv, tile: 6, flatY: (i, lat) => roadY(i, Math.min(lat, S[i].rr)), color: lit(vR, (i, l) => Math.min(l, S[i].rr)) });
+  strip(vL, -0.03, caveFloor, { skip: inCv, tile: 6, flatY: (i, lat) => roadY(i, Math.max(lat, -S[i].rl)), color: lit(vL, (i, l) => Math.max(l, -S[i].rl)) }); }
 strip(i => [S[i].rr + kerbW(i), Math.max(S[i].rr + kerbW(i) + 0.01, S[i].wr)], 0.012, vcMat, { skip: notIn('prom', 'town', 'piazza', 'canal', 'causeway', 'hill'), color: i => ZI[i] === 'hill' ? ZC.town : ZC[ZI[i]], flatY: (i, lat) => roadY(i, lat) });
 strip(i => [Math.min(-S[i].rl - kerbW(i) - 0.01, -S[i].wl), -S[i].rl - kerbW(i)], 0.012, vcMat, { skip: i => notIn('prom', 'town', 'piazza', 'causeway', 'canal', 'hill')(i) || canalOn(i), color: i => ZI[i] === 'hill' ? ZC.town : ZC[ZI[i]], flatY: (i, lat) => roadY(i, lat) });
 
@@ -1682,13 +1710,31 @@ for (const d of F.dash) {
   for (let i = 0; i < N; i += 30) { const p = S[i]; if (!TOWNY[ZI[i]] || ZI[i] === 'piazza') continue; const k = p.curv; if (Math.abs(k) < 1 / 90) continue; const side = -Math.sign(k); const o = side * ((side > 0 ? p.wr : p.wl) + 0.08); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8), new THREE.MeshBasicMaterial({ map: k > 0 ? arT : arTL, side: THREE.DoubleSide })); m.position.set(p.x + p.nx * o, roadY(i, o) + 2.6, p.z + p.nz * o); m.rotation.y = Math.atan2(-side * p.nx, -side * p.nz); scene.add(m); } // flat on the facade like the chevron boards (it used to stick 1.8 m out over the street at camera height)
 }
 
+// round 49: the cave rock's texture: sandstone strata with bedding lines, cracks with a lit lip, pits and specks (drawn in code; mid-
+// scale features so it still reads with mipmapping on a phone), multiplied by the rock's own vertex colours and the lanterns' light
+const caveRockTex = canvasTex(256, 256, (g, w, h) => { const r = rnd(4949); g.fillStyle = '#dcc8ac'; g.fillRect(0, 0, w, h);
+  for (let k = 0; k < 26; k++) { const v = 0.7 + r() * 0.5, x = r() * w, y = r() * h, rx = 20 + r() * 60, ry = 10 + r() * 26; g.fillStyle = `rgba(${226 * v | 0},${207 * v | 0},${180 * v | 0},.75)`; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.beginPath(); g.ellipse(x + ox, y + oy, rx, ry, (r() - 0.5) * 0.5, 0, 7); g.fill(); } } // blotches of lighter and darker stone
+  let y = 0; while (y < h) { const t = 9 + r() * 26, ph = r() * 7, amp = 2 + r() * 5, f = (1 + (r() * 3 | 0)) * Math.PI * 2 / w; // wavy bedding lines (they tile across)
+    for (const [dy, c, lw] of [[1.6, 'rgba(255,242,220,.4)', 1.5], [0, 'rgba(60,42,28,.7)', 2]]) { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); for (let x = 0; x <= w; x += 4) { const yy = y + dy + amp * Math.sin(x * f + ph); x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); } y += t; }
+  const crack = (x, y0, len) => { g.lineWidth = 1.5 + r() * 1.2; const pts = [[x, y0]]; let a = r() * Math.PI * 2; for (let k = 0; k < len; k++) { const q = pts[pts.length - 1]; a += (r() - 0.5) * 1.2; pts.push([q[0] + Math.cos(a) * (5 + r() * 7), q[1] + Math.sin(a) * (5 + r() * 7)]); }
+    for (const [dy, c] of [[1.5, 'rgba(255,240,215,.42)'], [0, 'rgba(40,26,16,.85)']]) { g.strokeStyle = c; g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(q[0], q[1] + dy) : g.moveTo(q[0], q[1] + dy)); g.stroke(); } };
+  for (let k = 0; k < 22; k++) crack(r() * w, r() * h, 4 + (r() * 9 | 0));
+  for (let k = 0; k < 70; k++) { const x = r() * w, yy = r() * h, rr = 1.5 + r() * 4; g.fillStyle = 'rgba(56,40,28,.42)'; g.beginPath(); g.arc(x, yy, rr, 0, 7); g.fill(); g.fillStyle = 'rgba(255,244,222,.3)'; g.beginPath(); g.arc(x - 0.9, yy - 0.9, rr * 0.55, 0, 7); g.fill(); } // pits with a lit lip
+  for (let k = 0; k < 1200; k++) { g.fillStyle = r() < 0.5 ? 'rgba(80,60,40,.2)' : 'rgba(255,250,235,.18)'; g.fillRect(r() * w, r() * h, 2, 2); }
+  for (let k = 0; k < 90; k++) { g.fillStyle = 'rgba(255,255,240,.85)'; g.fillRect(r() * w, r() * h, 1.5, 1.5); } }); // mica glints
+const CAVE49 = []; // round 49: the cave's new unlit parts (lanterns, crystals, glow strips, the grotto rock), merged into one mesh below
+function TB() { const b = { pos: [], col: [], uv: [] }; b.tri = (a, c, d, ca, cc, cd, ua, uc, ud) => { b.pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); for (const q of [ca, cc || ca, cd || ca]) b.col.push(q.r, q.g, q.b); if (ua) b.uv.push(ua[0], ua[1], uc[0], uc[1], ud[0], ud[1]); };
+  b.quad = (a, c, d, e, ca, cc, cd, ce, uv) => { b.tri(a, c, d, ca, cc, cd, uv && uv[0], uv && uv[1], uv && uv[2]); b.tri(a, d, e, ca, cd, ce || ca, uv && uv[0], uv && uv[2], uv && uv[3]); };
+  b.geo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); if (b.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.computeVertexNormals(); return g; }; return b; } // triangles with a colour per vertex, mergeable
 // ---------------- the sea cave: a rock tunnel through Gull Rock, glowing crystals inside ----------------
 // Built as one piece: the tube you drive through, the rock mass over it (hugging the cutting either side), and a
 // solid portal face at each end with a sandstone rim, so there are no seams, holes or see-through floors.
+// Round 49: the sea window's three arches are cut out of the tube's sea-side wall (the sill stays, 0.9 m high, as the wall), with
+// the grotto built behind them from the same rows.
 const CRY = [];
 {
   const segs = 16, r = rnd(33), sA = CAVE0 - 2, sB = CAVE1 + 2, ds = 1.5;
-  const tube = { pos: [], col: [], idx: [] }, rock = { pos: [], col: [], idx: [] }, cap = { pos: [], col: [], idx: [] };
+  const tube = { pos: [], col: [], idx: [], uv: [] }, rock = { pos: [], col: [], idx: [] }, cap = { pos: [], col: [], idx: [] };
   const rows = []; let nRows = 0;
   const RK = [0x8f7c68, 0x9d8a74, 0xa89480, 0x86735f].map(col), GR = col(0x6aa84a), TUBEC = col(0x8a7a68);
   for (let s = sA; s <= sB + 0.01; s += ds) {
@@ -1698,7 +1744,8 @@ const CRY = [];
       const a = Math.PI * j / segs, sa = Math.sin(a), ca = Math.cos(a);
       const base = Math.max(roadY(i, Math.max(-p.rl, Math.min(p.rr, c - ca * hw))), H0) - 0.6;
       // tube: constant arch (a little lumpy), so the portals line up exactly with it
-      const lat = c - ca * hw * (1 + 0.04 * Math.sin(s * 0.3 + j)), y = base + sa * (11 + 1.2 * Math.sin(s * 0.11 + j * 1.3));
+      const lat = c - ca * hw * (1 + 0.04 * Math.sin(s * 0.3 + j)), y0 = base + sa * (11 + 1.2 * Math.sin(s * 0.11 + j * 1.3));
+      const y = (j === segs - 1 && s > GROT.s0 - 1.6 && s < GROT.s1 + 1.6) ? Math.min(y0, base + 1.5) : y0; // round 49: the sea window's sill, 0.9 m above the road
       tv.push([p.x + p.nx * lat, y, p.z + p.nz * lat]);
       // rock mass: a dome wider than the tube that never dips under the hillside around it
       const mlat = c - ca * (hw + 21), mx = p.x + p.nx * mlat, mz = p.z + p.nz * mlat; const th = terrainH(mx, mz);
@@ -1706,13 +1753,15 @@ const CRY = [];
       mv.push([mx, my, mz]);
     }
     rows.push({ s, p, tv, mv });
+    let arc = 0; // round 49: rock texture coordinates (metres round the arch)
     for (let j = 0; j <= segs; j++) {
-      tube.pos.push(...tv[j]); const v = 0.88 + 0.16 * Math.sin(s * 0.23 + j * 2.1) + 0.08 * r(); const tc = TUBEC.clone().multiplyScalar(v); tube.col.push(tc.r, tc.g, tc.b);
+      if (j) arc += Math.hypot(tv[j][0] - tv[j - 1][0], tv[j][1] - tv[j - 1][1], tv[j][2] - tv[j - 1][2]); tube.uv.push(s / 2.5, arc / 2.5);
+      tube.pos.push(...tv[j]); const v = 0.88 + 0.16 * Math.sin(s * 0.23 + j * 2.1) + 0.08 * r(); const tc = caveLampLit(tv[j], TUBEC.clone().multiplyScalar(v * 1.35)); { const l = (tv[j][0] - p.x) * p.nx + (tv[j][2] - p.z) * p.nz, hh = tv[j][1] - p.h; for (const fl of [p.wr - 1.6, -p.wl + 1.6]) { const w = 0.55 * Math.exp(-((l - fl) ** 2 + (hh - 8.2) ** 2) / (2 * 2.6 * 2.6)); tc.r += w; tc.g += w * 0.78; tc.b += w * 0.5; } } tube.col.push(tc.r, tc.g, tc.b); // round 49: lantern light baked in, and the roof festoons' glow
       rock.pos.push(...mv[j]); const a = Math.PI * j / segs; const rc = RK[(r() * RK.length) | 0].clone().lerp(GR, Math.max(0, Math.sin(a) - 0.75) * 2.4 * (0.6 + 0.4 * r())); rock.col.push(rc.r, rc.g, rc.b);
     }
-    if (nRows > 0) { const o = (nRows - 1) * (segs + 1); for (let j = 0; j < segs; j++) { const q = [o + j, o + segs + 1 + j, o + j + 1, o + j + 1, o + segs + 1 + j, o + segs + 2 + j]; tube.idx.push(...q); rock.idx.push(...q); } }
+    if (nRows > 0) { const o = (nRows - 1) * (segs + 1), open = grotOpen(s - ds / 2); for (let j = 0; j < segs; j++) { const q = [o + j, o + segs + 1 + j, o + j + 1, o + j + 1, o + segs + 1 + j, o + segs + 2 + j]; if (!(open && j >= segs - 4 && j <= segs - 2)) tube.idx.push(...q); rock.idx.push(...q); } } // round 49: the arches
     nRows++;
-    if (s > sA + 22 && s < sB - 22 && r() < 0.3) { const side = r() < 0.5 ? -1 : 1, aa = 0.15 + r() * 0.5; let lat = c - side * Math.cos(aa) * hw * 0.98; const wall = side < 0 ? p.wr : -p.wl; if (side < 0 ? lat < wall + 0.9 : lat > wall - 0.9) lat = wall + (side < 0 ? 0.9 : -0.9); const lat2 = side < 0 ? Math.max(lat, wall + 0.9) : Math.min(lat, wall - 0.9); CRY.push([p.x + p.nx * lat2, Math.max(H0, roadY(i, Math.max(-p.rl, Math.min(p.rr, lat2)))) + Math.sin(aa) * 10 * 0.9, p.z + p.nz * lat2, r() * 6, 0.45 + r() * 0.8]); } // crystals stay in the rock, clear of the kart's wall line
+    if (s > sA + 22 && s < sB - 22 && r() < 0.3) { const side = r() < 0.5 ? -1 : 1, aa = 0.15 + r() * 0.5; let lat = c - side * Math.cos(aa) * hw * 0.98; const wall = side < 0 ? p.wr : -p.wl; if (side < 0 ? lat < wall + 0.9 : lat > wall - 0.9) lat = wall + (side < 0 ? 0.9 : -0.9); const lat2 = side < 0 ? Math.max(lat, wall + 0.9) : Math.min(lat, wall - 0.9); const cr = [p.x + p.nx * lat2, Math.max(H0, roadY(i, Math.max(-p.rl, Math.min(p.rr, lat2)))) + Math.sin(aa) * 10 * 0.9, p.z + p.nz * lat2, r() * 6, 0.45 + r() * 0.8]; if (!(side < 0 && s > GROT.s0 - 2 && s < GROT.s1 + 2)) CRY.push(cr); } // crystals stay in the rock, clear of the kart's wall line (round 49: none in the sea window's arches)
   }
   // portal faces: rim of sandstone voussoirs round the arch, then solid rock out to the dome
   for (const [row, out] of [[rows[0], -1], [rows[rows.length - 1], 1]]) {
@@ -1730,8 +1779,8 @@ const CRY = [];
       quad(rimOut(rA, 0.7), rimOut(rB, 0.7), rB, rA, sand.clone().multiplyScalar(0.9));                    // rim outer edge
     }
   }
-  const mk = (b, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); g.setIndex(b.idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); return m; };
-  mk(tube, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x2a231c }));
+  const mk = (b, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3)); if (b.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); g.setIndex(b.idx); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); scene.add(m); return m; };
+  mk(tube, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x2a231c, map: caveRockTex })); // round 49: lantern-lit rock strata (was flat colour)
   // festoon lights strung along both sides of the roof, and cat's eyes on the edge lines: the cave stays readable on a phone
   { const bulbs = [], bc = [], eyes = []; const BC = [0xffd25a, 0xff9a3a, 0xfff2c0, 0x7fe8ff].map(col);
     for (let s = CAVE0 + 4; s < CAVE1 - 2; s += 1.6) { const i = sIdx(s), p = S[i], u = ((s - CAVE0) % 12) / 12, sag = 1.1 * 4 * u * (1 - u);
@@ -1741,27 +1790,120 @@ const CRY = [];
     instanced(new THREE.BoxGeometry(0.22, 0.08, 0.14), eyes, new THREE.MeshBasicMaterial({ color: 0xfff6c8 }), null, false); }
   SH(mk(rock, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), true, true);
   SH(mk(cap, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), true, true);
+  // ---- round 49: the sea window's grotto, behind the arches, built from the same rows (its rock meets the cut edges of the tube
+  // exactly): a vault out to 10.6 m past the wall line, a stone sill cap, rock down into the pool; lit by the daylight coming in
+  // through the sea arch at the far side (baked colours: brighter towards the arch, a ripple of reflected pool light on the vault)
+  { const G = rows.filter(rw => rw.s > GROT.s0 - 0.75 && rw.s < GROT.s1 + 0.75), tb = TB(), RC = col(0xd2ab80), TEAL = col(0x7ff0e6), GOLDL = col(0xffd08a);
+    const prof = rw => { const p = rw.p, y0 = roadY(sIdx(rw.s), p.rr), w = p.wr, P = (l, h) => [p.x + p.nx * (w + l), y0 + h, p.z + p.nz * (w + l)];
+      return [rw.tv[segs - 4], P(1.0, 9.8), P(4.0, 10.8), P(7.4, 10.2), P(10.2, 8.4), P(10.6, 6.2), P(10.6, -4.5), P(1.6, -4.5), P(1.6, 0.9), rw.tv[segs - 1]]; };
+    const lit = (v, rw) => { const p = rw.p, l = (v[0] - p.x) * p.nx + (v[2] - p.z) * p.nz - p.wr, h = v[1] - roadY(sIdx(rw.s), p.rr);
+      const c = RC.clone().multiplyScalar(0.5 + 0.55 * smoothstep(-1, 10.6, l)); if (h > 4) c.lerp(TEAL, 0.22 + 0.18 * Math.sin(rw.s * 0.9 + l * 1.3)); else if (l > 9) c.lerp(GOLDL, 0.4); return c; };
+    const arc = P => { const o = [0]; for (let k = 1; k < P.length; k++) o.push(o[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1], P[k][2] - P[k - 1][2])); return o; };
+    for (let n = 0; n + 1 < G.length; n++) { const A = prof(G[n]), B = prof(G[n + 1]), aa = arc(A), ab = arc(B), ua = G[n].s / 2.5, ub = G[n + 1].s / 2.5; for (let k = 0; k + 1 < A.length; k++) tb.quad(A[k], B[k], B[k + 1], A[k + 1], lit(A[k], G[n]), lit(B[k], G[n + 1]), lit(B[k + 1], G[n + 1]), lit(A[k + 1], G[n]), [[ua, aa[k] / 2.5], [ub, ab[k] / 2.5], [ub, ab[k + 1] / 2.5], [ua, aa[k + 1] / 2.5]]); }
+    for (const rw of [G[0], G[G.length - 1]]) { const poly = [...prof(rw), rw.tv[segs - 2], rw.tv[segs - 3]], cen = [0, 0, 0]; for (const v of poly) for (let q = 0; q < 3; q++) cen[q] += v[q] / poly.length; // end walls: the arches' side reveals
+      const pu = v => [((v[0] - rw.p.x) * rw.p.nx + (v[2] - rw.p.z) * rw.p.nz) / 2.5, v[1] / 2.5]; for (let k = 0; k < poly.length; k++) tb.tri(cen, poly[k], poly[(k + 1) % poly.length], lit(cen, rw), lit(poly[k], rw), lit(poly[(k + 1) % poly.length], rw), pu(cen), pu(poly[k]), pu(poly[(k + 1) % poly.length])); }
+    scene.add(new THREE.Mesh(tb.geo(), new THREE.MeshBasicMaterial({ vertexColors: true, map: caveRockTex, side: THREE.DoubleSide }))); } // its own mesh: textured rock
   const cg = new THREE.OctahedronGeometry(1, 0); cg.scale(0.6, 1.6, 0.6);
   instanced(cg, CRY.map(c => [c[0], c[1], c[2], c[3], c[4]]), new THREE.MeshBasicMaterial({ color: 0xffffff }), CRY.map((c, j) => col(j % 3 ? 0x5ff4ff : 0xc77dff)), false);
   // the rock wall between the ledge and the low road: lumpy rock in the cave's own colours, faces leaning back from
   // the collision line (never over the lanes), crystals on it and a lit split sign on its nose
-  const md = F.medians[2]; const dv = { pos: [], col: [], idx: [] }, HS = [-0.3, 0.9, 2.4, 4.2, 6.4, 9.0], rr = rnd(43), dCry = [];
+  const md = F.medians[2]; const dv = { pos: [], col: [], idx: [], uv: [] }, HS = [-0.3, 0.9, 2.4, 4.2, 6.4, 9.0], rr = rnd(43), dCry = [];
   const nz = (s, k) => 0.5 + 0.3 * Math.sin(s * 0.43 + k * 1.7) + 0.2 * Math.sin(s * 1.21 + k * 2.9);
   for (const sd of [-1, 1]) { const v0 = dv.pos.length / 3; let nRow = 0;
     for (let s = md.s0; s <= md.s1 + 0.01; s += 1) { const ss = Math.min(md.s1 - 0.001, Math.max(md.s0 + 0.001, s)), i = sIdx(ss), p = S[i], m = track.medianAt(ss) || { a: (md.a + md.b) / 2, b: (md.a + md.b) / 2 };
       const e = sd < 0 ? m.a : m.b, sc = Math.min(1, (m.b - m.a) / 2 / 1.2), base = roadY(i, e); let py = -1e9;
       for (let k = 0; k <= HS.length; k++) { const top = k === HS.length; const inset = (k === 0 ? 0.03 : 0.1 + 0.5 * nz(s, k + (sd > 0 ? 7 : 0)) + (top ? 0.3 : 0)) * sc, lat = e - sd * inset;
-        let yy = top ? p.h + 12 : base + HS[k]; yy = Math.max(yy, py + 0.4); py = yy; dv.pos.push(p.x + p.nx * lat, yy, p.z + p.nz * lat);
-        const c = RK[(rr() * RK.length) | 0].clone().multiplyScalar(0.92 + 0.22 * nz(s * 0.7, k) - (k === 0 ? 0.15 : 0)); dv.col.push(c.r, c.g, c.b); }
+        let yy = top ? p.h + 12 : base + HS[k]; yy = Math.max(yy, py + 0.4); py = yy; dv.pos.push(p.x + p.nx * lat, yy, p.z + p.nz * lat); dv.uv.push(s / 2.5, (yy - base) / 2.5);
+        const c = RK[(rr() * RK.length) | 0].clone().multiplyScalar((0.92 + 0.22 * nz(s * 0.7, k) - (k === 0 ? 0.15 : 0)) * 1.3); if (k <= 2) c.lerp(col(0xff7a52), 0.32 * (1 - k / 3) * Math.min(1, (m.b - m.a) / 2)); dv.col.push(c.r, c.g, c.b); } // round 49: lighter, and lit red at its foot by the glow strips
       const R = HS.length + 1; if (nRow > 0) { const o = v0 + (nRow - 1) * R; for (let k = 0; k < R - 1; k++) dv.idx.push(o + k, o + R + k, o + k + 1, o + k + 1, o + R + k, o + R + k + 1); }
       nRow++;
       if (s > md.s0 + 16 && s < md.s1 - 10 && rr() < 0.22) { const lat = e - sd * 0.15 * sc; dCry.push([p.x + p.nx * lat, base + 2.6 + rr() * 3.5, p.z + p.nz * lat, rr() * 6, 0.35 + rr() * 0.4]); } } }
   { const cg2 = new THREE.OctahedronGeometry(1, 0); cg2.scale(0.6, 1.6, 0.6); instanced(cg2, dCry, new THREE.MeshBasicMaterial({ color: 0xffffff }), dCry.map((c, j) => col(j % 2 ? 0x5ff4ff : 0xc77dff)), false); }
-  mk(dv, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x2a231c }));
+  mk(dv, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x2a231c, map: caveRockTex })); // round 49: textured too
   { const sTex = canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#fff2c0'; g.fillRect(0, 0, w, h); g.fillStyle = '#1f6fd0'; g.fillRect(4, 4, w - 8, h - 8); g.fillStyle = '#ffffff';
       for (const d of [-1, 1]) { g.save(); g.translate(w / 2 + d * 30, h / 2); g.scale(d, 1); g.beginPath(); g.moveTo(-14, 10); g.lineTo(6, -10); g.lineTo(-4, -10); g.lineTo(-4, -18); g.lineTo(18, -18); g.lineTo(18, 4); g.lineTo(10, 4); g.lineTo(10, -4); g.lineTo(-8, 16); g.closePath(); g.fill(); g.restore(); } });
     const sn = md.s0 + 9, ii = sIdx(sn), q = S[ii], mm = track.medianAt(sn), mc = (mm.a + mm.b) / 2, bx = q.x + q.nx * mc, bz = q.z + q.nz * mc, by = Math.max(roadY(ii, mm.a), roadY(ii, mm.b));
     const brd = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), new THREE.MeshBasicMaterial({ map: sTex, side: THREE.DoubleSide })); brd.position.set(bx - q.tx * 1.2, by + 3.6, bz - q.tz * 1.2); brd.rotation.y = Math.atan2(-q.tx, -q.tz); scene.add(brd); }
+}
+// ---------------- round 49: Champion's Cave lit like a show (expert fix 5.1) ----------------
+// The lanterns (CAVE_LAMPS, above), crystal clusters at the foot of the walls between them (sea-cave cyan and violet, every third
+// one gold), gold glow strips along both road edges, red ones along the foot of the rock between the lanes, bright dashed centre
+// lines, gold crystals round the sea window, and behind the window a sunlit pool with a sea arch onto the bay at golden hour. It all
+// glows (unlit); the paint lies flat 3.5 cm above the road with a polygon offset; everything else stands outside the walls. Draw
+// calls: one for the lanterns, crystals, paint and grotto rock, one each for the pool, the sea arch and the soft light.
+let W_pool = null;
+{
+  const parts = CAVE49, r = rnd(4901), DK = 0x2b2531, md = F.medians[2], octa = new THREE.OctahedronGeometry(1, 0);
+  // lanterns: an iron post, a glowing glass box with a band and corner bars, plates and a pyramid cap
+  const LG = { post: new THREE.CylinderGeometry(0.06, 0.085, 1.52, 6), plate: new THREE.BoxGeometry(0.52, 0.06, 0.52), glass: new THREE.BoxGeometry(0.42, 0.56, 0.42), band: new THREE.BoxGeometry(0.45, 0.05, 0.45), bar: new THREE.BoxGeometry(0.05, 0.6, 0.05), cap: new THREE.ConeGeometry(0.37, 0.32, 4) };
+  for (const L of CAVE_LAMPS) { const ry = -L.a, cs = Math.cos(ry), sn = Math.sin(ry), glass = L.red ? 0xff4b36 : 0xffcc4a;
+    const put = (geo, c, lx, y, lz, rot) => parts.push(part(geo, c, MX(L.x + lx * cs + lz * sn, L.y + y, L.z - lx * sn + lz * cs, ry + (rot || 0))));
+    put(LG.post, DK, 0, 0.76, 0); put(LG.plate, DK, 0, 1.5, 0); put(LG.plate, DK, 0, 2.12, 0); put(LG.glass, glass, 0, 1.81, 0); put(LG.band, DK, 0, 1.81, 0);
+    for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) put(LG.bar, DK, a * 0.205, 1.81, b * 0.205);
+    put(LG.cap, DK, 0, 2.31, 0, Math.PI / 4); }
+  // crystal clusters: one tall crystal and a few smaller ones leaning out of the rock at the foot of the wall
+  const CC = [0x5ff4ff, 0xc77dff, 0x8ff0ff, 0xd99bff], GOLD = [0xffc21f, 0xffe7a0];
+  const cluster = (x, y, z, ry, sc, gold, n) => { parts.push(part(octa, gold ? GOLD[0] : CC[(r() * CC.length) | 0], MX(x, y + 0.95 * sc, z, ry, 0.3 * sc, 1.2 * sc, 0.3 * sc)));
+    for (let k = 0; k < n; k++) { const a = ry + k * 2.1 + r(), d = 0.32 * sc, s2 = (0.5 + r() * 0.3) * sc; parts.push(part(octa, gold ? GOLD[k % 2] : CC[(r() * CC.length) | 0], MX(x + Math.cos(a) * d, y + 0.6 * s2, z + Math.sin(a) * d, 0, 0.24 * s2, 0.9 * s2, 0.24 * s2, Math.sin(a) * 0.45, -Math.cos(a) * 0.45))); } };
+  { let n = 0; for (let s = CAVE0 + 5; s < CAVE1 - 3; s += 3, n++) { const sd = n % 2 ? -1 : 1; if (sd > 0 && s > GROT.s0 - 1.5 && s < GROT.s1 + 1.5) continue; // opposite each lantern, so on each wall a cluster sits between two lanterns
+    const i = sIdx(s), p = S[i], lat = sd > 0 ? p.wr + 0.55 : -p.wl - 0.55; cluster(p.x + p.nx * lat, roadY(i, sd > 0 ? p.rr : -p.rl) - 0.1, p.z + p.nz * lat, -p.a, 1.0 + r() * 0.35, n % 3 === 0, 3); } }
+  // a crystal pivoting on its base: tilted across the road (tn, about the road direction) and along it (tt), then turned to the road
+  const crys = (x, y, z, ry, sx, sy, sz, tn, tt, c) => parts.push(part(part(part(octa, c, MX(0, sy * 0.95, 0, 0, sx, sy, sz)), c, MX(0, 0, 0, 0, 1, 1, 1, tn, tt)), c, MX(x, y, z, ry)));
+  // crystals higher up the walls (3.2-4.6 m, where the arch has curved in over the verge), leaning out over the road edge, one
+  // above each foot cluster: they stay outside the wall line below 3 m and far outside the camera's corridor
+  { let n = 0; for (let s = CAVE0 + 5; s < CAVE1 - 3; s += 3, n++) { const sd = n % 2 ? -1 : 1; if (sd > 0 && s > GROT.s0 - 3 && s < GROT.s1 + 3) continue; const i = sIdx(s), p = S[i], lat = sd > 0 ? p.wr + 0.15 : -p.wl - 0.15, y = roadY(i, sd > 0 ? p.rr : -p.rl) + 3.2 + r() * 1.2, k = (n >> 1) % 3;
+    for (let q = 0; q < 3; q++) { const sc = q ? 0.55 + r() * 0.2 : 0.9 + r() * 0.3, ds = q ? (q === 1 ? -0.45 : 0.45) : 0; crys(p.x + p.nx * lat + p.tx * ds, y - (q ? 0.15 : 0), p.z + p.nz * lat + p.tz * ds, -p.a, 0.26 * sc, 1.0 * sc, 0.26 * sc, -sd * (0.6 + r() * 0.25), (q ? -ds : 0) * 0.9, k === 0 ? GOLD[q % 2] : CC[(n + q) % CC.length]); } } }
+  // crystals at the foot of the rock between the two lanes (it is each lane's inner edge), standing inside the rock's footprint
+  { let n = 0; for (let s = md.s0 + 13; s < md.s1 - 12; s += 3, n++) { const m = track.medianAt(s); if (!m || m.b - m.a < 2) continue; const sd = n % 2 ? 1 : -1, i = sIdx(s), p = S[i], e = sd < 0 ? m.a : m.b, lat = e - sd * 0.4, y = roadY(i, e) - 0.1;
+    for (let q = 0; q < 3; q++) { const sc = q ? 0.5 + r() * 0.2 : 0.95 + r() * 0.35, ds = q ? (q === 1 ? -0.5 : 0.5) : 0; crys(p.x + p.nx * lat + p.tx * ds, y, p.z + p.nz * lat + p.tz * ds, -p.a, 0.28 * sc, 1.1 * sc, 0.28 * sc, 0, -ds * 0.7, n % 3 === 0 ? GOLD[q % 2] : CC[(n * 2 + q) % CC.length]); } } }
+  // the sea window: gold crystals along the sill and a big gold cluster at each pillar and at both ends
+  for (let s = GROT.s0 + 1.2; s < GROT.s1 - 1; s += 2.4) { if (!grotOpen(s)) continue; const i = sIdx(s), p = S[i], lat = p.wr + 0.85; cluster(p.x + p.nx * lat, roadY(i, p.rr) + 0.9, p.z + p.nz * lat, -p.a, 0.42 + r() * 0.2, true, 2); }
+  for (const s of [GROT.s0, GROT.s0 + 11, GROT.s0 + 23, GROT.s1]) { const i = sIdx(s), p = S[i], lat = p.wr + 0.6; cluster(p.x + p.nx * lat, roadY(i, p.rr) - 0.1, p.z + p.nz * lat, -p.a, 1.25, true, 4); }
+  // road paint: gold glow strips at both road edges, red ones at the foot of the rock between the lanes, dashed centre lines
+  const paint = TB(), PY = 0.035, GS = col(0xffcf3a), RS = col(0xff4a3a), WS = col(0xfff3d2);
+  const ribbon = (a, b, latFn, c, dash, per, skip) => { for (let s = a; s < b - 0.01; s += 1) { if (dash && ((s - a) % per) >= dash) continue; if (skip && skip(s)) continue; const s2 = Math.min(b, s + 1), i0 = sIdx(s), i1 = sIdx(s2), L0 = latFn(i0, s), L1 = latFn(i1, s2); if (!L0 || !L1) continue;
+      const p0 = S[i0], p1 = S[i1], V = (p, i, l) => [p.x + p.nx * l, roadY(i, l) + PY, p.z + p.nz * l], cc = typeof c === 'function' ? c(s) : c; paint.quad(V(p0, i0, L0[0]), V(p1, i1, L1[0]), V(p1, i1, L1[1]), V(p0, i0, L0[1]), cc); } };
+  const rope = s => (Math.floor(s) % 3 === 2 ? RS : GS); // like the ring ropes outside: two metres gold, one red
+  ribbon(CAVE0 - 6, CAVE1 + 1, i => [S[i].rr - 0.38, S[i].rr - 0.04], rope); ribbon(CAVE0 - 6, CAVE1 + 1, i => [-S[i].rl + 0.04, -S[i].rl + 0.38], rope);
+  const mAt = s => { const m = track.medianAt(s); return m && m.b - m.a > 1.2 ? m : null; };
+  ribbon(md.s0, md.s1, (i, s) => { const m = mAt(s); return m && [m.a - 0.34, m.a - 0.04]; }, RS); ribbon(md.s0, md.s1, (i, s) => { const m = mAt(s); return m && [m.b + 0.04, m.b + 0.34]; }, RS);
+  const mid = i => { const c = (S[i].rr - S[i].rl) / 2; return [c - 0.2, c + 0.2]; }, pad = s => s > FM.lip - 31 && s < FM.lip - 19; // no paint under the glide pad
+  ribbon(CAVE0 - 6, md.s0 + 1, mid, WS, 3, 6); ribbon(md.s1 + 1, CAVE1 + 1, mid, WS, 3, 6, pad);
+  const lane = (side) => (i, s) => { const m = mAt(s); if (!m) return null; const c = side < 0 ? (m.a - S[i].rl) / 2 : (m.b + S[i].rr) / 2; return [c - 0.2, c + 0.2]; }; // a lane line down the middle of each lane beside the rock
+  ribbon(md.s0 + 4, md.s1 - 4, lane(-1), WS, 3, 6); ribbon(md.s0 + 4, md.s1 - 4, lane(1), WS, 3, 6, s => F.dash.some(d => !d.glide && s > d.s0 - 1 && s < d.s1 + 1)); // not across the ledge's dash pad
+  parts.push(paint.geo());
+  const glow = new THREE.Mesh(merge(parts), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); scene.add(glow);
+  // the grotto pool (sunlit water, rippling) and the sea arch at its far side: the bay at golden hour through the rock
+  const poolTex = canvasTex(128, 128, (g, w, h) => { const rr = rnd(77); g.fillStyle = '#25c4d2'; g.fillRect(0, 0, w, h); for (let k = 0; k < 18; k++) { g.fillStyle = `rgba(10,120,150,${0.12 + rr() * 0.15})`; g.beginPath(); g.arc(rr() * w, rr() * h, 6 + rr() * 14, 0, 7); g.fill(); }
+    g.lineWidth = 2; for (let k = 0; k < 60; k++) { const x = rr() * w, y = rr() * h; g.strokeStyle = `rgba(215,255,255,${0.35 + rr() * 0.45})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 6 + rr() * 8, y - 6 + rr() * 12, x + 12 + rr() * 14, y + (rr() - 0.5) * 8); g.stroke(); } });
+  W_pool = poolTex;
+  const G = []; for (let s = GROT.s0 - 0.75; s <= GROT.s1 + 0.76; s += 1.5) G.push(s);
+  const wb = MB(), vb = MB();
+  for (let n = 0; n + 1 < G.length; n++) { const ia = sIdx(G[n]), ib = sIdx(G[n + 1]), pa = S[ia], pb = S[ib], ya = roadY(ia, pa.rr), yb = roadY(ib, pb.rr);
+    const P = (p, y, l, h) => [p.x + p.nx * (p.wr + l), y + h, p.z + p.nz * (p.wr + l)], ua = (G[n] - GROT.s0) / (GROT.s1 - GROT.s0), ub = (G[n + 1] - GROT.s0) / (GROT.s1 - GROT.s0);
+    wb.quad(P(pa, ya, 1.6, 0.3), P(pb, yb, 1.6, 0.3), P(pb, yb, 10.6, 0.3), P(pa, ya, 10.6, 0.3), [[G[n] / 6, 0.27], [G[n + 1] / 6, 0.27], [G[n + 1] / 6, 1.77], [G[n] / 6, 1.77]]);
+    vb.quad(P(pa, ya, 10.45, 0.25), P(pb, yb, 10.45, 0.25), P(pb, yb, 10.45, 6.0), P(pa, ya, 10.45, 6.0), [[ua, 0], [ub, 0], [ub, 1], [ua, 1]]); }
+  wb.mesh(new THREE.MeshBasicMaterial({ map: poolTex, color: 0xffffff }));
+  const vistaTex = canvasTex(512, 96, (g, w, h) => { const rr = rnd(491), HZ = 52; // sky, sun, distant headlands, the sea, all framed by the arch's rock
+    const sky = g.createLinearGradient(0, 0, 0, HZ); sky.addColorStop(0, '#8a6cc0'); sky.addColorStop(0.45, '#f08aa0'); sky.addColorStop(1, '#ffd07a'); g.fillStyle = sky; g.fillRect(0, 0, w, HZ);
+    const sun = g.createRadialGradient(300, HZ - 8, 0, 300, HZ - 8, 60); sun.addColorStop(0, 'rgba(255,248,220,1)'); sun.addColorStop(0.18, 'rgba(255,225,150,.95)'); sun.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = sun; g.fillRect(0, 0, w, HZ);
+    g.fillStyle = '#b48fb4'; for (const [x0, ww, hh] of [[20, 120, 9], [150, 70, 6], [390, 110, 11]]) { g.beginPath(); g.moveTo(x0, HZ); g.quadraticCurveTo(x0 + ww / 2, HZ - hh * 2, x0 + ww, HZ); g.fill(); }
+    const sea = g.createLinearGradient(0, HZ, 0, h); sea.addColorStop(0, '#3a7fc8'); sea.addColorStop(0.55, '#1fa6c8'); sea.addColorStop(1, '#2bd0d8'); g.fillStyle = sea; g.fillRect(0, HZ, w, h - HZ);
+    g.fillStyle = 'rgba(255,236,170,.85)'; for (let k = 0; k < 70; k++) { const y = HZ + 2 + rr() * (h - HZ - 4), x = 300 + (rr() - 0.5) * (40 + (y - HZ) * 5); g.fillRect(x, y, 3 + rr() * 9, 1.5); } // the sun's path on the water
+    g.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 90; k++) g.fillRect(rr() * w, HZ + 3 + rr() * (h - HZ - 3), 2 + rr() * 6, 1);
+    g.fillStyle = '#f4efe6'; g.beginPath(); g.moveTo(118, HZ + 4); g.lineTo(130, HZ + 4); g.lineTo(127, HZ + 8); g.lineTo(121, HZ + 8); g.fill(); g.beginPath(); g.moveTo(124, HZ + 3); g.lineTo(124, HZ - 12); g.lineTo(133, HZ + 2); g.fill(); // a sailing boat
+    g.fillStyle = '#9a7656'; for (const x0 of [-30, 150, 330, 510]) { g.beginPath(); g.moveTo(x0 - 40, 0); g.lineTo(x0 + 40, 0); g.lineTo(x0 + 26, 14); g.quadraticCurveTo(x0 + 10, 40, x0 + 14, h); g.lineTo(x0 - 14, h); g.quadraticCurveTo(x0 - 10, 40, x0 - 26, 14); g.closePath(); g.fill(); } // rock pillars of the arch
+    g.fillStyle = '#7d5f46'; g.fillRect(0, 0, w, 5); for (let x = 0; x < w; x += 16) { g.beginPath(); g.moveTo(x, 4); g.lineTo(x + 8, 9 + rr() * 6); g.lineTo(x + 16, 4); g.fill(); } }); // the arch's rough top edge
+  vb.mesh(new THREE.MeshBasicMaterial({ map: vistaTex }));
+  // soft light (additive): warm pools on the road under every lantern, and shafts of sun through the sea arch onto the pool
+  const lightTex = canvasTex(128, 64, (g, w, h) => { g.clearRect(0, 0, w, h); const rg = g.createRadialGradient(32, 32, 0, 32, 32, 32); rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.45, 'rgba(255,255,255,.45)'); rg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    for (let x = 64; x < 128; x++) { const u = (x - 64) / 63, a = Math.pow(Math.sin(Math.PI * u), 2) * (0.75 + 0.25 * Math.sin(u * 23)); for (let y = 0; y < 64; y++) { g.fillStyle = `rgba(255,255,255,${(a * (0.25 + 0.75 * y / 63)).toFixed(3)})`; g.fillRect(x, y, 1, 1); } } });
+  const lb = MB();
+  for (const L of CAVE_LAMPS) { const sa = L.s - 2.8, sb = L.s + 2.8, ia = sIdx(sa), ib = sIdx(sb), pa = S[ia], pb = S[ib], w0 = L.sd > 0 ? 'wr' : 'wl', ex = (p, i, d) => { const l = L.sd * (p[w0] - d); return [p.x + p.nx * l, roadY(i, L.sd > 0 ? Math.min(l, p.rr) : Math.max(l, -p.rl)) + 0.05, p.z + p.nz * l]; };
+    lb.quad(ex(pa, ia, 0), ex(pb, ib, 0), ex(pb, ib, 3.4), ex(pa, ia, 3.4), [[0.25, 0], [0.25, 1], [0, 1], [0, 0]], L.c.clone().multiplyScalar(0.55)); }
+  for (const s of [GROT.s0 + 4, GROT.s0 + 16, GROT.s0 + 28]) { const ia = sIdx(s - 3), ib = sIdx(s + 3), pa = S[ia], pb = S[ib], ya = roadY(ia, pa.rr), yb = roadY(ib, pb.rr), P = (p, y, l, h) => [p.x + p.nx * (p.wr + l), y + h, p.z + p.nz * (p.wr + l)];
+    lb.quad(P(pa, ya, 10.2, 6.6), P(pb, yb, 10.2, 6.6), P(pb, yb, 0.4, 0.4), P(pa, ya, 0.4, 0.4), [[0.5, 0], [1, 0], [1, 1], [0.5, 1]], col(0xffd890)); }
+  lb.mesh(new THREE.MeshBasicMaterial({ map: lightTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
 }
 // the canal edge: a low stone wall between the water and the quay
 {
@@ -2137,12 +2279,24 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   // dashed centre line, painted turn arrows before the lighthouse turn, and the course name across the clifftop straight
   strip(i => [-0.14, 0.14], 0.02, lineMat, { skip: i => notIn('cliff', 'headland')(i) || (S[i].s % 9) > 3.2 || inCaveS(S[i].s) });
   const arrowT = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.moveTo(98, 18); g.lineTo(98, 70); g.lineTo(46, 70); g.lineTo(46, 96); g.lineTo(8, 56); g.lineTo(46, 16); g.lineTo(46, 42); g.lineTo(70, 42); g.lineTo(70, 18); g.closePath(); g.fill(); });
-  const nameT = canvasTex(512, 96, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.88)'; let fs = 78; g.font = `900 ${fs}px sans-serif`; while (fs > 20 && g.measureText('KNOCKOUT COVE').width > 496) { fs--; g.font = `900 ${fs}px sans-serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('KNOCKOUT COVE', w / 2, h / 2 + 4); });
+  // round 49: the clifftop's one road decal is now a fight-night print in Haymaker's gold and red (it was the course name in plain
+  // white): KNOCKOUT COVE between two boxing gloves, FIGHT NIGHT under it, a little worn like real road paint (original art)
+  const nameT = canvasTex(512, 160, (g, w, h) => { g.clearRect(0, 0, w, h); const r = rnd(4912);
+    const glove = (cx, cy, s, sd) => { g.save(); g.translate(cx, cy); g.scale(s * sd, s); g.fillStyle = '#e0262f'; g.beginPath(); g.ellipse(0, -0.2, 1, 1.15, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(-0.98, 0.18, 0.42, 0.64, -0.5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff'; g.fillRect(-0.85, 0.82, 1.7, 0.78); g.fillStyle = '#ffc21f'; g.fillRect(-0.85, 1.06, 1.7, 0.14); g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(0.35, -0.72, 0.25, 0.4, 0.4, 0, Math.PI * 2); g.fill(); g.restore(); };
+    g.fillStyle = 'rgba(23,19,31,.78)'; g.beginPath(); g.moveTo(70, 8); g.lineTo(w - 70, 8); g.lineTo(w - 40, 80); g.lineTo(w - 70, h - 8); g.lineTo(70, h - 8); g.lineTo(40, 80); g.closePath(); g.fill(); // a dark plate under the print
+    g.strokeStyle = '#ffc21f'; g.lineWidth = 5; g.stroke();
+    glove(42, 72, 24, 1); glove(w - 42, 72, 24, -1);
+    let fs = 70; g.font = `900 ${fs}px sans-serif`; while (fs > 20 && g.measureText('KNOCKOUT COVE').width > 360) { fs--; g.font = `900 ${fs}px sans-serif`; } g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = '#e0262f'; g.strokeText('KNOCKOUT COVE', w / 2, 62); g.fillStyle = '#ffc21f'; g.fillText('KNOCKOUT COVE', w / 2, 62);
+    g.font = '900 30px sans-serif'; g.fillStyle = '#ffffff'; g.fillText('FIGHT NIGHT', w / 2, 122); const tw = g.measureText('FIGHT NIGHT').width;
+    g.fillStyle = '#ffc21f'; for (const sx of [w / 2 - tw / 2 - 26, w / 2 + tw / 2 + 26]) { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? 6 : 14; g.lineTo(sx + Math.cos(a) * rr, 121 + Math.sin(a) * rr); } g.closePath(); g.fill(); } // drawn stars (no font glyph needed)
+    g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${0.25 + r() * 0.5})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 2); } g.globalCompositeOperation = 'source-over'; }); // worn paint
   const decal = (sC, len, lat0, lat1, tex, flipU) => { const b = MB(); const n = Math.ceil(len / 1); for (let k = 0; k < n; k++) { const sa = sC - len / 2 + len * k / n, sb = sC - len / 2 + len * (k + 1) / n, ia = sIdx(sa), ib = sIdx(sb), pa = S[ia], pb = S[ib];
       const P = (pp, ii, l) => [pp.x + pp.nx * l, roadY(ii, l) + 0.03, pp.z + pp.nz * l], u0 = k / n, u1 = (k + 1) / n; b.quad(P(pa, ia, lat0), P(pa, ia, lat1), P(pb, ib, lat1), P(pb, ib, lat0), flipU ? [[1, u0], [0, u0], [0, u1], [1, u1]] : [[0, u0], [1, u0], [1, u1], [0, u1]], null); }
-    b.mesh(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); };
+    b.mesh(new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); }; // round 49: polygon offset (flat paint)
   decal(AT(16, 52), 9, -7.5, -1.5, arrowT); decal(AT(16, 78), 9, -7.5, -1.5, arrowT);   // turn left: the lighthouse turn tightens
-  decal(AT(15, 96), 5.5, -9, 9, nameT, true);
+  decal(AT(15, 96), 8, -10, 10, nameT); // round 49: the fight-night print, 8 m along the road and 20 m across (was 5.5 x 18, and mirrored: flipU read it backwards)
   // the meadow inside the headland sweeper (low wildflower clumps on the grass cut: nothing a kart could hit), a windmill
   // beyond its wall, rocks along the dive and lanterns at the cave mouth
   const r = rnd(181), fl = [], fc = [], rocks = [], rc = []; const FLC = [0xffffff, 0xffd23a, 0xff6aa8, 0xb45cff, 0xff8a3a, 0x7fd0ff].map(col), RC = [0xb8a48c, 0xa8957e, 0xc9b79c, 0x988670].map(col);
@@ -2173,6 +2327,51 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
     const hub = new THREE.Group(); hub.position.set(x + Math.cos(face) * 3.4, y + 8.6, z + Math.sin(face) * 3.4); hub.rotation.y = -face; const sails = new THREE.Group(); hub.add(sails);
     const sp = []; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; sp.push(part(new THREE.BoxGeometry(0.18, 6.5, 0.18), 0x8a5a2e, MX(0, Math.cos(a) * 3.25, Math.sin(a) * 3.25, 0, 1, 1, 1, -a))); sp.push(part(new THREE.BoxGeometry(0.06, 4.6, 1.4), 0xf4ead2, MX(0, Math.cos(a) * 4.0 + Math.cos(a + Math.PI / 2) * 0.75, Math.sin(a) * 4.0 + Math.sin(a + Math.PI / 2) * 0.75, 0, 1, 1, 1, -a))); }
     sails.add(SH(new THREE.Mesh(merge(sp), vcMat), true, false)); scene.add(hub); W.mill = sails; }
+}
+// ---------------- round 49: road markings on the hill street (expert fix 6) ----------------
+// Paint and stone, all flat on the cobbles 3 cm up (polygon offset, no collision, the floor the karts drive on is untouched): white
+// edge lines, stone gutters along both edges, a dashed centre line, chevron arrows on the outside lane before both hairpins, and
+// a few worn patches and tar repair seams. One canvas atlas, one mesh, lit like the road (so shadows still fall across it).
+{
+  const A = 512, MK = canvasTex(A, A, (g, w, h) => { const r = rnd(4921); g.clearRect(0, 0, w, h);
+    // [0-31] worn white paint (tiles along the road)
+    g.fillStyle = 'rgba(250,247,238,.95)'; g.fillRect(2, 0, 28, h); g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 700; k++) { g.fillStyle = `rgba(0,0,0,${0.3 + r() * 0.5})`; g.fillRect(2 + r() * 28, r() * h, 1 + r() * 3, 1 + r() * 4); } g.globalCompositeOperation = 'source-over';
+    // [32-95] the stone gutter: two rows of long granite setts with a worn channel between, dark joints (0.6 m across, 2 m along)
+    g.fillStyle = '#34302d'; g.fillRect(32, 0, 64, h); for (const [x0, ww] of [[33, 25], [70, 25]]) { let y = 0; while (y < h) { const L = 46 + r() * 50, v = 196 + r() * 34 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 12})`; g.fillRect(x0, y + 1, ww, Math.min(L, h - y) - 3); g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x0, y + 1, ww, 3); g.fillStyle = 'rgba(70,64,58,.35)'; g.fillRect(x0, y + Math.min(L, h - y) - 6, ww, 3); y += L; } }
+    g.fillStyle = 'rgba(52,62,70,.9)'; g.fillRect(58, 0, 12, h); g.fillStyle = 'rgba(190,215,230,.35)'; g.fillRect(61, 0, 3, h); for (let k = 0; k < 160; k++) { g.fillStyle = `rgba(80,72,62,${r() * 0.25})`; g.fillRect(33 + r() * 62, r() * h, 2 + r() * 4, 2 + r() * 4); } // pale granite either side of a wet channel
+    // [96-127] a tar repair seam: a wavy dark line with a soft sheen
+    for (let y = 0; y < h; y++) { const x = 112 + 3.5 * Math.sin(y * 0.05) + 1.5 * Math.sin(y * 0.17), wd = 3.5 + 1.2 * Math.sin(y * 0.09); g.fillStyle = 'rgba(28,25,24,.9)'; g.fillRect(x - wd, y, wd * 2, 1); g.fillStyle = 'rgba(180,175,170,.25)'; g.fillRect(x - wd * 0.4, y, wd * 0.5, 1); }
+    // [128-383] x [0-255]: one big chevron pointing right (the road runs up the texture; long arms so it still reads as an arrowhead
+    // when the low chase camera squashes it)
+    g.fillStyle = 'rgba(250,247,238,.95)'; g.beginPath(); g.moveTo(140, 8); g.lineTo(228, 8); g.lineTo(372, 128); g.lineTo(228, 248); g.lineTo(140, 248); g.lineTo(284, 128); g.closePath(); g.fill();
+    g.globalCompositeOperation = 'destination-out'; for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${0.3 + r() * 0.5})`; g.fillRect(128 + r() * 256, r() * 256, 1 + r() * 4, 1 + r() * 3); } g.globalCompositeOperation = 'source-over';
+    // [384-511] x [0-127] a re-laid patch (newer, paler setts with a tar edge); [384-511] x [128-255] a worn, polished patch
+    const blob = (cx, cy, R0, seed) => { const rr = rnd(seed); g.beginPath(); for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2, R = R0 * (0.78 + 0.22 * Math.sin(a * 3 + seed) + 0.12 * rr()); k ? g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.9) : g.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.9); } g.closePath(); };
+    g.save(); blob(448, 64, 56, 3); g.clip(); g.fillStyle = '#2c2826'; g.fillRect(384, 0, 128, 128); for (let y = 0; y < 128; y += 10) for (let x = 384 + ((y / 10) % 2) * 5; x < 512; x += 10) { const v = 150 + r() * 40 | 0; g.fillStyle = `rgb(${v + 8},${v},${v - 18})`; g.fillRect(x + 1, y + 1, 8, 8); } g.restore();
+    g.strokeStyle = 'rgba(28,25,24,.85)'; g.lineWidth = 3; blob(448, 64, 56, 3); g.stroke();
+    g.save(); blob(448, 192, 58, 7); g.clip(); const gr = g.createRadialGradient(448, 192, 4, 448, 192, 60); gr.addColorStop(0, 'rgba(40,36,34,.42)'); gr.addColorStop(0.7, 'rgba(60,54,50,.25)'); gr.addColorStop(1, 'rgba(60,54,50,0)'); g.fillStyle = gr; g.fillRect(384, 128, 128, 128);
+    for (let k = 0; k < 50; k++) { g.fillStyle = `rgba(230,225,215,${0.1 + r() * 0.15})`; g.fillRect(392 + r() * 112, 136 + r() * 112, 4 + r() * 6, 2); } g.restore(); });
+  const U = (x0, x1, y0, y1) => [[(x0 + 1.5) / A, 1 - (y1 - 1.5) / A], [(x1 - 1.5) / A, 1 - (y1 - 1.5) / A], [(x1 - 1.5) / A, 1 - (y0 + 1.5) / A], [(x0 + 1.5) / A, 1 - (y0 + 1.5) / A]]; // [bottom-left, bottom-right, top-right, top-left]
+  const R_PAINT = U(0, 32, 0, A), R_GUT = U(32, 96, 0, A), R_SEAM = U(96, 128, 0, A), R_CHEV = U(128, 384, 0, 256), R_NEW = U(384, 512, 0, 128), R_WORN = U(384, 512, 128, 256);
+  const mb = MB(), Y = 0.03;
+  // a decal following the road from s a to b (tessellated every `step` m), lat0..lat1 across; the region's v runs along the road
+  // (one full tile every `tile` m, so long strips repeat); flip mirrors it across the road
+  const paint = (a, b, latFn, R, tile, step, flip) => { step = step || 1; for (let k = 0; a + k * step < b - 0.01; k++) { const s = a + k * step, s2 = Math.min(b, s + step), i0 = sIdx(s), i1 = sIdx(s2), p0 = S[i0], p1 = S[i1], L0 = latFn(i0, s), L1 = latFn(i1, s2);
+      const d0 = Math.round(k * step * 1000) / 1000, v0 = tile ? (d0 % tile) / tile : (s - a) / (b - a), v1 = tile ? Math.min(1, v0 + (s2 - s) / tile) : (s2 - a) / (b - a), V = (p, i, l) => [p.x + p.nx * l, roadY(i, l) + Y, p.z + p.nz * l];
+      const u0 = R[0][0], u1 = R[1][0], vb = R[0][1], vt = R[2][1], vv = t => vb + (vt - vb) * t, uL = flip ? u1 : u0, uR = flip ? u0 : u1;
+      mb.quad(V(p0, i0, L0[0]), V(p0, i0, L0[1]), V(p1, i1, L1[1]), V(p1, i1, L1[0]), [[uL, vv(v0)], [uR, vv(v0)], [uR, vv(v1)], [uL, vv(v1)]]); } };
+  const H0 = AT(10, 10) + 14, H1 = AT(15, 0) - 2; // the hill street, from just past the town's last corner to the clifftop
+  // patches and seams first (the lines paint over them)
+  for (const [sc, lat, R] of [[AT(11, 14), 5.5, R_NEW], [AT(11, 44), 4.2, R_WORN], [AT(13, 22), 3.6, R_NEW], [AT(13, 70), -4.8, R_WORN], [AT(13, 104), 1.8, R_NEW], [AT(10, 70), 5.0, R_WORN]]) paint(sc - 2.6, sc + 2.6, () => [lat - 2.4, lat + 2.4], R, 0, 0.65);
+  for (const [s0, len, l0, l1] of [[AT(11, 2), 14, 2.5, 1.2], [AT(11, 28), 18, 7.5, 1.0], [AT(13, 8), 22, -7.0, -3.0], [AT(13, 46), 16, -2.0, -6.5], [AT(13, 84), 12, -1.5, -6.0]]) paint(s0, s0 + len, (i, s) => { const u = (s - s0) / len, c = l0 + (l1 - l0) * u; return [c - 0.16, c + 0.16]; }, R_SEAM, 3);
+  // stone gutters and edge lines along both edges, the dashed centre line
+  paint(H0, H1, i => [S[i].rr - 0.8, S[i].rr], R_GUT, 2, 1); paint(H0, H1, i => [-S[i].rl, -S[i].rl + 0.8], R_GUT, 2, 1, true);
+  paint(H0, H1, i => [S[i].rr - 1.3, S[i].rr - 1.0], R_PAINT, 4); paint(H0, H1, i => [-S[i].rl + 1.0, -S[i].rl + 1.3], R_PAINT, 4);
+  for (let s = H0 + 2; s < H1 - 3; s += 9) paint(s, s + 3, () => [-0.15, 0.15], R_PAINT, 4);
+  // chevron arrows on the outside lane before each hairpin (hairpin 1 turns right, hairpin 2 left): three in a row, each 10 m long so
+  // it still reads as an arrowhead from the kart
+  for (const [hs, sd] of [[AT(12, 0), 1], [AT(14, 0), -1]]) for (const d of [58, 40, 22]) paint(hs - d - 10, hs - d, () => sd > 0 ? [-8.6, -2.4] : [2.4, 8.6], R_CHEV, 0, 1, sd < 0);
+  const mk = mb.mesh(new THREE.MeshLambertMaterial({ map: MK, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); mk.receiveShadow = true;
 }
 // gulls circling over the water and the cliffs
 {
@@ -2334,6 +2533,7 @@ function worldUpdate(dt, t, k) {
   waterTex.offset.y = (waterTex.offset.y - dt * 0.08) % 1; waterTex.offset.x = (waterTex.offset.x + dt * 0.02) % 1;
   if (W.beam) W.beam.rotation.y += dt * 1.1;
   if (W.mill) W.mill.rotation.x += dt * 0.9;
+  if (W_pool) { W_pool.offset.x = (W_pool.offset.x + dt * 0.05) % 1; W_pool.offset.y = (W_pool.offset.y + dt * 0.03) % 1; } // round 49: the grotto pool ripples
   if (W.search) for (const L of W.search) { L.yaw.rotation.y = L.ph + t * L.w; L.tilt.rotation.z = 0.42 + 0.16 * Math.sin(t * 0.31 + L.ph * 2); } // round 48: searchlights sweep the sky
   if (W.glove) { W.glove.rotation.z = 0.035 * Math.sin(t * 0.8); W.glove.rotation.x = 0.03 * Math.sin(t * 0.57 + 1.3); } // the inflatable glove sways
   if (W.wheel) { W.wheel.rotation.z += dt * 0.1; for (const g of W.gond) g.rotation.z = -W.wheel.rotation.z; }
@@ -3393,10 +3593,12 @@ function finish() {
   const order = [{ name: RU.name, me: true, t: kart.t, p: Infinity }, ...rivals.map(r => ({ name: r.name, me: false, t: r.finishT, p: progress(r.k) }))]
     .sort((A, B) => A.me ? (B.t != null && B.t < A.t ? 1 : -1) : B.me ? (A.t != null && A.t < B.t ? -1 : 1) : (A.t != null && B.t != null) ? A.t - B.t : A.t != null ? -1 : B.t != null ? 1 : B.p - A.p);
   el('resTitle').textContent = ORD(place) + ' PLACE'; el('resTitle').style.color = RANKC[place - 1]; callAfter(0.9, ORD(place) + ' PLACE!', RANKC[place - 1], 2, 3);
-  el('resTable').innerHTML = order.map((o, i) => `<tr${o.me ? ' style="color:#ffd23a"' : ''}><td>${ORD(i + 1)}</td><td>${o.name}</td><td>${o.me ? fmt(o.t) : o.t != null ? fmt(o.t) : '-'}</td></tr>`).join('')
-    + lt.map((t, i) => `<tr><td>Lap ${i + 1}</td><td></td><td>${fmt(t)}</td></tr>`).join('') + `<tr><td>Best lap ever</td><td></td><td>${fmt(state.best)}</td></tr>`;
+  el('resTable').innerHTML = resRows(order, lt, state.best);
   setTimeout(() => { el('results').style.display = 'flex'; }, 900);
 }
+function resRows(order, lt, best) { // round 49: the results rows (lap rows label across two columns, so the table fits an upright phone)
+  return order.map((o, i) => `<tr${o.me ? ' style="color:#ffd23a"' : ''}><td>${ORD(i + 1)}</td><td class="nm">${o.name}</td><td>${o.me ? fmt(o.t) : o.t != null ? fmt(o.t) : '-'}</td></tr>`).join('')
+    + lt.map((t, i) => `<tr class="lap${i ? '' : ' lap1'}"><td class="lab" colspan="2">Lap ${i + 1}</td><td>${fmt(t)}</td></tr>`).join('') + `<tr class="lap"><td class="lab" colspan="2">Best lap ever</td><td>${fmt(best)}</td></tr>`; }
 function togglePause() { if (state.phase !== 'race' && state.phase !== 'count') return; state.paused = !state.paused; el('pause').style.display = state.paused ? 'flex' : 'none'; }
 el('go').onclick = titleGo; el('again').onclick = startRace; el('resume').onclick = togglePause; el('restart').onclick = startRace; el('pauseBtn').onclick = togglePause;
 el('change').onclick = () => openSelect('title'); el('change2').onclick = () => openSelect('results');
@@ -3797,7 +3999,7 @@ function stripRun(kind) {
 }
 addEventListener('keydown', e => { const c = el('strip'); if (c && c.style.display !== 'none' && e.code === 'Escape') c.style.display = 'none'; });
 requestAnimationFrame(frame);
-window.__game = { tourRun,  get kart() { return kart; }, get playerId() { return PLAYER_ID; }, get racer() { return RACER; }, setPlayerRacer, lines: LINES, lineWant, select: { show: openSelect, pick: selHighlight, confirm: selConfirm, back: selBack, move: selMove, key: selKey, state: SEL }, titleGo, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; } };
+window.__game = { tourRun, resRows,  get kart() { return kart; }, get playerId() { return PLAYER_ID; }, get racer() { return RACER; }, setPlayerRacer, lines: LINES, lineWant, select: { show: openSelect, pick: selHighlight, confirm: selConfirm, back: selBack, move: selMove, key: selKey, state: SEL }, titleGo, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; } };
 }
 </script>
 </body>
