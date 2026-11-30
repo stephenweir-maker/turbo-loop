@@ -19,7 +19,7 @@ if mode == 'turn':
         x, y = (k % 3) * W, (k // 3) * H; sheet.paste(im(rid, v).crop((0, 0, W, H - 30)), (x, y))
         t = LABEL[v]; d.text((x + W / 2 - d.textlength(t, font=f) / 2, y + H - 32), t, fill=(30, 30, 40), font=f)
     d.text((2 * W + 40, 60), r['name'].upper(), fill=(30, 30, 40), font=ImageFont.truetype(FB, 54))
-    for k, t in enumerate([f"{r['animal'].capitalize()} - {'all-rounder' if r['id'] == 'pip' else CLS[r['cls']]}", f"Kart: the {r['kart']}", f"Turbo Loop racer {num}"]):
+    for k, t in enumerate([f"{r['animal'].capitalize()}, {r.get('hero', '')}", f"Class: {CLS[r['cls']]}", f"Kart: the {r['kart']}", f"Turbo Loop racer {num}"]):
         d.text((2 * W + 42, 140 + k * 34), t, fill=(30, 30, 40), font=ImageFont.truetype(F, 24))
     sheet.save(out, quality=90)
 elif mode == 'review':

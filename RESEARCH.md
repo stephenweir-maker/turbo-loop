@@ -459,3 +459,33 @@ jump (the same input the player uses); rival karts in game.html do the player's 
 1 glide, 3 tricks, 3 trick boosts (the bot tricks only once a lap). Bench (8 CPU setups, clean laps): 46.4 -> 44.8 s, gap to the bot ~0.9 s
 (1.1 s on the old course before round 46), scrapes 70 -> 84, hard hits 0, respawns 0. New test: CPUs trick off every jump (1.00). check.sh
 ALL CHECKS OK (97/97; slowest CPU lap in the 8-kart race 47.8 s).
+
+## Round 47 (29-30 Nov 2026): action-hero cast and racer select
+Owner-approved new cast replaces the animal cast (backups: `racers_v1_animals.js`, `game_v10_pre_r47.html`): Haymaker (bobcat kickboxing
+champ, the default player), Major Moss (gorilla jungle commando), Nova (cheetah getaway driver), Sarge Dunkley (bulldog street cop), Agent
+Fennec (fennec fox secret agent), Bristle (wild boar mercenary leader), Master Thistle (goat kung-fu master), Dusty (bison gunslinger).
+All original, no weapons, no quoted movie lines; details, lines and the quality-loop log in RACERS.md.
+- `racers.js`: `RACER_INFO` (card data, classes, colours) drives `finish()`; 89-99 meshes and 6.5k-9.6k triangles per racer, scale by
+  class (0.92 / 1.0 / 1.1), same userData contract as before (kart, wheels with spin pivots and front flags, driver, head, steer, hands,
+  exhausts, colors, name, cls) plus `hero` and `lines`. Exports `buildRacer`, `RACER_IDS`, `RACER_INFO`, `RACER_LINES`, `buildHaymaker`,
+  `swapModel`, `swapDriver`.
+- Three quality loops (studio views, faces, turnarounds, in-game chase): fixed rabbit-like fennec ears, a beaver-like bulldog, a teddy-bear
+  cheetah, main colours hidden from behind (Bristle, Dusty), a punk-mohawk boar crest, a dome light that read as a red blob on Dunkley's
+  head from the chase cam, a cookie-like spotted bobcat head, and moved four looks further from known characters (see RACERS.md).
+- `game.html`: the player's racer comes from the racer select (default Haymaker); rivals are the other seven in grid order (moss, nova,
+  dunkley, fennec, bristle, thistle, dusty; Haymaker takes the player's freed slot). Changing racer frees the old kart and only the rival
+  slots that changed, rebuilds flames, wheels, head turn and glider colours; owner GLBs (`CUSTOM_RACERS`, new ids) are kept and follow
+  their racer. Minimap: the player's arrow now uses the player's racer colour (Haymaker's gold was dE 9 from the old yellow arrow).
+- Racer select: 8 big cards + a live turning 3D preview (own small renderer, each preview built once); taps, pad (d-pad/stick, A, B),
+  keys (arrows, Enter, Esc); last pick in localStorage; CHANGE RACER on the title and results; RACE goes through the select on the first
+  race only. A short-height media query keeps the title and the 8-row results with two buttons on a 390 px tall landscape phone.
+- One-liners through `call()` (new optional class argument; priority 0 allowed): rival passes / bumps / wins ahead of the player, the
+  player takes the lead; 7 s apart, no repeat until a racer's other lines are used, never in the countdown or demo, lowest priority with a
+  short hold, 1.8 s on screen.
+- Tests: stubstart.js drives the select (pick Nova, RACE AS NOVA!) and checks the player, the 7 rivals and the grid, a bump line
+  ("MAJOR MOSS: ..." in Moss's green), the 7 s gap, no line in the countdown, lines never covering other callouts (30/30); test.js uses
+  the new grid's bump masses in the 8-kart race (slowest CPU lap 48.5 s).
+- Images: `design/racer01_haymaker_turnaround.jpg` ... `racer08_dusty_turnaround.jpg`, `design/racers_lineup.jpg`,
+  `design/haymaker_chase_r47.jpg`, `design/racer_select_r47.jpg` (headless Chrome page with a stub THREE and the soft-rendered preview,
+  `design/selectshot.js`; the sandbox has no web fonts, so it shows the system font).
+- Open: the select preview shows built-in racers even when an owner GLB replaces one; not yet tried on the owner's phone.

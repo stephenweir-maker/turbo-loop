@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1030;touch-action:n
 .btn.alt{background:#fff;box-shadow:0 5px 0 #b9b3d6;font-size:18px;padding:8px 22px}
 .keys{font-size:14px;opacity:.8;font-weight:600}
 table.res{margin:6px auto;font-size:20px;border-collapse:collapse}
-table.res td{padding:2px 14px;text-align:right}
+table.res td{padding:2px 14px;text-align:right;white-space:nowrap}
 /* touch controls */
 #touch{position:fixed;inset:0;display:none;z-index:3}
 #steerZone{position:absolute;left:0;bottom:0;width:58%;height:70%}
@@ -48,6 +48,33 @@ table.res td{padding:2px 14px;text-align:right}
 #bBrake{right:150px;bottom:30px;width:70px;height:70px;background:rgba(80,80,120,.5);font-size:15px}
 .tb.on{background:rgba(255,210,60,.8);color:#1b1030}
 #pauseBtn{position:fixed;right:12px;top:66px;z-index:4;width:44px;height:44px;border-radius:12px;border:0;background:rgba(0,0,0,.35);color:#fff;font:800 18px system-ui;display:none}
+/* one-liners: smaller than the race callouts, same outline, wrap between the place and the pause button */
+#call.line{font-size:clamp(16px,2.9vw,25px);line-height:1.15;padding:0 13%;font-weight:800}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
+#racerChip{font-size:16px;font-weight:800;opacity:.95;margin:2px 0 0}
+#racerChip b{padding:1px 10px;border-radius:10px;text-shadow:none}
+@media (max-height:520px){ .panel h1{font-size:clamp(36px,7vw,64px)} .panel p{font-size:14px;margin:6px 18px} .panel .keys{font-size:12px} .btn{margin:6px 8px;min-height:50px} table.res{font-size:15px} table.res td{padding:0 10px} }
+/* racer select: big cards in each racer's colours, a live 3D preview of the highlighted racer */
+#select{justify-content:flex-start;padding:8px 10px 6px;box-sizing:border-box;background:linear-gradient(180deg,rgba(30,12,60,.9),rgba(24,10,48,.96))}
+body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
+#selWrap{width:100%;max-width:1180px;height:100%;display:flex;flex-direction:column;gap:6px;min-height:0}
+#select h2{margin:0;font-size:clamp(22px,4.4vmin,36px);line-height:1.1;text-shadow:0 3px 0 #ff5a36,0 5px 0 #1b1030}
+#selBody{flex:1;min-height:0;display:flex;gap:10px}
+#selPrevBox{flex:0 0 34%;position:relative;border-radius:18px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,rgba(255,255,255,.28),rgba(255,255,255,.06) 70%);box-shadow:inset 0 0 0 3px rgba(255,255,255,.25)}
+#selPrev{position:absolute;inset:0;width:100%;height:100%;display:block}
+#selInfo{position:absolute;left:0;right:0;bottom:6px;padding:0 8px;font-weight:800;text-shadow:0 2px 0 #1b1030,0 0 6px rgba(0,0,0,.6);pointer-events:none}
+#selInfo .nm{font-size:clamp(20px,3.8vmin,30px);line-height:1}
+#selInfo .ln{font-size:clamp(12px,2.3vmin,16px);font-weight:600;opacity:.95;font-style:italic}
+#selGrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);gap:8px}
+.card{position:relative;font-family:inherit;border:0;border-radius:14px;padding:20px 8px 10px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;min-height:48px;min-width:0;overflow:hidden;box-shadow:0 4px 0 rgba(0,0,0,.35),inset 0 -6px 0 var(--trim);transition:transform .1s,box-shadow .1s;touch-action:manipulation}
+.card .nm{font-size:clamp(14px,2.6vmin,20px);font-weight:800;line-height:1.05}
+.card .an,.card .kt{font-size:clamp(11px,1.9vmin,14px);font-weight:600;line-height:1.15;opacity:.92}
+.card .kt{font-weight:800}
+.card .cl{position:absolute;right:6px;top:6px;font-size:clamp(9px,1.5vmin,11px);font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:1px 6px;border-radius:8px;background:rgba(0,0,0,.28);color:#fff}
+.card.on{transform:scale(1.04);box-shadow:0 0 0 4px #fff,0 0 18px 4px rgba(255,255,255,.7),inset 0 -6px 0 var(--trim);z-index:1}
+#selBtns{display:flex;justify-content:center;gap:4px}
+#selBtns .btn{margin:2px 8px;white-space:nowrap}
+@media (orientation:portrait){ #selBody{flex-direction:column} #selPrevBox{flex:0 0 31%} #selGrid{grid-template-columns:repeat(2,minmax(0,1fr))} #selBtns .btn{font-size:clamp(16px,4.8vw,24px);padding:10px 18px} }
 </style>
 </head>
 <body>
@@ -72,7 +99,8 @@ table.res td{padding:2px 14px;text-align:right}
 <div class="panel" id="title">
   <h1>GULL COVE</h1>
   <p>Three laps from the harbour, up the cliffs to the lighthouse, through the sea cave and gliding back down to the beach. Hop and hold to drift, steer into the turn to charge sparks (blue, orange, purple) and let go for a mini-turbo. Pick your lane at the splits, fly through the rings, and watch the waves on the causeway.</p>
-  <button class="btn" id="go">RACE</button>
+  <div class="row"><button class="btn" id="go">RACE</button><button class="btn alt" id="change">CHANGE RACER</button></div>
+  <p id="racerChip"></p>
   <p class="keys">Rocket start: press gas (phone: hold DRIFT) just after the 2 appears.<br>Keys: ↑ / W gas · ← → / A D steer · Space or Shift = hop &amp; drift · ↓ / S brake<br>Pad: A gas · B brake · R / ZR drift · Phone: drag left side to steer, hold DRIFT (auto-gas)</p>
 </div>
 <div class="panel" id="pause" style="display:none">
@@ -84,7 +112,17 @@ table.res td{padding:2px 14px;text-align:right}
 <div class="panel" id="results" style="display:none">
   <h1 id="resTitle">FINISH!</h1>
   <table class="res" id="resTable"></table>
-  <button class="btn" id="again">RACE AGAIN</button>
+  <div class="row"><button class="btn" id="again">RACE AGAIN</button><button class="btn alt" id="change2">CHANGE RACER</button></div>
+</div>
+<div class="panel" id="select" style="display:none">
+  <div id="selWrap">
+    <h2>PICK YOUR RACER</h2>
+    <div id="selBody">
+      <div id="selPrevBox"><canvas id="selPrev"></canvas><div id="selInfo"></div></div>
+      <div id="selGrid"></div>
+    </div>
+    <div id="selBtns"><button class="btn alt" id="selBack">BACK</button><button class="btn" id="selGo">RACE!</button></div>
+  </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -120,17 +158,24 @@ function canvasTex(w, h, draw, rep) {
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 /*WORLD*/
 
-// ---------------- racer model: original animal racers from racers.js (Pip the red panda in the Leaflet) ----------------
+// ---------------- racer model: the player's racer from racers.js (picked on the racer select, Haymaker the bobcat by default) ----------------
 /*RACERS*/
 /*LINE*/
 /*COINS*/
 const kartRoot = new THREE.Group(); scene.add(kartRoot);
 const kartBody = new THREE.Group(); kartRoot.add(kartBody); // hop/lean/squash go here
-const RACER = buildRacer('pip', THREE); kartBody.add(RACER);
-const RU = RACER.userData, driver = RU.driver, headG = RU.head, wheels = RU.wheels, steerWheel = RU.steer; // driver pivots at the seat, leans into corners
+const DEFAULT_RACER = 'haymaker', PICK_KEY = 'turboloop.racer';
+const GRID = ['moss', 'nova', 'dunkley', 'fennec', 'bristle', 'thistle', 'dusty']; // rival grid order (front row first) when Haymaker is the player; the player starts at the back
+function rivalIds(pid) { return GRID.map(id => id === pid ? DEFAULT_RACER : id); }  // the player's pick leaves the grid and Haymaker takes the freed slot
+function savedPick() { try { const v = localStorage.getItem(PICK_KEY); return RACER_IDS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
+function savePick(id) { try { localStorage.setItem(PICK_KEY, id); } catch (e) {} }
+const cssHex = c => '#' + ((c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
+let PLAYER_ID = savedPick() || DEFAULT_RACER, picked = savedPick() != null; // picked: a racer was confirmed on the select before (else RACE opens the select first)
+let RACER = buildRacer(PLAYER_ID, THREE); kartBody.add(RACER);
+let RU = RACER.userData, driver = RU.driver, headG = RU.head, wheels = RU.wheels, steerWheel = RU.steer; // driver pivots at the seat, leans into corners
 const KC = { trim: RU.colors.trim, suit: RU.colors.main };
 function M(c, basic) { return basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c }); }
-// ---------------- rival racers: the other seven animals, CPU-driven (cheap line followers + MK8-style formation governor) ----------------
+// ---------------- rival racers: the other seven, CPU-driven (cheap line followers + MK8-style formation governor) ----------------
 // each rival is baked to vertex colours: one mesh for the body (+1 for any unlit parts) and one per spinning wheel, so a rival
 // costs ~6-9 draw calls instead of ~35 (the racers use only flat-coloured Lambert/Basic materials, so nothing is lost)
 const RIVAL_MAT = { lit: new THREE.MeshLambertMaterial({ vertexColors: true }), flat: new THREE.MeshBasicMaterial({ vertexColors: true }) };
@@ -150,25 +195,40 @@ function mergeRacer(root) { try {
   const U = root.userData, own = [U.driver, U.hands].filter(Boolean); // the driver and its hands are merged on their own so a custom driver can replace them later
   for (const sp of spins) mergeUnder(sp, new Set()); for (const o of own) mergeUnder(o, new Set()); mergeUnder(root, new Set([...spins, ...own]));
 } catch (e) { /* keep the separate meshes */ } }
-const RIVAL_IDS = ['dash', 'bruno', 'marlo', 'tusk', 'gilly', 'rumble', 'pebble'];   // grid order, front row first; Pip starts at the back
 const RIVAL_TARGET = [55, 40, 26, 13, 0, -14, -30];                                     // formation slots: metres ahead of the player
 const RIVAL_LANE = [-3.0, 2.4, -1.1, 3.5, 0.8, -2.2, 1.35];                             // each driver's own line beside the racing line
 const MASS = { light: 1, medium: 1.4, heavy: 2.2 }, RAD = { light: 0.82, medium: 0.9, heavy: 1.05 };
-const rivals = RIVAL_IDS.map((id, n) => { const m = buildRacer(id, THREE); mergeRacer(m); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(m);
-  return { id, n, model: m, name: m.userData.name, mass: MASS[m.userData.cls], rad: RAD[m.userData.cls], color: '#' + new THREE.Color(m.userData.colors.main).getHexString(), target: RIVAL_TARGET[n], k: null, prev: null, cpu: null, finishT: null, start: 0 }; });
+function makeRival(id, n) { const m = buildRacer(id, THREE); mergeRacer(m); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(m);
+  return { id, n, model: m, name: m.userData.name, mass: MASS[m.userData.cls], rad: RAD[m.userData.cls], color: cssHex(m.userData.colors.main), target: RIVAL_TARGET[n], k: null, prev: null, cpu: null, finishT: null, start: 0, ahead: null }; }
+const rivals = rivalIds(PLAYER_ID).map(makeRival); // kept as one array (changed in place when the player picks another racer)
+// a racer leaves the scene: its geometry and materials are freed (the shared rival materials and the owner's own model are kept)
+const KEEP_MATS = new Set([RIVAL_MAT.lit, RIVAL_MAT.flat]);
+function disposeRacer(m) { if (!m) return; const U = m.userData || {};
+  if (U.customModel && U.customModel.parent) U.customModel.parent.remove(U.customModel); // the owner's model goes to the racer's next build
+  if (m.parent) m.parent.remove(m); const geos = new Set(), mats = new Set();
+  m.traverse(o => { if (o.geometry) geos.add(o.geometry); if (o.material) for (const x of [].concat(o.material)) if (!KEEP_MATS.has(x)) mats.add(x); });
+  for (const g of geos) g.dispose(); for (const x of mats) x.dispose(); }
+// rival slots follow the player's pick: a slot whose racer is unchanged keeps its model, the others are freed and rebuilt
+function syncRivals() { const ids = rivalIds(PLAYER_ID); ids.forEach((id, n) => { const r = rivals[n]; if (r && r.id === id) return; if (r) disposeRacer(r.model); rivals[n] = makeRival(id, n); }); rivals.length = ids.length; }
 // ---------------- custom racers (the owner's own models, e.g. made in Tripo) ----------------
 // How to swap one: export the kart + character from Tripo as a GLB (no Draco compression, ~15-30k triangles, 1024
-// textures), add it to the artifact as racers/<racer id>.glb and add a line below. Racer ids: pip (the player), dash,
-// bruno, marlo, tusk, gilly, rumble, pebble. Everything except file is optional (see swapModel in racers.js):
+// textures), add it to the artifact as racers/<racer id>.glb and add a line below. Racer ids: haymaker (the default
+// player), moss, nova, dunkley, fennec, bristle, thistle, dusty. A model goes on that racer whether the player picked it
+// or it is a CPU rival, and follows it when the player changes racer. Everything except file is optional (see swapModel in racers.js):
 // part 'whole' (default: the model is kart + racer) or 'driver' (only the animal, seated in the built-in kart),
 // fit 'length' | 'width' | 'height', height in metres, scale, yaw in degrees, x/y/z nudges in metres, head = bone name.
 // Wheels spin and steer if the model has separate wheel meshes (names containing wheel / tire / tyre).
 // If a file is missing or fails to load, that racer keeps the built-in one. Add ?builtin to the page URL to ignore them.
 const CUSTOM_RACERS = {
-  // pip: { file: 'racers/pip.glb' },
-  // dash: { file: 'racers/dash.glb', yaw: 0, scale: 1, x: 0, y: 0, z: 0, head: 'Head' },
-  // bruno: { file: 'racers/bruno-driver.glb', part: 'driver' },
+  // haymaker: { file: 'racers/haymaker.glb' },
+  // moss: { file: 'racers/moss.glb', yaw: 0, scale: 1, x: 0, y: 0, z: 0, head: 'Head' },
+  // dusty: { file: 'racers/dusty-driver.glb', part: 'driver' },
 };
+const customLoaded = {}; // racer id -> { scene, cfg } once its GLB has loaded
+function racerModel(id) { return id === PLAYER_ID ? RACER : (rivals.find(r => r.id === id) || {}).model; }
+function applyCustom(id) { const c = customLoaded[id], target = racerModel(id); if (!c || !target) return false;
+  const cm = target.userData.customModel; if (cm && cm.children[0] === c.scene) return true; return !!swapModel(target, c.scene, THREE, c.cfg); }
+function applyCustomAll() { for (const id in customLoaded) applyCustom(id); }
 // GLB textures are decoded straight from the file with createImageBitmap (no blob: URLs, which the artifact page may block)
 function glbTexturePlugin(parser) { return { name: 'TL_embedded_textures', loadTexture(ti) {
   const J = parser.json, tex = J.textures[ti], src = tex && J.images[tex.source]; if (!src || src.bufferView == null || typeof createImageBitmap !== 'function') return null;
@@ -181,9 +241,9 @@ function loadCustomDrivers() {
   const go = () => { const loader = new THREE.GLTFLoader(); loader.register(glbTexturePlugin);
     for (const [id, cfg] of list) fetch(cfg.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(buf => new Promise((res, rej) => loader.parse(buf, '', res, rej)))
-      .then(gltf => { const target = id === 'pip' ? RACER : (rivals.find(r => r.id === id) || {}).model; if (!target) throw new Error('no racer called ' + id);
+      .then(gltf => { if (!racerModel(id)) throw new Error('no racer called ' + id);
         gltf.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.metalness > 0.3) m.metalness = 0.3; }); // un-lit metal looks black without an environment map
-        if (!swapModel(target, gltf.scene, THREE, cfg)) throw new Error('no geometry'); const I = target.userData.customInfo;
+        customLoaded[id] = { scene: gltf.scene, cfg }; if (!applyCustom(id)) { delete customLoaded[id]; throw new Error('no geometry'); } const I = racerModel(id).userData.customInfo;
         console.log('custom racer', id, I.part, I.tris + ' triangles', 'scale ' + I.scale.toFixed(3), I.head ? 'head bone ' + I.head : 'no head bone', I.wheels ? I.wheels + ' wheels' : 'wheels part of the body'); if (I.tris > 50000) console.warn('custom racer', id, 'is heavy for phones (' + I.tris + ' triangles; aim for 15-30k)'); })
       .catch(e => console.warn('custom racer', id, 'kept the built-in one:', e && e.message || e)); };
   if (THREE.GLTFLoader) go(); else { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'; sc.onload = go; sc.onerror = () => console.warn('custom racers: the GLB loader could not load, kept the built-in racers'); document.head.appendChild(sc); } }
@@ -200,16 +260,26 @@ function coinBurst(x, y, z, n) { for (let i = 0; i < n; i++) emit(sparks, x, y, 
 const COINC = new THREE.Color(0xffd23a);
 const ORD = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'), RANKC = ['#ffd23a', '#e8eef6', '#ffa05a', '#bfe6ff', '#a6d8ff', '#8cc4ff', '#7aaef0', '#6f98e0'];
 kartRoot.traverse(o => { if (o.isMesh) o.castShadow = true; });
-// boost flames
-// glider: an original parafoil wing that pops open over the kart for the glide
+// glider: an original parafoil wing that pops open over the kart for the glide (in the racer's colours)
 const glider = new THREE.Group(); kartBody.add(glider); glider.position.set(-0.3, 2.9, 0); glider.visible = false;
+const gliderSegs = [];
 {
-  for (let i = -2; i <= 2; i++) { const a = i * 0.28; const seg = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 1.05), M(i % 2 ? KC.trim : KC.suit)); seg.position.set(0, Math.cos(a) * 1.2 - 1.2, Math.sin(a) * 1.15 * 1.05); seg.rotation.x = a; glider.add(seg); }
+  for (let i = -2; i <= 2; i++) { const a = i * 0.28; const seg = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.14, 1.05), M(i % 2 ? KC.trim : KC.suit)); seg.position.set(0, Math.cos(a) * 1.2 - 1.2, Math.sin(a) * 1.15 * 1.05); seg.rotation.x = a; seg.userData.trim = !!(i % 2); glider.add(seg); gliderSegs.push(seg); }
   const lm = new THREE.MeshBasicMaterial({ color: 0x333344 });
   for (const z of [-1.9, -0.9, 0.9, 1.9]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.6, 4), lm); l.position.set(0, -1.6, z * 0.62); l.rotation.x = -z * 0.23; glider.add(l); }
 }
+// boost flames out of the racer's own pipes (tagged keep: they stay when a custom model replaces the built-in racer)
 const flames = [];
-for (const e of RU.exhausts) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); f.geometry.translate(0, 0.45, 0); f.rotation.z = Math.PI / 2; f.position.set(e[0], e[1], e[2]); f.visible = false; f.userData.keep = true; RU.kart.add(f); flames.push(f); }
+function makeFlames() { flames.length = 0;
+  for (const e of RU.exhausts) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); f.geometry.translate(0, 0.45, 0); f.rotation.z = Math.PI / 2; f.position.set(e[0], e[1], e[2]); f.visible = false; f.userData.keep = true; RU.kart.add(f); flames.push(f); } }
+makeFlames();
+// the player picks another racer: the old kart is freed, the new one gets its flames, wheels, head turn and glider colours, and the
+// rival grid is rebuilt around it (Haymaker takes the freed slot)
+function setPlayerRacer(id) { if (RACER_IDS.indexOf(id) < 0) id = DEFAULT_RACER; if (id === PLAYER_ID) return;
+  PLAYER_ID = id; disposeRacer(RACER); RACER = buildRacer(id, THREE); kartBody.add(RACER); RACER.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  RU = RACER.userData; driver = RU.driver; headG = RU.head; wheels = RU.wheels; steerWheel = RU.steer; KC.trim = RU.colors.trim; KC.suit = RU.colors.main;
+  for (const s of gliderSegs) s.material.color.setHex(s.userData.trim ? KC.trim : KC.suit);
+  makeFlames(); syncRivals(); resetRivals(); applyCustomAll(); }
 // blob shadow
 const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
 shadow.rotation.x = -Math.PI / 2; shadow.scale.set(1.25, 0.8, 1); scene.add(shadow); shadow.visible = false; // real shadows now
@@ -379,7 +449,7 @@ const SFX = {
 // ---------------- input ----------------
 const keys = {};
 let lastDevice = 'keys', autoGas = false;
-addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); keys[e.code] = true; lastDevice = 'keys'; audioInit(); if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); if (e.code === 'Enter' && state.phase === 'title') startRace(); if (e.code === 'Digit9') setDemo(!DEMO); if (e.code === 'Digit7') stripRun('entry'); if (e.code === 'Digit6') stripRun('exit'); if (e.code === 'Digit5') stripRun('hold'); if (e.code === 'Digit4') tourRun(); if (e.code === 'Digit3') tourRun(24, 0.6); if (e.code === 'Digit2') tourRun(24, 0.45, WORLD.CAVE0 - 60); if (e.code === 'Digit8') { state.ts = state.ts === 1 ? 0.25 : state.ts === 0.25 ? 0.1 : 1; call('x' + state.ts, '#bff', 0.6); } if (e.code === 'Digit0') { DEBUG = !DEBUG; el('dbg').style.display = DEBUG ? 'block' : 'none'; } });
+addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); lastDevice = 'keys'; audioInit(); if (SEL.open) { if (!e.repeat || /Arrow/.test(e.code)) selKey(e.code); return; } keys[e.code] = true; if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); if (e.code === 'Enter' && state.phase === 'title') titleGo(); if (e.code === 'Enter' && state.phase === 'results') startRace(); if (e.code === 'Digit9') setDemo(!DEMO); if (e.code === 'Digit7') stripRun('entry'); if (e.code === 'Digit6') stripRun('exit'); if (e.code === 'Digit5') stripRun('hold'); if (e.code === 'Digit4') tourRun(); if (e.code === 'Digit3') tourRun(24, 0.6); if (e.code === 'Digit2') tourRun(24, 0.45, WORLD.CAVE0 - 60); if (e.code === 'Digit8') { state.ts = state.ts === 1 ? 0.25 : state.ts === 0.25 ? 0.1 : 1; call('x' + state.ts, '#bff', 0.6); } if (e.code === 'Digit0') { DEBUG = !DEBUG; el('dbg').style.display = DEBUG ? 'block' : 'none'; } });
 addEventListener('keyup', e => { keys[e.code] = false; });
 const touchState = { steer: 0, drift: false, brake: false, sid: null, x0: 0 };
 const touchEl = document.getElementById('touch'), knob = document.getElementById('knob');
@@ -404,7 +474,7 @@ function readInput() {
     if (a || b(0) || b(5) || b(7)) { lastDevice = 'pad'; }
     if (a) { steer = a; analog = !(dl || dr); if (analog) fastCharge = Math.abs(ax) > 0.3 && Math.atan2(Math.abs(ax), -ay) > 45.5 * DEG; } // MK8: the stick must sit more than 45.5 deg off vertical, toward the drift, to charge fast
     if (gp.vibrationActuator) padHaptic = gp.vibrationActuator;
-    if (b(0)) accel = true; if (b(1)) brake = true; if (b(5) || b(7) || b(4) || b(6)) drift = true; if (b(9) && !state.padStart) { state.padStart = true; if (state.phase === 'title' || state.phase === 'results') startRace(); else togglePause(); } if (!b(9)) state.padStart = false; }
+    if (b(0)) accel = true; if (b(1)) brake = true; if (b(5) || b(7) || b(4) || b(6)) drift = true; if (b(9) && !state.padStart) { state.padStart = true; if (SEL.open) { /* the select reads the pad itself */ } else if (state.phase === 'title') titleGo(); else if (state.phase === 'results') startRace(); else togglePause(); } if (!b(9)) state.padStart = false; }
   if (touchState.sid != null || touchState.drift || touchState.brake) { if (touchState.sid != null) { steer = touchState.steer; analog = true; fastCharge = Math.abs(steer) > T.touchFast; } if (touchState.drift) drift = true; if (touchState.brake) brake = true; }
   if (state.phase === 'count' && touchState.drift) accel = true; // phone: hold DRIFT on the countdown to rev and rocket-start
   if (autoGas && !brake && state.phase !== 'count') accel = true;
@@ -417,6 +487,25 @@ function rumble(strong, weak, ms) {
   try { if (lastDevice === 'pad' && padHaptic) padHaptic.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); else if (lastDevice === 'touch' && navigator.vibrate && strong >= 0.3) navigator.vibrate(Math.round(ms * 0.4)); } catch (e) {}
 }
 
+// ---------------- one-liners: a racer's own short line at the top of the screen, "NAME: line" in its main colour ----------------
+// Triggers: a rival passes the player, a rival bumps the player, a rival wins ahead of the player, the player takes the lead (the
+// player's own racer speaks). Rationed: 7 s apart at least, a racer repeats a line only after using all its others, never in the
+// countdown, lowest priority (shown only when no other callout is up or due, and any other callout replaces it), 1.8 s on screen.
+const LINE_GAP = 7, LINE_DUR = 1.8, LINE_PRI = { bump: 1, pass: 2, lead: 3, win: 4 }, LINE_HOLD = { bump: 1, pass: 1.5, lead: 2.5, win: 6 };
+const LINES = { gap: 0, pend: null, deck: {}, last: {}, place: null, shown: 0, t: 0 };
+function lineReset() { LINES.gap = 0; LINES.pend = null; LINES.place = null; }
+function lineWant(id, why) { if (DEMO || state.phase !== 'race' || !(RACER_LINES[id] || []).length) return;
+  const p = LINES.pend; if (p && p.t > LINES.t && LINE_PRI[p.why] > LINE_PRI[why]) return; LINES.pend = { id, why, t: LINES.t + LINE_HOLD[why] }; }
+function lineNext(id) { const L = RACER_LINES[id] || []; let d = LINES.deck[id];
+  if (!d || !d.length) { d = LINES.deck[id] = L.map((_, i) => i); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = d[i]; d[i] = d[j]; d[j] = t; }
+    if (d.length > 1 && d[d.length - 1] === LINES.last[id]) d.unshift(d.pop()); } // a fresh deck never starts with the line just said
+  const i = d.pop(); LINES.last[id] = i; return L[i]; }
+function lineInfo(id) { if (id === PLAYER_ID) return { name: RU.name, col: cssHex(RU.colors.main) }; const r = rivals.find(q => q.id === id); return r ? { name: r.name, col: r.color } : null; }
+function lineTick(dt) { LINES.t += dt; LINES.gap -= dt; const p = LINES.pend; if (!p) return;
+  if (p.t < LINES.t || state.phase !== 'race' || DEMO) { LINES.pend = null; return; }
+  if (LINES.gap > 0 || callT > 0 || callLater) return; // waits (briefly) for a free slot
+  const info = lineInfo(p.id); LINES.pend = null; if (!info) return;
+  call(info.name.toUpperCase() + ': ' + lineNext(p.id), info.col, LINE_DUR, 0, 'line'); LINES.gap = LINE_GAP; LINES.shown++; }
 // ---------------- game state ----------------
 const state = { phase: 'title', t: 0, count: 0, best: null, paused: false, ts: 1 };
 let kart = SIM.createKart(track), prev = null, bot = SIM.createBot();
@@ -425,22 +514,28 @@ let AVOID = null; // [{k, c}] for cpuAvoid, player first (c null); rebuilt after
 function progress(k) { return k.lap * track.L + S[k.idx].s; } // metres raced (everyone starts just past the line)
 function resetRivals() { rivals.forEach((r, n) => { const k = SIM.createKart(track), row = Math.floor(n / 2), lat = n % 2 ? 2.6 : -2.6, i = Math.round((8 + (3 - row) * 7 + (n % 2) * 2.5) / track.step) % N, p = S[i];
   Object.assign(k, { x: p.x + p.nx * lat, z: p.z + p.nz * lat, heading: p.a, travel: p.a, idx: i, prevS: p.s, safeS: p.s, lat, vmaxMul: 1 }); r.k = k; r.prev = { x: k.x, z: k.z, h: k.heading, y: k.y };
-  r.cpu = SIM.createCPU({ off: RIVAL_LANE[n], wob: 0.8, ph: n * 1.7 }); r.finishT = null; r.start = Math.random(); }); state.place = null; AVOID = null; }
+  r.cpu = SIM.createCPU({ off: RIVAL_LANE[n], wob: 0.8, ph: n * 1.7 }); r.finishT = null; r.start = Math.random(); r.ahead = null; }); state.place = null; AVOID = null; lineReset(); }
 function stepRivals() { const racing = state.phase === 'race' || state.phase === 'results', pp = progress(kart), held = state.phase === 'race' && !DEMO;
   if (!AVOID || AVOID[0].k !== kart) AVOID = [{ k: kart, c: null }, ...rivals.map(r => ({ k: r.k, c: r.cpu }))];
   if (racing) SIM.cpuAvoid(AVOID, track);
   for (const r of rivals) { const k = r.k; r.prev = { x: k.x, z: k.z, h: k.heading, y: k.y };
     const inp = racing ? SIM.cpuInput(r.cpu, k, track, RACING_LINE) : { steer: 0, accel: false, drift: false, analog: true };
     k.vmaxMul += ((held ? SIM.formationMul(progress(k) - pp, r.target) : 1) * coinMul(k) - k.vmaxMul) * 0.02; // eased: held back, never boosted (coins they pick up count, like the player's)
-    SIM.stepKart(k, inp, track, T.dt); if (k.lap >= LAPS && r.finishT == null) r.finishT = k.t; for (const e of k.events) if (e === 'tram' || e === 'wave' || e === 'splash') coinLose(k); k.events.length = 0; }
+    SIM.stepKart(k, inp, track, T.dt); if (k.lap >= LAPS && r.finishT == null) { if (state.phase === 'race' && kart.lap < LAPS && rivals.every(q => q === r || q.finishT == null)) lineWant(r.id, 'win'); r.finishT = k.t; } // the winner (finishing ahead of the player) has a word
+    for (const e of k.events) if (e === 'tram' || e === 'wave' || e === 'splash') coinLose(k); k.events.length = 0; }
   const hits = SIM.bumpKarts([{ k: kart, m: MASS[RU.cls], r: RAD[RU.cls] }, ...rivals.map(r => ({ k: r.k, m: r.mass, r: r.rad }))]);
-  for (const [i, j, rel] of hits) if (i === 0 && rel > 2.5) { SFX.knock(); rumble(0.5, 0.6, 90); camS.shake = Math.max(camS.shake || 0, 0.15); } }
+  for (const [i, j, rel] of hits) if (i === 0 && rel > 2.5) { SFX.knock(); rumble(0.5, 0.6, 90); camS.shake = Math.max(camS.shake || 0, 0.15); lineWant(rivals[j - 1].id, 'bump'); }
+  // one-liner triggers: a rival passes the player (behind -> ahead within 30 m, with a little hysteresis), the player takes the lead
+  if (state.phase === 'race' && !DEMO) { for (const r of rivals) { const d = progress(r.k) - pp, was = r.ahead, ahead = r.finishT != null || (d > 0.6 ? true : d < -0.6 ? false : was);
+      if (was === false && ahead === true && d < 30) lineWant(r.id, 'pass'); r.ahead = ahead; }
+    const pl = racePlace(); if (LINES.place > 1 && pl === 1) lineWant(PLAYER_ID, 'lead'); LINES.place = pl; }
+  else { for (const r of rivals) r.ahead = null; LINES.place = null; } }
 function racePlace() { if (state.place) return state.place; const pp = progress(kart); return 1 + rivals.filter(r => r.finishT != null || progress(r.k) > pp).length; }
 function resetKart() { camS.init = false; camS.init2 = false; kart = SIM.createKart(track); resetRivals(); for (const c of COINS) c.t = 0; kart.coins = 0; const p = S[Math.round(4 / track.step)]; prev = { x: kart.x, z: kart.z, h: kart.heading, y: 0 }; camS.yaw = kart.travel; camS.fov = 55; bot = SIM.createBot(); }
 resetKart();
 const el = id => document.getElementById(id);
 function fmt(t) { if (t == null) return '-'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); }
-// minimap: the course outline drawn once (north up, fitted to the box), then each frame the tram (red) and the kart (yellow arrow)
+// minimap: the course outline drawn once (north up, fitted to the box), then each frame the tram (red), the rivals (dots in their main colours) and the player (an arrow in the player's racer colour)
 const MINI = { c: null, g: null, base: null, sz: 124, dpr: 1, map: null };
 function miniInit() { const c = el('mini'); if (!c || !c.getContext) return; const dpr = Math.min(2, window.devicePixelRatio || 1), sz = MINI.sz; c.width = sz * dpr; c.height = sz * dpr; const g = c.getContext('2d'); if (!g) return;
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of S) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
@@ -457,12 +552,12 @@ function drawMini(k) { const c = el('mini'); if (!c) return; const show = state.
   const g = MINI.g, d = MINI.dpr; g.clearRect(0, 0, c.width, c.height); g.drawImage(MINI.base, 0, 0);
   if (F.trams && F.trams[0]) { const tm = F.trams[0], ts = track.tramAt(tm, k.t), p = S[Math.round(ts / track.step) % S.length], [x, y] = MINI.map(p.x + p.nx * tm.lat, p.z + p.nz * tm.lat); g.fillStyle = '#e8283c'; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * d; g.beginPath(); g.arc(x, y, 3.2 * d, 0, 7); g.fill(); g.stroke(); }
   for (const r of rivals) { const [rx, ry] = MINI.map(r.k.x, r.k.z); g.fillStyle = r.color; g.strokeStyle = '#1b1030'; g.lineWidth = 1.2 * d; g.beginPath(); g.arc(rx, ry, 3 * d, 0, 7); g.fill(); g.stroke(); }
-  const [x, y] = MINI.map(k.x, k.z), a = Math.atan2(-Math.sin(k.travel), Math.cos(k.travel)); g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = '#ffd23a'; g.strokeStyle = '#1b1030'; g.lineWidth = 1.6 * d;
+  const [x, y] = MINI.map(k.x, k.z), a = Math.atan2(-Math.sin(k.travel), Math.cos(k.travel)); g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = cssHex(RU.colors.main); /* the player's arrow in their racer's colour, so it never matches a rival's dot */ g.strokeStyle = '#1b1030'; g.lineWidth = 1.6 * d;
   g.beginPath(); g.moveTo(7 * d, 0); g.lineTo(-5 * d, 4.5 * d); g.lineTo(-2.5 * d, 0); g.lineTo(-5 * d, -4.5 * d); g.closePath(); g.fill(); g.stroke(); g.restore(); }
 let callT = 0, callPri = 0, callLater = null; function callAfter(delay, txt, col, dur, pri) { callLater = { t: delay, txt, col, dur, pri }; }
-function call(txt, col, dur, pri) { pri = pri || 1; if (callT > 0 && pri < callPri) return; const c = el('call'); c.textContent = txt; c.style.color = col || '#fff'; c.style.opacity = 1; callT = dur || 0.9; callPri = pri; }
+function call(txt, col, dur, pri, cls) { pri = pri == null ? 1 : pri; if (callT > 0 && pri < callPri) return; const c = el('call'); c.textContent = txt; c.className = cls ? 'hud ' + cls : 'hud'; c.style.color = col || '#fff'; c.style.opacity = 1; callT = dur || 0.9; callPri = pri; }
 function startRace() {
-  audioInit(); el('title').style.display = 'none'; el('results').style.display = 'none'; el('pause').style.display = 'none';
+  audioInit(); el('title').style.display = 'none'; el('results').style.display = 'none'; el('pause').style.display = 'none'; if (SEL.open) closeSelect();
   resetKart(); state.gasDown = false; state.gasAt = null; state.phase = 'count'; state.count = 3.0; state.paused = false; state.lastBeep = 4; el('pauseBtn').style.display = 'block';
   if (lastDevice === 'touch') showTouch();
 }
@@ -477,7 +572,61 @@ function finish() {
   setTimeout(() => { el('results').style.display = 'flex'; }, 900);
 }
 function togglePause() { if (state.phase !== 'race' && state.phase !== 'count') return; state.paused = !state.paused; el('pause').style.display = state.paused ? 'flex' : 'none'; }
-el('go').onclick = startRace; el('again').onclick = startRace; el('resume').onclick = togglePause; el('restart').onclick = startRace; el('pauseBtn').onclick = togglePause;
+el('go').onclick = titleGo; el('again').onclick = startRace; el('resume').onclick = togglePause; el('restart').onclick = startRace; el('pauseBtn').onclick = togglePause;
+el('change').onclick = () => openSelect('title'); el('change2').onclick = () => openSelect('results');
+function titleGo() { if (picked) startRace(); else openSelect('title'); } // the first race goes through the racer select; after that RACE uses the last pick
+// ---------------- racer select: 8 big cards in each racer's colours + a live 3D preview of the highlighted racer slowly turning ----------------
+// taps (tap a card, RACE!), gamepad (d-pad / stick move, A race, B back), keys (arrows, Enter, Esc). Confirming saves the pick
+// (localStorage) and starts the race. The preview has its own small renderer and scene; each racer's preview is built once.
+const SEL = { open: false, from: 'title', idx: 0, cards: {}, list: [], r: null, scene: null, cam: null, turn: null, models: {}, w: 0, h: 0, pad: null, rep: 0 };
+const lum = c => { const r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+function racerChip() { const I = RACER_INFO[PLAYER_ID], c = el('racerChip'); if (!I || !c) return;
+  c.innerHTML = `Racer: <b style="background:${cssHex(I.colors.main)};color:${lum(I.colors.main) > 0.6 ? '#1b1030' : '#fff'}">${I.name}</b> the ${I.animal}`; }
+function selBuild() { if (SEL.list.length) return; const grid = el('selGrid');
+  SEL.list = RACER_IDS.slice();
+  SEL.list.forEach((id, i) => { const I = RACER_INFO[id], b = document.createElement('button'); b.className = 'card'; b.id = 'card_' + id;
+    b.style.background = cssHex(I.colors.main); b.style.color = lum(I.colors.main) > 0.6 ? '#1b1030' : '#fff'; b.style.setProperty && b.style.setProperty('--trim', cssHex(I.colors.trim));
+    b.innerHTML = `<span class="cl">${I.cls}</span><span class="nm">${I.name}</span><span class="an">${I.animal} · ${I.hero}</span><span class="kt">Kart: ${I.kartName}</span>`;
+    b.onclick = () => selHighlight(i); grid.appendChild(b); SEL.cards[id] = b; }); }
+function selInit() { if (SEL.scene) return; try {
+  SEL.scene = new THREE.Scene(); SEL.cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60); SEL.turn = new THREE.Group(); SEL.scene.add(SEL.turn);
+  SEL.scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x8a7a6a, 0.78)); const dl = new THREE.DirectionalLight(0xfff0d8, 0.75); dl.position.set(5, 9, 6); SEL.scene.add(dl);
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(2.1, 40), new THREE.MeshBasicMaterial({ color: 0x1b1030, transparent: true, opacity: 0.3, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.005; SEL.scene.add(disc);
+  SEL.r = new THREE.WebGLRenderer({ canvas: el('selPrev'), antialias: true, alpha: true }); SEL.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); SEL.r.setClearColor(0x000000, 0);
+} catch (e) { SEL.r = null; } }
+function selShow(id) { if (!SEL.turn) return; if (!SEL.models[id]) { const m = buildRacer(id, THREE); SEL.turn.add(m); SEL.models[id] = m; } // built once, then kept
+  for (const k in SEL.models) SEL.models[k].visible = k === id; }
+function selHighlight(i) { const n = SEL.list.length; if (!n) return; SEL.idx = ((i % n) + n) % n; const id = SEL.list[SEL.idx], I = RACER_INFO[id];
+  SEL.list.forEach((q, j) => { const c = SEL.cards[q]; if (c && c.classList) c.classList.toggle('on', j === SEL.idx); });
+  const inf = el('selInfo'); if (inf) inf.innerHTML = `<div class="nm" style="color:${cssHex(I.colors.main)}">${I.name}</div><div class="ln">“${(RACER_LINES[id] || [''])[0]}”</div>`;
+  el('selGo').textContent = 'RACE AS ' + I.name.split(' ').pop().toUpperCase() + '!'; selShow(id); }
+function openSelect(from) { audioInit(); SEL.from = from || 'title'; selBuild(); selInit(); el('title').style.display = 'none'; el('results').style.display = 'none'; el('select').style.display = 'flex';
+  SEL.open = true; SEL.pad = null; SEL.rep = 0; document.body.classList.add('sel'); selHighlight(Math.max(0, SEL.list.indexOf(PLAYER_ID))); }
+function closeSelect() { SEL.open = false; el('select').style.display = 'none'; document.body.classList.remove('sel'); }
+function selConfirm() { if (!SEL.open) return; const id = SEL.list[SEL.idx]; savePick(id); picked = true; setPlayerRacer(id); racerChip(); closeSelect(); startRace(); }
+function selBack() { if (!SEL.open) return; closeSelect(); el(SEL.from === 'results' ? 'results' : 'title').style.display = 'flex'; }
+el('selGo').onclick = selConfirm; el('selBack').onclick = selBack;
+// arrow moves: left/right step through the cards (wrapping), up/down move a row (the row length is read from the laid-out cards)
+function selMove(dx, dy) { const n = SEL.list.length; if (!n) return; let cols = n;
+  try { const top0 = SEL.cards[SEL.list[0]].getBoundingClientRect().top; cols = SEL.list.filter(id => Math.abs(SEL.cards[id].getBoundingClientRect().top - top0) < 4).length || n; } catch (e) {}
+  if (dx) selHighlight(SEL.idx + dx); else if (dy) { const j = SEL.idx + dy * cols; if (j >= 0 && j < n) selHighlight(j); } }
+function selKey(code) { if (code === 'ArrowLeft' || code === 'KeyA') selMove(-1, 0); else if (code === 'ArrowRight' || code === 'KeyD') selMove(1, 0); else if (code === 'ArrowUp' || code === 'KeyW') selMove(0, -1); else if (code === 'ArrowDown' || code === 'KeyS') selMove(0, 1);
+  else if (code === 'Enter' || code === 'Space') selConfirm(); else if (code === 'Escape' || code === 'Backspace') selBack(); }
+// gamepad on the select: edge-triggered buttons, the stick and d-pad repeat after a short hold
+function selPad(dt) { const pads = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null; for (const p of pads) if (p && p.connected !== false) { gp = p; break; } if (!gp) return;
+  const b = i => !!(gp.buttons[i] && gp.buttons[i].pressed), ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+  const dir = b(14) || ax < -0.5 ? 'L' : b(15) || ax > 0.5 ? 'R' : b(12) || ay < -0.5 ? 'U' : b(13) || ay > 0.5 ? 'D' : '';
+  const now = { a: b(0), b: b(1), st: b(9), dir }, was = SEL.pad || now; SEL.pad = now; if (SEL.pad === was) return; // the first poll only records what is already held
+  lastDevice = 'pad';
+  if (now.a && !was.a || now.st && !was.st) { selConfirm(); return; } if (now.b && !was.b) { selBack(); return; }
+  if (dir && dir !== was.dir) SEL.rep = 0.4; else if (dir) { SEL.rep -= dt; if (SEL.rep > 0) return; SEL.rep = 0.16; } else return;
+  if (dir === 'L') selMove(-1, 0); else if (dir === 'R') selMove(1, 0); else if (dir === 'U') selMove(0, -1); else selMove(0, 1); }
+function selRender(dt) { if (!SEL.open) return; selPad(dt); if (!SEL.r) return; const cv = el('selPrev'), w = cv.clientWidth | 0, h = cv.clientHeight | 0; if (w < 2 || h < 2) return;
+  if (w !== SEL.w || h !== SEL.h) { SEL.w = w; SEL.h = h; SEL.r.setSize(w, h, false); const a = w / h, cam = SEL.cam; cam.aspect = a;
+    const half = Math.min(15 * Math.PI / 180, Math.atan(Math.tan(15 * Math.PI / 180) * a)), d = 2.05 / Math.sin(half); // fit a 2.05 m ball round the racer
+    cam.position.set(d * 0.94, 1.05 + d * 0.26, 0); cam.lookAt(0, 0.95, 0); cam.updateProjectionMatrix(); }
+  SEL.turn.rotation.y += dt * 0.55; SEL.r.render(SEL.scene, SEL.cam); }
+racerChip();
 function updAutoGasBtn() { el('autoGas').textContent = 'AUTO-GAS: ' + (autoGas ? 'ON' : 'OFF'); }
 el('autoGas').onclick = () => { autoGas = !autoGas; autoGasSet = true; updAutoGasBtn(); };
 function setDemo(on) { DEMO = on; if (on) { el('title').style.display = 'none'; el('results').style.display = 'none'; resetKart(); state.phase = 'race'; state.paused = false; DEBUG = true; el('dbg').style.display = 'block'; } else { state.phase = 'title'; el('title').style.display = 'flex'; } }
@@ -511,7 +660,7 @@ function simTick() {
     if (!inp.accel) state.gasDown = false;
     inp.accel = false; inp.drift = false; inp.steer = 0;
   }
-  if (state.phase === 'results' && !DEMO) { inp.accel = false; inp.steer = 0; inp.drift = false; inp.brake = true; }
+  if ((state.phase === 'results' || SEL.open) && !DEMO) { inp.accel = false; inp.steer = 0; inp.drift = false; inp.brake = true; } // menu input never drives the kart behind the racer select
   prev = { x: kart.x, z: kart.z, h: kart.heading, y: kart.y };
   kart.vmaxMul = coinMul(kart); SIM.stepKart(kart, inp, track, T.dt); stepRivals();
   for (const [j, c] of coinStep(COINS, [{ k: kart }, ...rivals.map(r => ({ k: r.k }))], track, T.dt)) if (j === 0) { SFX.coin(); coinHud(true); coinBurst(c.x, c.y, c.z, 8); rumble(0.1, 0.3, 40); }
@@ -574,7 +723,7 @@ function frame(now) {
   while (acc >= T.dt && n < 8) { lastInp = simTick(); acc -= T.dt; n++; }
   const t1 = performance.now();
   const a = acc / T.dt;
-  render(dt, a, lastInp);
+  render(dt, a, lastInp); selRender(dt);
   const t2 = performance.now();
   perf.fps = perf.fps * 0.95 + 0.05 * (1000 / Math.max(1, now - (perf.last || now - 16))); perf.last = now; perf.sim = perf.sim * 0.9 + 0.1 * (t1 - t0); perf.ren = perf.ren * 0.9 + 0.1 * (t2 - t1);
 }
@@ -666,7 +815,7 @@ function render(dt, a, inp) {
   const boostK = k.boostT > 0 ? 1 : 0;
   camS.boostK = (camS.boostK || 0) + (boostK - (camS.boostK || 0)) * Math.min(1, dt * (boostK ? 8 : 3.5));
   const spdK = Math.min(1, Math.max(0, k.speed) / T.vmax);
-  const dist = 6.55 + camS.boostK * 0.35, height = 3.35 - camS.boostK * 0.1; // MK8 footage 29 Nov (Daisy, Stadium, Mario Circuit): kart 13.5-16.6 % of the width, 50-57 % to 84-85 % of the height, ground horizon 34-36 % -> Pip 16 %, 52-85 %, horizon 35 % (was 6.0 / 3.8 / 12.5 deg: 18 %, 56-92 %, 29 %)
+  const dist = 6.55 + camS.boostK * 0.35, height = 3.35 - camS.boostK * 0.1; // MK8 footage 29 Nov (Daisy, Stadium, Mario Circuit): kart 13.5-16.6 % of the width, 50-57 % to 84-85 % of the height, ground horizon 34-36 % -> our kart 16 %, 52-85 %, horizon 35 % (was 6.0 / 3.8 / 12.5 deg: 18 %, 56-92 %, 29 %)
   const [cx, cz] = fwd(camS.yaw);
   const tx = x - cx * dist, tz = z - cz * dist;
   // position lags a touch so acceleration and boost read as a pull
@@ -703,6 +852,7 @@ function render(dt, a, inp) {
   const mt = el('mt'); knob.style.borderColor = k.mode === 'drift' && k.fast ? '#' + TIERC[Math.min(3, k.tier + 1)].getHexString() : ''; if (k.mode === 'drift') { mt.style.opacity = k.fast ? 1 : 0.45; const th = T.mtThresh, c = k.charge; const f = c < th[0] ? c / th[0] : c < th[1] ? (c - th[0]) / (th[1] - th[0]) : c < th[2] ? (c - th[1]) / (th[2] - th[1]) : 1; mt.firstChild.style.width = (f * 100) + '%'; mt.firstChild.style.background = '#' + TIERC[Math.min(3, k.tier + 1)].getHexString(); } else mt.style.opacity = 0;
   if (callLater) { callLater.t -= dt; if (callLater.t <= 0) { const c = callLater; callLater = null; call(c.txt, c.col, c.dur, c.pri); } }
   if (callT > 0) { callT -= dt; if (callT <= 0) el('call').style.opacity = 0; }
+  lineTick(dt);
   if (DEBUG) el('dbg').textContent = `mode ${k.mode}  dir ${k.driftDir}\nbeta ${(k.beta / DEG).toFixed(1)}°  yaw ${k.omega.toFixed(2)} rad/s\nspeed ${k.speed.toFixed(1)} m/s  steer ${k.steer.toFixed(2)}\ncharge ${k.charge | 0} tier ${k.tier}  boost ${k.boostT.toFixed(2)}\nlat ${k.lat.toFixed(1)}  ${k.surface}  laps ${k.lapTimes.map(t => t.toFixed(2)).join(' ')}\nfps ${perf.fps.toFixed(0)}  sim ${perf.sim.toFixed(1)}ms  render ${perf.ren.toFixed(1)}ms`;
   // engine audio
   if (AU.ctx && AU.eng && AU.wind) try {
@@ -820,7 +970,7 @@ function stripRun(kind) {
 }
 addEventListener('keydown', e => { const c = el('strip'); if (c && c.style.display !== 'none' && e.code === 'Escape') c.style.display = 'none'; });
 requestAnimationFrame(frame);
-window.__game = { tourRun,  get kart() { return kart; }, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; } };
+window.__game = { tourRun,  get kart() { return kart; }, get playerId() { return PLAYER_ID; }, get racer() { return RACER; }, setPlayerRacer, lines: LINES, lineWant, select: { show: openSelect, pick: selHighlight, confirm: selConfirm, back: selBack, move: selMove, key: selKey, state: SEL }, titleGo, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; } };
 }
 </script>
 </body>

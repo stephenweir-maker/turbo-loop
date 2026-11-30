@@ -2,7 +2,9 @@
 const vm = require('vm'), fs = require('fs');
 function deep(name) { const f = function () {}; return new Proxy(f, { get(t, p) { if (p === Symbol.toPrimitive) return () => 1; if (p === 'toString') return () => name; if (p === 'then') return undefined; if (p === 'length') return 4; if (!(p in t)) t[p] = deep(name + '.' + String(p)); return t[p]; }, set(t, p, v) { t[p] = v; return true; }, apply() { return deep(name + '()'); }, construct() { return deep('new ' + name); } }); }
 const html = fs.readFileSync('dist/index.html', 'utf8'); const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
+let G = null;
 function run(touchHoldFrom, opts = {}) {
+  const bumpFrom = r => { const k = G.kart, q = r.k, c = Math.cos(k.travel), s = Math.sin(k.travel); Object.assign(q, { x: k.x - c, z: k.z - s, y: k.y, heading: k.travel, travel: k.travel, idx: k.idx, prevS: k.prevS, speed: k.speed + 14, respawnT: 0, jump: false, air: 0 }); };
   let now = 0; const starts = []; const timers = [];
   class Param { constructor(v) { this.value = v || 0; } setTargetAtTime(v) { this.value = v; } setValueAtTime(v) { this.value = v; } exponentialRampToValueAtTime(v) { this.value = v; } linearRampToValueAtTime(v) { this.value = v; } cancelScheduledValues() {} }
   const node = () => ({ connect() {}, disconnect() {}, gain: new Param(1), frequency: new Param(440), Q: new Param(1), detune: new Param(0), delayTime: new Param(0), playbackRate: new Param(1), start(t) { this.t0 = t; starts.push(this); }, stop(t) { this.stopped = t; } });
@@ -15,9 +17,10 @@ function run(touchHoldFrom, opts = {}) {
   const ctx = { THREE: deep('THREE'), console, Math, JSON, Object, Array, Float32Array, Symbol, Number, String, Promise, setTimeout: (f, ms) => { timers.push(f); return 0; }, performance: { now: () => now * 1000 }, location: { hash: '' }, innerWidth: 900, innerHeight: 500, devicePixelRatio: 2, navigator: { getGamepads: () => [] }, addEventListener() {}, requestAnimationFrame: f => rafs.push(f), document, window: {} };
   ctx.AudioContext = AC; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
   for (const s of scripts) vm.runInContext(s, ctx);
-  const G = ctx.__game; G.audioInit(); for (let i = 0; i < 40 && timers.length; i++) timers.shift()(); // render the music (one bar per timer)
+  G = ctx.__game; G.audioInit(); for (let i = 0; i < 40 && timers.length; i++) timers.shift()(); // render the music (one bar per timer)
   const AU = G.AU, R = { musicReady: !!AU.music };
-  G.startRace(); const st = G.state; let goTick = null, hopAfterGo = false, revHz = 0, startsAtGo = 0, gainCount = 1, t = 0;
+  if (opts.pick) { G.select.show('title'); R.selOpen = G.select.state.open; G.select.pick(G.select.state.list.indexOf(opts.pick)); R.goLabel = G.el('selGo').textContent; G.el('selGo').onclick(); } // the racer select, as a tap on the card and on RACE!
+  else G.startRace(); const st = G.state; R.phaseAfterStart = st.phase; let goTick = null, hopAfterGo = false, revHz = 0, startsAtGo = 0, gainCount = 1, t = 0;
   for (let i = 0; i < (opts.ticks || 400); i++) { const f = rafs.shift(); if (!f) break;
     if (st.phase === 'count' && touchHoldFrom != null) G.touchState.drift = st.count <= touchHoldFrom;
     const before = starts.length; t += 16.7; now = t / 1000; f(t);
@@ -26,6 +29,8 @@ function run(touchHoldFrom, opts = {}) {
     if (goTick != null && i - goTick < 30 && G.kart.air > 0) hopAfterGo = true;
     if (goTick != null && i === goTick + 30) R.callAfterGo = G.callTxt; // the grade follows GO! by 0.35 s
     if (opts.release && goTick != null && i === goTick + 2) G.touchState.drift = false;
+    if (opts.lines && i === 40) { bumpFrom(G.rivals[3]); R.countPhase = st.phase; } // a rival rams the player during the countdown: no line
+    if (opts.lines && i === 42) R.lineInCount = { shown: G.lines.shown, pend: !!G.lines.pend, call: G.callTxt };
   }
   Object.assign(R, { revHz: Math.round(revHz), musicGainInCount: gainCount, stemSourcesStartedOnGo: startsAtGo, hopAfterGo, rate: AU.music && AU.music.rate });
   if (opts.finalLap) { // put the kart a few metres before the line on lap 2 and let it cross
@@ -35,11 +40,23 @@ function run(touchHoldFrom, opts = {}) {
     R.lapNow = G.kart.lap; R.callFinal = G.callTxt; G.call('MINI-TURBO!', '#fff', 0.9); R.callAfterLowPri = G.callTxt; R.duck = +(AU.duckT || 0).toFixed(2); R.engDuck = +(AU.engDuckT || 0).toFixed(2);
     for (let i = 0; i < 90; i++) { const f = rafs.shift(); t += 16.7; now = t / 1000; f(t); } R.rateAfterSting = AU.music.rate; R.stemRates = AU.music.srcs.map(s => s.playbackRate.value);
   }
-  if (opts.rivals) { const rv = G.rivals, tr = G.track; R.rivalN = rv.length; R.rivalNames = rv.map(r => r.name); R.rivalMoved = rv.map(r => +(r.k.lap * tr.L + tr.S[r.k.idx].s).toFixed(0));
+  if (opts.lines) { const rv = G.rivals, step = n => { for (let i = 0; i < n; i++) { const f = rafs.shift(); t += 16.7; now = t / 1000; f(t); } };
+    R.player = G.playerId; R.racerId = G.racer.userData.id; R.racerName = G.racer.userData.name; R.rivalIds = rv.map(r => r.id); R.rivalClasses = rv.map(r => r.model.userData.cls);
+    // earlier lines (rivals passing the stationary player) are fine; each check starts from a clear slot
+    R.raceT = +G.kart.t.toFixed(2); step(110); G.lines.gap = 0; G.lines.pend = null; const s0 = G.lines.shown;
+    bumpFrom(rv[0]); step(1); R.line1 = { txt: G.callTxt, cls: G.el('call').className, col: G.el('call').style.color, shown: G.lines.shown - s0, gap: +G.lines.gap.toFixed(2), who: rv[0].name };
+    bumpFrom(rv[1]); step(6); R.line2 = { txt: G.callTxt, shown: G.lines.shown - s0 };                               // inside the 7 s gap: nothing new
+    G.call('MINI-TURBO!', '#fff', 0.9); R.overLine = G.callTxt;                                                         // any other callout replaces a line
+    // a line wanted while a long callout is up waits behind it and is dropped after its hold (bump: 1 s); rivals passing the stationary
+    // player can raise other (higher-priority) wants meanwhile, so the want is made directly and checked before any frame runs
+    step(70); G.lines.gap = 0; G.lines.pend = null; const s1 = G.lines.shown; G.call('LAP 2', '#fff', 3, 2); G.lineWant(rv[2].id, 'bump');
+    const isBump = () => !!(G.lines.pend && G.lines.pend.why === 'bump' && G.lines.pend.id === rv[2].id); R.pendBump = isBump();
+    step(6); R.lineVsLap = G.callTxt; step(64); R.lineAfterLap = G.callTxt; R.pendBumpLate = isBump(); R.shownDuringLap = G.lines.shown - s1; }
+  if (opts.rivals) { const rv = G.rivals, tr = G.track; R.rivalN = rv.length; R.rivalNames = rv.map(r => r.name); R.playerName = G.racer.userData.name; R.rivalIdsDefault = rv.map(r => r.id); R.rivalMoved = rv.map(r => +(r.k.lap * tr.L + tr.S[r.k.idx].s).toFixed(0));
     R.rankTxt = G.el('rank').textContent; R.rankShown = G.el('rank').style.display; R.place = G.racePlace();
     const k = G.kart, L = tr.L, i0 = Math.round((L - 10) / tr.step) % tr.N, p = tr.S[i0]; Object.assign(k, { x: p.x, z: p.z, heading: p.a, travel: p.a, speed: 50, idx: i0, prevS: p.s, lap: 2, halfway: true, mode: 'grip', lapTimes: [44, 45] });
     for (let i = 0; i < 30 && st.phase !== 'results'; i++) { const f = rafs.shift(); t += 16.7; now = t / 1000; f(t); }
-    R.phase = st.phase; R.resTitle = G.el('resTitle').textContent; R.resRows = (G.el('resTable').innerHTML.match(/<tr/g) || []).length; R.resHasAll = [...R.rivalNames, 'Pip'].every(n => G.el('resTable').innerHTML.includes(n));
+    R.phase = st.phase; R.resTitle = G.el('resTitle').textContent; R.resRows = (G.el('resTable').innerHTML.match(/<tr/g) || []).length; R.playerName = G.racer.userData.name; R.resHasAll = [...R.rivalNames, R.playerName].every(n => G.el('resTable').innerHTML.includes(n));
     for (let i = 0; i < 70; i++) { const f = rafs.shift(); t += 16.7; now = t / 1000; f(t); } R.placeCall = G.callTxt; }
   if (opts.zones) { R.mix = {}; for (const s0 of opts.zones) { const k = G.kart, tr = G.track, i0 = Math.round(s0 / tr.step) % tr.N, p = tr.S[i0];
     Object.assign(k, { x: p.x, z: p.z, heading: p.a, travel: p.a, speed: 40, idx: i0, prevS: p.s, mode: 'grip' }); const f = rafs.shift(); t += 16.7; now = t / 1000; f(t);
@@ -47,7 +64,8 @@ function run(touchHoldFrom, opts = {}) {
   return R;
 }
 // round 46: the cave moved to s 2036-2223 (longer middle third), so the cave probe is at s 2090 (was 1950)
-const res = { rocket: run(1.4, { release: true }), early: run(2.6), good: run(1.9), none: run(null, { finalLap: true }), zones: run(null, { zones: [700, 1000, 2090] }), rivals: run(null, { rivals: true, ticks: 600 }) };
+const res = { rocket: run(1.4, { release: true }), early: run(2.6), good: run(1.9), none: run(null, { finalLap: true }), zones: run(null, { zones: [700, 1000, 2090] }), rivals: run(null, { rivals: true, ticks: 600 }), nova: run(null, { pick: 'nova', lines: true, ticks: 400 }) };
+const NV = res.nova, L1 = NV.line1 || {};
 const checks = [
   ['music rendered as 4 stems', res.none.musicReady === true],
   ['music silent during the countdown', res.none.musicGainInCount === 0],
@@ -64,7 +82,16 @@ const checks = [
   ['town mix before the canal exit (no high lead)', res.zones.mix[700].g.join() === '1,1,1,0'],
   ['hills mix after the canal exit (chords 0.6, high lead 0.7)', res.zones.mix[1000].g.join() === '1,0.6,1,0.7'],
   ['cave: muffled (lowpass 650 Hz) with the echo send', res.zones.mix[2090].lp === 650 && res.zones.mix[2090].send === 0.3],
-  ['7 rival racers on the grid, all the other animals', res.rivals.rivalN === 7 && new Set(res.rivals.rivalNames).size === 7 && !res.rivals.rivalNames.includes('Pip')],
+  ['7 rival racers on the grid, all the other racers (default player Haymaker)', res.rivals.rivalN === 7 && new Set(res.rivals.rivalNames).size === 7 && res.rivals.playerName === 'Haymaker' && !res.rivals.rivalNames.includes('Haymaker')],
+  ['default grid order: moss, nova, dunkley, fennec, bristle, thistle, dusty', res.rivals.rivalIdsDefault.join() === 'moss,nova,dunkley,fennec,bristle,thistle,dusty'],
+  ['racer select: opens, picking Nova and tapping RACE starts the countdown', NV.selOpen === true && NV.goLabel === 'RACE AS NOVA!' && NV.phaseAfterStart === 'count'],
+  ['picked Nova: the player racer is Nova', NV.player === 'nova' && NV.racerId === 'nova' && NV.racerName === 'Nova'],
+  ['picked Nova: 7 rivals, none Nova, Haymaker in the freed slot', NV.rivalIds.length === 7 && !NV.rivalIds.includes('nova') && NV.rivalIds.join() === 'moss,haymaker,dunkley,fennec,bristle,thistle,dusty'],
+  ['no one-liner during the countdown (a rival rams the player)', NV.countPhase === 'count' && NV.lineInCount.shown === 0 && !NV.lineInCount.pend],
+  ['a rival bumps the player: "NAME: line" from that rival, in its colour, line style', NV.raceT > 1.5 && L1.shown === 1 && L1.txt.startsWith(L1.who.toUpperCase() + ': ') && L1.txt.length > L1.who.length + 4 && L1.cls === 'hud line' && L1.col === '#4caa3c'],
+  ['one-liners are 7 s apart (a second bump straight after says nothing)', NV.line2.shown === 1 && NV.line2.txt === L1.txt && L1.gap > 6.5],
+  ['any other callout replaces a one-liner', NV.overLine === 'MINI-TURBO!'],
+  ['a one-liner never replaces another callout, and is dropped if it cannot show soon', NV.lineVsLap === 'LAP 2' && NV.pendBump && NV.lineAfterLap === 'LAP 2' && !NV.pendBumpLate && NV.shownDuringLap === 0],
   ['rivals drive off at GO (all past 30 m after ~5 s of racing)', res.rivals.rivalMoved.every(m => m > 30)],
   ['place shown top-left during the race (1st..8th)', /^[1-8](st|nd|rd|th)$/.test(res.rivals.rankTxt) && res.rivals.rankShown === 'block'],
   ['crossing the line on lap 3 shows the finishing place and all 8 racers', res.rivals.phase === 'results' && / PLACE$/.test(res.rivals.resTitle) && res.rivals.resHasAll],

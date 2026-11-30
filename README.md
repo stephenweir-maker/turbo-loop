@@ -1,9 +1,12 @@
 # Turbo Loop
 
 An original kart racer that plays in the browser on phones and computers. Drift through the corners for mini-turbo
-boosts, race seven CPU rivals and collect coins for extra speed. There's one course so far, **Gull Cove**: a seaside
-town, a canal, a hill town, a clifftop road past the lighthouse, a sea cave, a glide down to the beach and a causeway home. The cast is eight original animal
-racers, with Pip the red panda as the player's racer.
+boosts, race seven CPU rivals and collect coins for extra speed. The cast is eight original animal action heroes, and you pick
+who you drive: Haymaker the bobcat kickboxing champ, Major Moss the gorilla commando, Nova the cheetah getaway driver,
+Sarge Dunkley the bulldog cop, Agent Fennec the fennec fox spy, Bristle the wild boar mercenary, Master Thistle the goat
+kung-fu master and Dusty the bison gunslinger. Each has their own kart and one-liners. There's one course so far, **Gull
+Cove**: a seaside town, a canal, a hill town, a clifftop road past the lighthouse, a sea cave, a glide down to the beach
+and a causeway home. Each hero gets a track of their own later.
 
 **Play: https://stephenweir-maker.github.io/turbo-loop/**
 
@@ -44,9 +47,9 @@ Requires Node.js 18 or newer, and works on Windows, macOS and Linux.
 |---|---|
 | `sim.js` | Handling and physics at a fixed 60 Hz, with no rendering. The `T` table holds every tuning value. |
 | `world.js` | Gull Cove: terrain, road, walls, buildings, sea, cave and props |
-| `racers.js` | the eight racers built from simple shapes, plus `swapModel` for custom GLB models (see RACERS.md) |
+| `racers.js` | the eight racers built from simple shapes, their one-liners, plus `swapModel` for custom GLB models (see RACERS.md) |
 | `racingline.js` | the baked CPU racing line (`design/bakeline.js` regenerates it) |
 | `coins.js` | coin pickups and speed |
-| `game.html` | rendering, camera, HUD, audio, music, input, CPU rivals and race flow |
+| `game.html` | rendering, camera, HUD, audio, music, input, racer select, CPU rivals and race flow |
 | `test.js`, `stub*.js`, `design/` | tests, headless checks and design tools |
 | `RESEARCH.md` | the dated log of every measurement and change |
