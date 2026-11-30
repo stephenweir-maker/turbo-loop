@@ -3,7 +3,7 @@
 Code: `racers.js` (shared kit + 8 builders, primitives only, works in the game and in the soft renderer). `RACER_INFO` holds each
 racer's card data (name, animal, hero type, kart, class, main/trim colours); `RACER_LINES` holds the one-liners.
 Renders: `node design/studio.js <ids|all> <views>` then `python3 design/racersheet.py turn|review|lineup ...`;
-in-game look: `node design/racercam.js <id> <out> <s,...>` (game chase camera on Gull Cove);
+in-game look: `node design/racercam.js <id> <out> <s,...>` (game chase camera on the course, Knockout Cove since round 48);
 racer select capture: `NODE_PATH=$(npm root -g) node design/selectshot.js <out.jpg> [id]` (headless Chrome page + soft-rendered preview from `design/selprev.js`).
 Game hook: game.html inlines racers.js (`/*RACERS*/`) and builds the player's pick (`buildRacer(PLAYER_ID)`, Haymaker by default) plus the
 other seven as CPU rivals. Wheels spin per radius, the steering wheel (with the hands on it) turns with the front wheels, the head turns

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Turbo Loop · Gull Cove</title>
+<title>Turbo Loop · Knockout Cove</title>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: bright, bouncy kart racer, sunset stadium
@@ -27,6 +27,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1030;touch-action:n
 #coins b{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff6b0,#ffc928 48%,#b97c0c);box-shadow:inset 0 0 0 2px #7a4a00}
 #coins.full span{color:#ffd23a;text-shadow:0 0 8px #ffb000}
 #mini{position:fixed;right:12px;top:118px;width:124px;height:124px;pointer-events:none;z-index:1;opacity:.95} /* minimap: right side, below the pause button, clear of the touch buttons at the bottom and the steer zone on the left */
+/* course name (round 48): under the callouts during the countdown and the first seconds of the race, then it fades */
+#course{left:0;right:0;top:83px;text-align:center;font-size:clamp(20px,3.6vw,30px);line-height:1;color:#ffc21f;letter-spacing:1px;opacity:0;transition:opacity .4s;text-shadow:0 2px 0 #1b1030,0 0 8px rgba(224,38,47,.75)}
+#course small{display:block;font-size:.5em;letter-spacing:3px;color:#fff;margin-top:2px}
+.panel p.sub{font-size:clamp(16px,2.6vw,22px);font-weight:800;color:#ffc21f;margin:2px 0 4px;letter-spacing:1px;text-shadow:0 2px 0 #1b1030}
 #dbg{position:fixed;left:10px;top:44px;color:#bff;font:12px/1.35 monospace;background:rgba(0,0,0,.55);padding:6px 8px;border-radius:6px;display:none;pointer-events:none;white-space:pre}
 .panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(180deg,rgba(30,12,60,.55),rgba(30,12,60,.8));color:#fff;text-align:center;z-index:5}
 .panel h1{font-size:clamp(44px,9vw,84px);margin:0;line-height:1;letter-spacing:.5px;text-shadow:0 4px 0 #ff5a36,0 8px 0 #1b1030}
@@ -53,7 +57,7 @@ table.res td{padding:2px 14px;text-align:right;white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 #racerChip{font-size:16px;font-weight:800;opacity:.95;margin:2px 0 0}
 #racerChip b{padding:1px 10px;border-radius:10px;text-shadow:none}
-@media (max-height:520px){ .panel h1{font-size:clamp(36px,7vw,64px)} .panel p{font-size:14px;margin:6px 18px} .panel .keys{font-size:12px} .btn{margin:6px 8px;min-height:50px} table.res{font-size:15px} table.res td{padding:0 10px} }
+@media (max-height:520px){ .panel h1{font-size:clamp(36px,7vw,64px)} .panel p{font-size:14px;margin:6px 18px} .panel .keys{font-size:12px} .btn{margin:6px 8px;min-height:50px} table.res{font-size:15px} table.res td{padding:0 10px} .panel p.sub{font-size:14px;margin:0 0 2px} }
 /* racer select: big cards in each racer's colours, a live 3D preview of the highlighted racer */
 #select{justify-content:flex-start;padding:8px 10px 6px;box-sizing:border-box;background:linear-gradient(180deg,rgba(30,12,60,.9),rgba(24,10,48,.96))}
 body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
@@ -87,6 +91,7 @@ body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
 <div class="hud" id="mt" style="display:none"><i></i></div>
 <div class="hud" id="coins"><b></b><span id="coinN">0</span></div>
 <div class="hud" id="speed"></div>
+<div class="hud" id="course">KNOCKOUT COVE<small>FIGHT NIGHT</small></div>
 <canvas id="mini"></canvas>
 <div id="dbg"></div>
 <div id="fade" style="position:fixed;inset:0;background:#dff6ff;opacity:0;transition:opacity .35s;pointer-events:none;z-index:2"></div>
@@ -97,8 +102,9 @@ body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
   <div class="tb" id="bDrift">DRIFT</div>
 </div>
 <div class="panel" id="title">
-  <h1>GULL COVE</h1>
-  <p>Three laps from the harbour, up the cliffs to the lighthouse, through the sea cave and gliding back down to the beach. Hop and hold to drift, steer into the turn to charge sparks (blue, orange, purple) and let go for a mini-turbo. Pick your lane at the splits, fly through the rings, and watch the waves on the causeway.</p>
+  <h1>KNOCKOUT COVE</h1>
+  <p class="sub">Haymaker's fight night</p>
+  <p>Three rounds through the harbour town on fight night: up the cliffs to the lighthouse, through the sea cave and gliding back down to the beach. Hop and hold to drift, steer into the turn to charge sparks (blue, orange, purple) and let go for a mini-turbo. Pick your lane at the splits, fly through the rings, and watch the waves on the boardwalk.</p>
   <div class="row"><button class="btn" id="go">RACE</button><button class="btn alt" id="change">CHANGE RACER</button></div>
   <p id="racerChip"></p>
   <p class="keys">Rocket start: press gas (phone: hold DRIFT) just after the 2 appears.<br>Keys: ↑ / W gas · ← → / A D steer · Space or Shift = hop &amp; drift · ↓ / S brake<br>Pad: A gas · B brake · R / ZR drift · Phone: drag left side to steer, hold DRIFT (auto-gas)</p>
@@ -111,6 +117,7 @@ body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
 </div>
 <div class="panel" id="results" style="display:none">
   <h1 id="resTitle">FINISH!</h1>
+  <p class="sub" id="resCourse">Knockout Cove · Fight Night</p>
   <table class="res" id="resTable"></table>
   <div class="row"><button class="btn" id="again">RACE AGAIN</button><button class="btn alt" id="change2">CHANGE RACER</button></div>
 </div>
@@ -143,8 +150,8 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(55, 1, 0.5, 4000); // near 0.5 (was 0.1): 5x the depth precision, so road paint, kerbs and pavements do not shimmer in the distance on phones (camaudit: the camera never comes within 0.6 m of a surface)
-const hemi = new THREE.HemisphereLight(0xf2f8ff, 0x9a8a6a, 0.58); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff0d8, 0.72); sun.position.set(-150, 220, 120); scene.add(sun); scene.add(sun.target);
+const hemi = new THREE.HemisphereLight(0xffece0, 0x8a6c60, 0.56); scene.add(hemi); // round 48: golden-hour colours (fight night); the road keeps its brightness and contrast (design/r48_contrast.js)
+const sun = new THREE.DirectionalLight(0xffdeb4, 0.82); sun.position.set(-150, 220, 120); scene.add(sun); scene.add(sun.target);
 // real sun shadows in a box that follows the kart (buildings, walls, arches and the kart itself)
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); { const c = sun.shadow.camera; c.left = -75; c.right = 75; c.top = 75; c.bottom = -75; c.near = 10; c.far = 420; c.updateProjectionMatrix(); } sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05;
@@ -250,7 +257,7 @@ function loadCustomDrivers() {
 loadCustomDrivers();
 // ---------------- coins on the track (one instanced mesh; course data in feat.coins) ----------------
 const COINS = buildCoins(track);
-const coinMesh = (() => { const g = new THREE.CylinderGeometry(0.5, 0.5, 0.14, 20); g.rotateX(Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffc928, emissive: 0x6a4200 }), Math.max(1, COINS.length)); m.count = COINS.length; m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; })();
+const coinMesh = (() => { const g = new THREE.CylinderGeometry(0.5, 0.5, 0.14, 20); g.rotateX(Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ color: 0xffc928, emissive: 0xa66800 }), Math.max(1, COINS.length)); m.count = COINS.length; m.frustumCulled = false; m.castShadow = true; scene.add(m); return m; })();
 const coinTmp = new THREE.Object3D();
 function drawCoins(t) { for (let i = 0; i < COINS.length; i++) { const c = COINS[i], sc = c.t > 0.3 ? 0.001 : c.t > 0 ? 1 - c.t / 0.3 : 1; // taken coins are hidden, then pop back in over the last 0.3 s
     coinTmp.position.set(c.x, c.y + Math.sin(t * 2.6 + i) * 0.12, c.z); coinTmp.rotation.set(0, t * 3 + i * 0.7, 0); coinTmp.scale.setScalar(Math.max(0.001, sc)); coinTmp.updateMatrix(); coinMesh.setMatrixAt(i, coinTmp.matrix); }
@@ -325,42 +332,81 @@ const TIERC = [new THREE.Color(0xfff0c0), new THREE.Color(0x3fb4ff), new THREE.C
 
 // ---------------- audio (procedural) ----------------
 const AU = { ctx: null };
-// ---------------- music: "Gull Cove" (original). A bouncy seaside calypso in F major, 140 BPM, 16 bars (27.4 s),
-// steel-pan lead, off-beat chord stabs, bouncing bass, kick/rim/shaker. Rendered once in plain JS into one buffer and
-// looped sample-exactly (no node graph per note). The final lap plays it 6 % faster.
-function musicMaker(sr) { // returns { out, bar(i), finish(), BARS }: render one bar at a time (a few ms each) so nothing blocks a frame
-  const BPM = 140, B = 60 / BPM, BARS = 16, n = Math.round(BARS * 4 * B * sr), SR = new Float32Array(n), SC = new Float32Array(n), SL = new Float32Array(n), SH = new Float32Array(n), mf = m => 440 * Math.pow(2, (m - 69) / 12), TAU = Math.PI * 2;
+// ---------------- music: "Knockout Cove" (original, round 48). Haymaker's fight-night strut: funk brass in Bb, 124 BPM, 16 bars (31.0 s).
+// Bars 1-8 the strut (Bb7 vamp with an Eb7 answer and an F7 lift), bars 9-16 the title-fight chorus (Eb F Gm Bb, Eb F Bb, then a
+// stop-time F7 turnaround with a tom fill back into bar 1). Brass-section stabs, a trumpet-style lead (its hook drops a third and
+// climbs back), funky octave bass, kick / snare / clap / hats / crash. Rendered in plain JS half a bar per slice into four linear stems
+// (R rhythm, C brass stabs, L lead, H the lead an octave up) and looped sample-exactly. The final lap plays it 6 % faster.
+function musicMaker(sr) { // returns { bar(k), finish(), BARS, SLICES }: render one half-bar layer per call (a few ms each) so nothing blocks a frame
+  const BPM = 124, B = 60 / BPM, BARS = 16, n = Math.round(BARS * 4 * B * sr), SR = new Float32Array(n), SC = new Float32Array(n), SL = new Float32Array(n), SH = new Float32Array(n), mf = m => 440 * Math.pow(2, (m - 69) / 12), TAU = Math.PI * 2;
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const th = x => x > 3 ? 1 : x < -3 ? -1 : x * (27 + x * x) / (27 + 9 * x * x); // fast tanh
   // a decaying sine by recurrence (no Math.sin/exp per sample): amp a0, decay rate d (1/s), freq f, from sample i0 for len samples
-  const sine = (i0, len, f, a0, d, atk, gateAt, rel, out) => { const w = TAU * f / sr, c = 2 * Math.cos(w), k = Math.exp(-d / sr), kr = Math.exp(-rel / sr); let y1 = 0, y0 = Math.sin(w), e = a0;
-    const na = Math.max(1, Math.round(atk * sr)), ng = gateAt == null ? len : Math.round(gateAt * sr); for (let j = 0; j < len; j++) { const v = y1; out[(i0 + j) % n] += v * e * (j < na ? j / na : 1); const y2 = c * y0 - y1; y1 = y0; y0 = y2; e *= j < ng ? k : k * kr; } };
-  const CH = { F: [65, 69, 72], Dm: [62, 65, 69], Bb: [62, 65, 70], C: [64, 67, 72], Gm: [62, 67, 70], Am: [64, 69, 72], C7: [64, 67, 70, 72] }, RT = { F: 41, Dm: 38, Bb: 34, C: 36, Gm: 43, Am: 45, C7: 36 };
-  const PROG = [['F'], ['Dm'], ['Bb'], ['C'], ['F'], ['Dm'], ['Gm', 'C'], ['F'], ['Bb'], ['C'], ['Am'], ['Dm'], ['Gm'], ['C'], ['F'], ['C7']];
-  const MEL = [[[0,72,.5],[.5,74,.5],[1,77,1],[2.5,76,.5],[3,74,1]], [[0,74,.5],[.5,72,.5],[1,69,1.5],[2.5,72,.5],[3,74,1]], [[0,70,.5],[.5,72,.5],[1,74,1],[2,77,.5],[2.5,74,.5],[3,72,1]], [[0,72,1.5],[1.5,67,.5],[2,69,.5],[2.5,70,.5],[3,72,1]],
-    [[0,77,.5],[.5,76,.5],[1,77,.5],[1.5,79,.5],[2,81,1],[3,79,.5],[3.5,77,.5]], [[0,74,1],[1,77,.5],[1.5,74,.5],[2,72,1],[3,69,1]], [[0,70,.5],[.5,69,.5],[1,67,1],[2,72,.5],[2.5,74,.5],[3,76,1]], [[0,77,1.5],[2,72,.5],[2.5,74,.5],[3,76,.5],[3.5,77,.5]],
-    [[0,74,1],[1,77,1],[2,82,1],[3,81,.5],[3.5,79,.5]], [[0,79,1.5],[1.5,76,.5],[2,72,1],[3,74,.5],[3.5,76,.5]], [[0,76,1],[1,72,.5],[1.5,76,.5],[2,81,1.5],[3.5,79,.5]], [[0,77,1],[1,74,1],[2,69,1],[3,72,.5],[3.5,74,.5]],
-    [[0,74,.5],[.5,77,.5],[1,79,1],[2,82,.5],[2.5,81,.5],[3,79,1]], [[0,76,.5],[.5,79,.5],[1,84,1.5],[2.5,82,.5],[3,79,1]], [[0,81,.5],[.5,79,.5],[1,77,1],[2,72,.5],[2.5,77,.5],[3,81,1]], [[0,79,1],[1,76,1],[2,70,.5],[2.5,72,.5],[3,74,.5],[3.5,76,.5]]];
-  const bar = i => { const T0 = i * 4 * B, pr = PROG[i], chordAt = b => pr.length > 1 && b >= 2 ? pr[1] : pr[0], at = t => Math.round(t * sr);
-    // steel-pan lead: fundamental plus 2nd and 3rd partials that die fast (the "ping"), released at the end of the note
-    for (const [b, m, d] of MEL[i]) { const f = mf(m), i0 = at(T0 + b * B), L = at(d * B + 0.35), g = d * B * 0.95;
-      sine(i0, L, f, 0.20, 3, 0.004, g, 14, SL); sine(i0, L, 2 * f, 0.084, 10, 0.004, g, 14, SL); sine(i0, L, 3.01 * f, 0.032, 15, 0.004, g, 14, SL); sine(i0, L, 1.004 * f, 0.01, 3, 0.004, g, 14, SL);
-      sine(i0, L, 2 * f, 0.09, 3, 0.004, g, 14, SH); sine(i0, L, 4 * f, 0.038, 10, 0.004, g, 14, SH); } // SH: the lead an octave up (x0.45), faded in on the hills and the glide
-    // off-beat chord stabs (the calypso skank)
-    for (let b = 0.5; b < 4; b += 1) for (const m of CH[chordAt(b)]) { const f = mf(m), i0 = at(T0 + b * B), L = at(0.16); sine(i0, L, f, 0.05, 20, 0.003, null, 0, SC); sine(i0, L, 3 * f, 0.015, 20, 0.003, null, 0, SC); }
-    // bass: root, fifth, root, fifth, octave; saw through a one-pole lowpass plus a sine sub
-    for (const [b, iv, d] of [[0, 0, 1], [1.5, 7, .5], [2, 0, 1], [3, 7, .5], [3.5, 12, .5]]) { const f = mf(RT[chordAt(b)] + iv), i0 = at(T0 + b * B), L = at(d * B + 0.05), ng = at(d * B * 0.85), nr = at(0.04), k = 1 - Math.exp(-TAU * 420 / sr), kd = Math.exp(-2.2 / sr);
-      let y = 0, ph = 0, e = 1; for (let j = 0; j < L; j++) { ph = (ph + f / sr) % 1; y += k * ((2 * ph - 1) - y); const a = e * Math.min(1, j / (0.005 * sr)) * (j > ng ? Math.max(0, 1 - (j - ng) / nr) : 1); SR[(i0 + j) % n] += a * 0.17 * y; e *= kd; }
-      sine(i0, Math.min(L, ng + nr), f, 0.16, 2.2, 0.005, null, 0, SR); }
-    // drums: kick on 1 and 3 (+ the and-of-3 on odd bars), rim on 2 and 4, shaker in sixteenths with off-beat accents
-    for (const b of i % 2 ? [0, 2, 2.5] : [0, 2]) { const i0 = at(T0 + b * B), L = at(0.28); let e = 0.36; const kd = Math.exp(-10 / sr); for (let j = 0; j < L; j++) { const t = j / sr; SR[(i0 + j) % n] += Math.tanh(1.8 * Math.sin(TAU * (48 * t + (100 / 32) * (1 - Math.exp(-32 * t))))) * e; e *= kd; } }
-    for (const b of [1, 3]) { const i0 = at(T0 + b * B), L = at(0.14); let hp = 0, pv = 0, e = 1; const kd = Math.exp(-26 / sr); for (let j = 0; j < L; j++) { const w = rnd() * 2 - 1; hp = 0.75 * (hp + w - pv); pv = w; SR[(i0 + j) % n] += e * 0.11 * hp; e *= kd; } sine(i0, L, 330, 0.10, 66, 0.001, null, 0, SR); }
-    for (let q = 0; q < 16; q++) { const acc = q % 4 === 2 ? 1 : q % 2 ? 0.55 : 0.35, i0 = at(T0 + q * B / 4), L = at(0.05); let hp = 0, pv = 0, e = 0.05 * acc; const kd = Math.exp(-70 / sr); for (let j = 0; j < L; j++) { const w = rnd() * 2 - 1; hp = 0.55 * (hp + w - pv); pv = w; SR[(i0 + j) % n] += e * hp; e *= kd; } }
+  const sine = (i0, len, f, a0, d, atk, out) => { const w = TAU * f / sr, c = 2 * Math.cos(w), k = Math.exp(-d / sr); let y1 = 0, y0 = Math.sin(w), e = a0; const na = Math.max(1, Math.round(atk * sr));
+    for (let j = 0; j < len; j++) { out[(i0 + j) % n] += y1 * e * (j < na ? j / na : 1); const y2 = c * y0 - y1; y1 = y0; y0 = y2; e *= k; } };
+  // brass voice: two detuned band-limited saws (PolyBLEP) through a two-pole lowpass whose cutoff opens with the attack (the "blat"),
+  // a pitch scoop up into the note, vibrato on long notes, an optional fall off the end, soft saturation. o: atk/dec/sus/rel (s),
+  // bright/body (cutoff as multiples of f at the peak and on the sustain), fall (semitones), vib (cents)
+  const brass = (i0, gate, f, amp, o, out) => { const len = gate + Math.round(o.rel * 5 * sr), na = Math.max(1, Math.round(o.atk * sr)), kd = Math.exp(-1 / (o.dec * sr)), kr = Math.exp(-1 / (o.rel * sr)), kb = Math.exp(-1 / (0.07 * sr));
+    const one = !!o.one, scoop = o.scoop, vib = o.vib || 0, fall = o.fall || 0, body = o.body, bright = o.bright, sus = o.sus, fall0 = gate - 0.13 * sr; // locals: the option objects differ in shape
+    let p1 = rnd(), p2 = rnd(), z1 = 0, z2 = 0, e = 0, eb = 1, a = 0, fr = f, inc1 = 0, inc2 = 0, dt = 0;
+    for (let j = 0; j < len; j++) {
+      if ((j & 15) === 0) { const t = j / sr; let cents = -scoop * Math.max(0, 1 - t / 0.06); if (vib && t > 0.16) cents += vib * Math.min(1, (t - 0.16) / 0.25) * Math.sin(TAU * 5.6 * t); if (fall && j > fall0) cents -= fall * 100 * Math.min(1, (j - fall0) / (0.13 * sr));
+        fr = f * Math.pow(2, cents / 1200); inc1 = fr * 1.0029 / sr; inc2 = fr * 0.9971 / sr; dt = inc1;
+        const fc = Math.min(0.42 * sr, fr * (body + (bright - body) * eb) * (0.45 + 0.55 * e)); a = 1 - Math.exp(-TAU * fc / sr); }
+      e = j < na ? j / na : j < gate ? sus + (e - sus) * kd : e * kr; eb *= kb;
+      p1 += inc1; if (p1 >= 1) p1 -= 1; let s1 = 2 * p1 - 1, s2 = 0; if (p1 < dt) { const q = p1 / dt; s1 -= q + q - q * q - 1; } else if (p1 > 1 - dt) { const q = (p1 - 1) / dt; s1 -= q * q + q + q + 1; }
+      if (!one) { p2 += inc2; if (p2 >= 1) p2 -= 1; s2 = 2 * p2 - 1; if (p2 < dt) { const q = p2 / dt; s2 -= q + q - q * q - 1; } else if (p2 > 1 - dt) { const q = (p2 - 1) / dt; s2 -= q * q + q + q + 1; } }
+      z1 += a * (one ? s1 : (s1 + s2) * 0.5) - a * z1; z2 += a * (z1 - z2);
+      out[(i0 + j) % n] += amp * e * th(1.6 * z2); } };
+  const LEAD = { atk: 0.03, dec: 0.25, sus: 0.78, rel: 0.05, bright: 7, body: 4.2, scoop: 45, vib: 14, fall: 0 }, LEADH = { atk: 0.03, dec: 0.25, sus: 0.78, rel: 0.05, bright: 4, body: 2.6, scoop: 45, vib: 14, fall: 0, one: 1 };
+  const STAB = { atk: 0.008, dec: 0.12, sus: 0.55, rel: 0.045, bright: 9, body: 3.2, scoop: 25, vib: 0, fall: 0, one: 1 };
+  const CH = { Bb7: [62, 65, 68, 70], Eb7: [61, 63, 67, 70], F7: [63, 65, 69, 72], Eb: [63, 67, 70, 75], F: [65, 69, 72, 77], Gm: [62, 67, 70, 74], Bb: [62, 65, 70, 74] }, RT = { Bb7: 34, Eb7: 39, F7: 41, Eb: 39, F: 41, Gm: 43, Bb: 34 };
+  const PROG = ['Bb7', 'Bb7', 'Eb7', 'Bb7', 'Bb7', 'Bb7', 'Eb7', 'F7', 'Eb', 'F', 'Gm', 'Bb', 'Eb', 'F', 'Bb', 'F7'];
+  const MEL = [[[.5,65,.25],[.75,68,.25],[1,70,.75],[2,72,.25],[2.25,70,.25],[2.5,68,.5],[3,65,.75]], [[.5,74,.5],[1,75,.25],[1.25,74,.25],[1.5,72,.5],[2,70,1.25],[3.5,65,.5]],
+    [[0,67,.5],[.5,70,.25],[.75,73,.25],[1,75,.75],[2,73,.25],[2.25,72,.25],[2.5,70,.5],[3,67,.75]], [[0,70,.5],[.5,68,.25],[.75,70,1],[2.5,77,.25],[2.75,77,.25],[3,79,.5],[3.5,77,.5]],
+    [[.5,65,.25],[.75,68,.25],[1,70,.75],[2,72,.25],[2.25,74,.25],[2.5,75,.5],[3,74,.75]], [[0,72,.5],[.5,70,.25],[.75,68,.25],[1,65,1],[2.5,68,.25],[2.75,70,.25],[3,72,.5],[3.5,74,.5]],
+    [[0,75,.75],[1,73,.25],[1.25,72,.25],[1.5,70,.5],[2,67,.5],[2.5,70,.25],[2.75,73,.25],[3,75,.75]], [[0,77,.5],[.5,75,.25],[.75,72,.25],[1,69,.5],[1.5,72,.5],[2,75,.25],[2.25,77,.25],[2.5,75,.25],[2.75,72,.25],[3,72,.5],[3.5,74,.5]],
+    [[0,79,1],[1,75,.5],[1.5,77,.5],[2,79,1.25],[3.25,77,.25],[3.5,75,.5]], [[0,81,1],[1,77,.5],[1.5,79,.5],[2,81,1.25],[3.25,79,.25],[3.5,77,.5]],
+    [[0,82,1.5],[1.5,81,.5],[2,79,.5],[2.5,77,.5],[3,74,1]], [[0,77,2.5],[2.5,74,.25],[2.75,75,.25],[3,77,.5],[3.5,79,.5]],
+    [[0,82,1],[1,79,.5],[1.5,81,.5],[2,82,1.25],[3.25,81,.25],[3.5,79,.5]], [[0,84,1],[1,81,.5],[1.5,82,.5],[2,84,1.5],[3.5,82,.5]],
+    [[0,82,2],[2,77,.5],[2.5,79,.25],[2.75,77,.25],[3,74,1]], [[0,77,.3],[1.5,75,.3],[3,72,.25],[3.25,74,.25],[3.5,77,.5]]];
+  // brass stabs per bar: [beat, length in beats, fall?]; the strut answers the lead, the chorus pumps, bar 16 is the stop-time hit
+  const SA = [[1.5, .4], [3, .4]], SA2 = [[.75, .3], [1.5, .4], [3, .4], [3.75, .3]], SB = [[0, .9], [1.5, .4], [2.5, .4], [3.5, .4]], SBR = [[0, 1.8], [2.5, .4], [3.5, .4]];
+  const STABS = [SA, SA2, SA, [[1.5, .4], [3, .4], [3.5, .9, 1]], SA, SA2, SA, [[0, .4], [.75, .3], [1.5, .4], [2.25, .3], [3, .5], [3.5, .5]], SB, SB, SB, SBR, SB, SB, SBR, [[0, .5], [1.5, .5]]];
+  // bass: [beat, interval above the root, length]; the strut pops octaves, the chorus drives eighths, bar 16 hits with the band
+  const BA = [[0, 0, .5], [.75, 12, .25], [1.5, 10, .25], [1.75, 12, .25], [2.5, 0, .25], [2.75, 7, .25], [3.25, 10, .25], [3.5, 12, .25]], BB = [[0, 0, .5], [.5, 0, .5], [1, 12, .5], [1.5, 0, .5], [2, 7, .5], [2.5, 0, .5], [3, 10, .5], [3.5, 12, .5]];
+  const BASS = i => i === 15 ? [[0, 0, .4], [1.5, 0, .4], [3.5, -8, .5]] : i < 8 ? BA : BB;
+  const noiseHit = (i0, len, amp, d, hp, out) => { let e = amp, x1 = 0, x2 = 0; const k = Math.exp(-d / sr), na = Math.round(0.0015 * sr); for (let j = 0; j < len; j++) { const w = rnd() * 2 - 1; out[(i0 + j) % n] += e * (j < na ? j / na : 1) * (hp === 2 ? w - 2 * x1 + x2 : hp === 1 ? w - x1 : w) * (hp === 2 ? 0.25 : 0.5); x2 = x1; x1 = w; e *= k; } }; // 1.5 ms attack: no click
+  const bar = (i, part) => { const T0 = i * 4 * B, ch = PROG[i], at = t => Math.round(t * sr), verse = i < 8, stop = i === 15;
+    if (part === 1) { // the brass: lead, high lead and stabs
+    // lead (L) and the same line an octave up (H, quieter and darker; faded in on the hills and the glide)
+    for (const [b, m, d] of MEL[i]) { const f = mf(m), i0 = at(T0 + b * B), g = at(d * B * 0.92), lo = d >= 0.75 ? LEAD : Object.assign({}, LEAD, { vib: 0 }); brass(i0, g, f, 0.27, lo, SL); brass(i0, g, 2 * f, 0.09, Object.assign({}, LEADH, { vib: lo.vib }), SH); }
+    // brass section stabs (C): four voices of the chord
+    for (const [b, d, fall] of STABS[i]) { const g = at(d * B * 0.85), i0 = at(T0 + b * B), o = fall ? Object.assign({}, STAB, { fall: 3 }) : STAB; for (const m of CH[ch]) brass(i0, g, mf(m), 0.075, o, SC); }
+    return; }
+    // bass: saw through a plucked lowpass plus a sine sub
+    for (const [b, iv, d] of BASS(i)) { const f = mf(RT[ch] + iv), i0 = at(T0 + b * B), L = at(d * B + 0.06), ng = at(d * B * 0.8), nr = at(0.03), kd = Math.exp(-2.5 / sr), kf = Math.exp(-1 / (0.07 * sr));
+      let y = 0, y2 = 0, ph = 0, e = 1, fe = 1; const pop = iv >= 12; for (let j = 0; j < L; j++) { ph += f / sr; if (ph >= 1) ph -= 1; const k = 1 - Math.exp(-TAU * (220 + (pop ? 2600 : 1500) * fe) / sr); y += k * ((2 * ph - 1) - y); y2 += k * (y - y2); fe *= kf;
+        const a = e * Math.min(1, j / (0.004 * sr)) * (j > ng ? Math.max(0, 1 - (j - ng) / nr) : 1); SR[(i0 + j) % n] += a * (pop ? 0.2 : 0.17) * th(1.4 * y2); e *= kd; }
+      sine(i0, Math.min(L, ng + nr), f, 0.15, 2.5, 0.004, SR); }
+    // drums
+    const kick = b => { const i0 = at(T0 + b * B), L = at(0.3); let e = 0.32; const kd = Math.exp(-11 / sr); for (let j = 0; j < L; j++) { const t = j / sr; SR[(i0 + j) % n] += th(2.0 * Math.sin(TAU * (50 * t + (110 / 30) * (1 - Math.exp(-30 * t))))) * e; e *= kd; } };
+    const snare = (b, v) => { const i0 = at(T0 + b * B); sine(i0, at(0.12), 188, 0.1 * v, 28, 0.001, SR); noiseHit(i0, at(0.2), 0.24 * v, 17, 1, SR); };
+    const clap = b => { const i0 = at(T0 + b * B); for (const dd of [0, 0.011, 0.022]) noiseHit(i0 + at(dd), at(dd === 0.022 ? 0.14 : 0.012), 0.13, 30, 1, SR); };
+    const hat = (b, v, open) => noiseHit(at(T0 + b * B), at(open ? 0.3 : 0.05), 0.09 * v, open ? 11 : 75, 2, SR);
+    const crash = b => noiseHit(at(T0 + b * B), at(1.7), 0.11, 2.3, 2, SR);
+    const tom = (b, f) => sine(at(T0 + b * B), at(0.3), f, 0.26, 9, 0.002, SR);
+    if (stop) { kick(0); kick(1.5); snare(0, 0.9); snare(1.5, 0.9); crash(0); for (const [b, f] of [[3, 196], [3.25, 165], [3.5, 131], [3.75, 110]]) tom(b, f); snare(2.5, 0.7); snare(2.75, 0.8); }
+    else if (verse) { for (const b of [0, 1.75, 2.5]) kick(b); snare(1, 1); snare(3, 1); for (const b of [0.75, 2.25, 3.75]) snare(b, 0.22); for (let q = 0; q < 16; q++) hat(q / 4, q % 2 ? 0.4 : 0.8, i % 2 === 1 && q === 14);
+      if (i === 0 || i === 4) crash(0); }
+    else { for (const b of [0, 1, 2, 3]) kick(b); if (i % 2) kick(3.5); for (const b of [1, 3]) { snare(b, 1); clap(b); } for (let q = 0; q < 16; q++) hat(q / 4, q % 4 === 2 ? 0.9 : 0.35, q % 4 === 2); if (i === 8 || i === 12) crash(0); }
   };
-  // one gain for all four stems, set from the soft-clipped full mix (R + C + L) as before; the stems themselves stay linear so they can be mixed per section
-  const finish = () => { let pk = 0; for (let i = 0; i < n; i++) { let x = (SR[i] + SC[i] + SL[i]) * 1.1; x = x > 3 ? 1 : x < -3 ? -1 : x * (27 + x * x) / (27 + 9 * x * x); pk = Math.max(pk, x > 0 ? x : -x); } /* fast tanh */ const g = 1.1 * 0.89 / (pk || 1); for (const a of [SR, SC, SL, SH]) for (let i = 0; i < n; i++) a[i] *= g; return { R: SR, C: SC, L: SL, H: SH }; };
-  return { bar, finish, BARS };
+  // one gain for all four stems, set from the soft-clipped full mix (R + C + L); the stems themselves stay linear so they can be mixed per section
+  const finish = () => { let pk = 0; for (let i = 0; i < n; i++) { const x = th((SR[i] + SC[i] + SL[i]) * 1.1); pk = Math.max(pk, x > 0 ? x : -x); } const g = 1.1 * 0.89 * 0.875 / (pk || 1); for (const a of [SR, SC, SL, SH]) for (let i = 0; i < n; i++) a[i] *= g; return { R: SR, C: SC, L: SL, H: SH }; };
+  return { bar: k => bar(k >> 1, k & 1), finish, BARS, SLICES: BARS * 2 }; // two slices per bar: rhythm + bass, then the brass
 }
-function musicRender(sr) { const M = musicMaker(sr); for (let i = 0; i < M.BARS; i++) M.bar(i); const st = M.finish(), o = new Float32Array(st.R.length); for (let i = 0; i < o.length; i++) o[i] = st.R[i] + st.C[i] + st.L[i]; return o; } // the town mix, for offline level checks
+function musicRender(sr) { const M = musicMaker(sr); for (let i = 0; i < M.SLICES; i++) M.bar(i); const st = M.finish(), o = new Float32Array(st.R.length); for (let i = 0; i < o.length; i++) o[i] = st.R[i] + st.C[i] + st.L[i]; return o; } // the town mix, for offline level checks
 function musicRestart(rate) { const M = AU.music, ctx = AU.ctx; if (!M || !ctx) return; const t = ctx.currentTime + 0.02; for (const src of M.srcs) { try { src.stop(t); } catch (e) {} }
   M.srcs = M.bufs.map((b, i) => { const src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.playbackRate.value = rate; src.connect(M.sg[i]); src.start(t); return src; }); M.rate = rate; } // all stems restart together, bar 1 beat 1 on the call
 function audioInit() {
@@ -369,12 +415,12 @@ function audioInit() {
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); AU.ctx = ctx;
     const master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination); AU.master = master;
     // music: rendered on the next frame (about 50 ms of maths) so the first tap is not delayed, then looped
-    { const sr = 22050, M = musicMaker(sr); let bi = 0; const step = () => { try { M.bar(bi++); if (bi < M.BARS) { setTimeout(step, 20); return; } const st = M.finish(); // one bar per slice, a few ms each
+    { const sr = 22050, M = musicMaker(sr); let bi = 0; const step = () => { try { M.bar(bi++); if (bi < M.SLICES) { setTimeout(step, 20); return; } const st = M.finish(); // half a bar per slice, a few ms each
         const bufs = ['R', 'C', 'L', 'H'].map(k => { const b = ctx.createBuffer(1, st[k].length, sr); b.getChannelData(0).set(st[k]); return b; });
         const mg = ctx.createGain(); mg.gain.value = 0; const filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 20000; filt.Q.value = 0.7; filt.connect(mg); mg.connect(master);
         const send = ctx.createGain(); send.gain.value = 0; filt.connect(send); if (AU.dl) send.connect(AU.dl); // music into the cave echo, in the cave only
         const sg = bufs.map((b, i) => { const g = ctx.createGain(); g.gain.value = i === 3 ? 0 : 1; g.connect(filt); return g; });
-        AU.music = { bufs, sg, g: mg, filt, send, srcs: [], rate: 1 }; musicRestart(1); } catch (e) { AU.music = null; } }; setTimeout(step, 30); }
+        AU.music = { bufs, sg, g: mg, filt, send, srcs: [], rate: 1 }; musicRestart(1); bellBuffer(ctx); } catch (e) { AU.music = null; } }; setTimeout(step, 30); } // the fight bell is rendered in the last slice too, not on the GO frame
     // engine: two detuned saws through a lowpass
     const eg = ctx.createGain(); eg.gain.value = 0.0; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 3;
     const o1 = ctx.createOscillator(); o1.type = 'sawtooth'; const o2 = ctx.createOscillator(); o2.type = 'square'; o2.detune.value = -1200;
@@ -420,6 +466,14 @@ function noiseHit(dur, f0, f1, vol, type) {
   const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(AU.master); s.start(t); s.stop(t + dur + 0.05);
 }
+// the fight bell (round 48): a small ring bell, struck twice at GO. Rendered once in plain JS: inharmonic partials of a dome bell
+// (ratios 1, 2.32, 2.76, 4.07, 5.4, 6.95) on Bb5, the music's key, a detuned twin of the fundamental for the shimmer, a 4 ms strike click
+function bellBuffer(ctx) { if (AU.bellBuf) return AU.bellBuf; const sr = ctx.sampleRate, n = Math.round(sr * 2.2), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), f0 = 932.33;
+  for (const [r, a, dk] of [[1, 1, 1.5], [1.0042, 0.45, 1.6], [2.32, 0.4, 3.2], [2.76, 0.55, 2.5], [4.07, 0.3, 5], [5.4, 0.2, 7.5], [6.95, 0.1, 11]]) { const w = 2 * Math.PI * f0 * r / sr, c = 2 * Math.cos(w), k = Math.exp(-dk / sr); let y1 = 0, y0 = Math.sin(w), e = a;
+    for (let j = 0; j < n; j++) { d[j] += y1 * e; const y2 = c * y0 - y1; y1 = y0; y0 = y2; e *= k; } }
+  let sd = 3, pk = 0; const nc = Math.round(sr * 0.004); for (let j = 0; j < nc; j++) { sd = (sd * 16807) % 2147483647; d[j] += (sd / 2147483647 * 2 - 1) * 0.7 * (1 - j / nc); }
+  const nf = Math.round(sr * 0.08); for (let j = 0; j < nf; j++) d[n - 1 - j] *= j / nf; for (let j = 0; j < n; j++) pk = Math.max(pk, Math.abs(d[j])); for (let j = 0; j < n; j++) d[j] *= 0.9 / (pk || 1);
+  AU.bellBuf = b; return b; }
 const SFX = {
   hop() { tone(320, 0.12, 'square', 0.12, 640); },
   tier(n) { const base = [0, 880, 1046, 1318][n]; tone(base, 0.12, 'triangle', 0.22); tone(base * 1.5, 0.16, 'triangle', 0.18, null, 0.06); noiseHit(0.18, 6000, 2500, 0.18); },
@@ -443,7 +497,8 @@ const SFX = {
   trick() { tone(1200, 0.08, 'triangle', 0.2); tone(1800, 0.12, 'triangle', 0.18, null, 0.05); },
   land() { tone(90, 0.16, 'sine', 0.4, 45); noiseHit(0.12, 600, 200, 0.25, 'lowpass'); },
   pop() { noiseHit(0.5, 3000, 300, 0.12, 'lowpass'); },
-  finalLap() { [698.46, 880, 1046.5, 1396.9].forEach((f, i) => tone(f, i === 3 ? 0.55 : 0.16, 'triangle', 0.2, null, i * 0.11)); noiseHit(0.4, 900, 5200, 0.16, 'bandpass'); }, // F A C F rising, last note held
+  finalLap() { [466.16, 587.33, 698.46, 932.33].forEach((f, i) => tone(f, i === 3 ? 0.55 : 0.16, 'triangle', 0.2, null, i * 0.11)); noiseHit(0.4, 900, 5200, 0.16, 'bandpass'); }, // Bb D F Bb rising, last note held (the music's key)
+  bell() { const ctx = AU.ctx; if (!ctx || !AU.master) return; const b = bellBuffer(ctx); for (const [d, v] of [[0, 0.42], [0.3, 0.36]]) { const src = ctx.createBufferSource(); src.buffer = b; const g = ctx.createGain(); g.gain.value = v; src.connect(g); g.connect(AU.master); src.start(ctx.currentTime + d); } }, // two strikes, 0.3 s apart
 };
 
 // ---------------- input ----------------
@@ -708,7 +763,7 @@ function frame(now) {
   if (state.phase === 'count') {
     state.count -= dt; const c = Math.ceil(state.count);
     if (c !== state.lastBeep && c > 0) { state.lastBeep = c; call(String(c), '#fff', 0.8, 2); SFX.beep(false); }
-    if (state.count <= 0) { state.phase = 'race'; call('GO!', '#ffd23a', 0.8, 2); SFX.beep(true); kart.t = 0; kart.lapStartT = 0; fireworks(4); kart.prevDrift = true; AU.duckT = 0;
+    if (state.count <= 0) { state.phase = 'race'; call('GO!', '#ffd23a', 0.8, 2); SFX.beep(true); SFX.bell(); /* ding ding: the fight bell rings the race in */ kart.t = 0; kart.lapStartT = 0; fireworks(4); kart.prevDrift = true; AU.duckT = 0;
       for (const r of rivals) { const k = r.k; k.t = 0; k.lapStartT = 0; if (r.start < 0.75) { k.boostT = r.start < 0.35 ? 1.2 : 0.5; k.boostMul = T.boostMul; k.speed = 8; } }
       if (AU.music) { musicRestart(1); AU.music.g.gain.setTargetAtTime(0.34, AU.ctx.currentTime + 0.02, 0.01); } // the band comes in on GO
       const g = state.gasDown ? state.gasAt : null; // countdown seconds left when the gas went down; the "2" shows from 2.0
@@ -805,7 +860,7 @@ function render(dt, a, inp) {
   dashTex.offset.y = (dashTex.offset.y - dt * 2.5) % 1; glideTex.offset.y = (glideTex.offset.y - dt * 3) % 1;
   worldT += dt; worldUpdate(dt, worldT, k);
   const ck = caveK(S[k.idx].s); caveL += (ck - caveL) * Math.min(1, dt * 5);
-  hemi.intensity = 0.58 - caveL * 0.12; sun.intensity = 0.72 - caveL * 0.6;
+  hemi.intensity = 0.56 - caveL * 0.12; sun.intensity = 0.82 - caveL * 0.7; // the cave keeps the old levels inside (0.44 / 0.12)
   updPool(sparks, dt, 12, true); updPool(smoke, dt, -0.4, true); updPool(fw, dt, 6, true);
 
   // ---- camera: follows the travel line (not the body), low and close like the reference
@@ -840,6 +895,7 @@ function render(dt, a, inp) {
 
   // ---- HUD
   drawMini(k);
+  { const cs = el('course'), on = !DEMO && !SEL.open && (state.phase === 'count' || (state.phase === 'race' && k.t < 2.5 && k.mode !== 'drift')); if (cs && cs._on !== on) { cs._on = on; cs.style.opacity = on ? 1 : 0; } } // the course name under the countdown, gone before the first drift bar
   const lapN = Math.min(LAPS, k.lap + 1);
   el('lap').textContent = DEMO ? 'DEMO' : `LAP ${lapN}/${LAPS}`;
   { const rk = el('rank'), show = state.phase === 'race' || state.phase === 'count' || state.phase === 'results'; rk.style.display = show ? 'block' : 'none';
@@ -870,7 +926,7 @@ function render(dt, a, inp) {
     AU.skid.bp.frequency.setTargetAtTime(1800 + k.tier * 500, t, 0.1);
     AU.grass.gain.setTargetAtTime(k.surface === 'grass' && k.speed > 3 ? 0.18 : 0, t, 0.05);
     if (AU.music) { const M = AU.music; if (AU.duckT > 0) { AU.duckT -= dt; if (AU.duckT <= 0) musicRestart(1.06); } // final lap: sting, then the loop restarts 6 % faster (about a semitone up)
-      const lvl = state.phase === 'count' ? (DEMO ? 0.22 : 0) : state.phase === 'race' ? (AU.duckT > 0 ? 0.04 : 0.34) : 0.22; // levels set offline: the loop is -15.9 LUFS, so x0.34 puts the music about 2.5 dB under the engine at full speed
+      const lvl = state.phase === 'count' ? (DEMO ? 0.22 : 0) : state.phase === 'race' ? (AU.duckT > 0 ? 0.04 : 0.34) : 0.22; // levels set offline: the loop is -15.7 LUFS (round 48's fight-night theme was matched to the old calypso), so x0.34 puts the music about 2.5 dB under the engine at full speed
       M.g.gain.setTargetAtTime(state.paused ? 0 : lvl, t, AU.duckT > 0 || state.phase === 'count' || (state.phase === 'race' && k.t < 0.3) ? 0.03 : 0.3);
       // section mixes (rhythm / chords / lead / high lead, lowpass, cave echo send): the lap plays as three acts
       const SEC = { hill: 'hills', cliff: 'hills', headland: 'hills', cave: 'cave', air: 'glide', beach: 'beach', causeway: 'beach' }, MIX = { town: [1, 1, 1, 0, 20000, 0], hills: [1, 0.6, 1, 0.7, 20000, 0], cave: [1, 0, 0.8, 0, 650, 0.3], glide: [0.5, 1, 1, 1, 20000, 0], beach: [1, 1, 1, 0.35, 20000, 0] };

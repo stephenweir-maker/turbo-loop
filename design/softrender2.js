@@ -17,12 +17,12 @@ vm.runInContext(fs.readFileSync(process.env.WORLD_FILE || path.join(ROOT, 'world
 const WORLD = ctx.WORLD, S = track.S, N = track.N;
 // ---- flatten the scene into triangles
 const mats = [], matIdx = new Map();
-const TP = [], TU = [], TC = [], TM = [], SPR = []; // positions(9), uvs(6), colours(9), material index
-function addMesh(mesh, M, icol) {
+const TP = [], TU = [], TC = [], TM = [], TK = [], SPR = []; // positions(9), uvs(6), colours(9), material index, casts a shadow (round 48: per mesh, as three.js does)
+function addMesh(mesh, M, icol, cast) {
   const g = mesh.geometry; let mat = mesh.material; if (!g || !g.attributes || !g.attributes.position || !mat) return;
   if (Array.isArray(mat)) { // per-face materials (BoxGeometry face order +x -x +y -y +z -z, two triangles each)
     const I = g.index ? g.index.array : null, nt = I ? I.length / 3 : g.attributes.position.array.length / 9;
-    for (let f = 0; f < mat.length; f++) { const sub = { geometry: { attributes: g.attributes, index: { array: (I ? I.slice(f * 6, f * 6 + 6) : Uint32Array.from({ length: 6 }, (_, k) => f * 6 + k)) } }, material: mat[f] }; if (f * 2 < nt) addMesh(sub, M, icol); } return; }
+    for (let f = 0; f < mat.length; f++) { const sub = { geometry: { attributes: g.attributes, index: { array: (I ? I.slice(f * 6, f * 6 + 6) : Uint32Array.from({ length: 6 }, (_, k) => f * 6 + k)) } }, material: mat[f] }; if (f * 2 < nt) addMesh(sub, M, icol, cast); } return; }
   if (mat.visible === false || (mat.opacity != null && mat.opacity < 0.02)) return;
   let mi = matIdx.get(mat); if (mi == null) { mi = mats.length; mats.push(mat); matIdx.set(mat, mi); }
   const P = g.attributes.position.array, U = g.attributes.uv ? g.attributes.uv.array : null, C = (mat.vertexColors && g.attributes.color) ? g.attributes.color.array : null;
@@ -32,13 +32,13 @@ function addMesh(mesh, M, icol) {
     TP.push(m[0] * x + m[1] * y + m[2] * z + m[3], m[4] * x + m[5] * y + m[6] * z + m[7], m[8] * x + m[9] * y + m[10] * z + m[11]);
     if (U) TU.push(U[v * 2], U[v * 2 + 1]); else TU.push(0, 0);
     let r = 1, gg = 1, b = 1; if (C) { r = C[v * 3]; gg = C[v * 3 + 1]; b = C[v * 3 + 2]; } if (icol) { r *= icol.r; gg *= icol.g; b *= icol.b; } TC.push(r, gg, b);
-    if (k === 0) TM.push(mi);
+    if (k === 0) { TM.push(mi); TK.push(cast ? 1 : 0); }
   }
 }
 function walk(o, parentM) {
   if (!o.visible) return; const M = mul(parentM, o.localM());
-  if (o instanceof THREE.InstancedMesh) { for (let i = 0; i < o.count; i++) if (o.mats[i]) addMesh(o, mul(M, o.mats[i]), o.cols[i]); }
-  else if (o instanceof THREE.Mesh) addMesh(o, M, null);
+  if (o instanceof THREE.InstancedMesh) { for (let i = 0; i < o.count; i++) if (o.mats[i]) addMesh(o, mul(M, o.mats[i]), o.cols[i], o.castShadow); }
+  else if (o instanceof THREE.Mesh) addMesh(o, M, null, o.castShadow);
   else if (o instanceof THREE.Sprite && o.material) SPR.push({ x: M[3], y: M[7], z: M[11], w: o.scale.x, h: o.scale.y, mat: o.material });
   for (const c of o.children) walk(c, M);
 }
@@ -47,13 +47,16 @@ let fP, fU, fC, NT;
 function flatten() { NT = TM.length; fP = Float32Array.from(TP); fU = Float32Array.from(TU); fC = Float32Array.from(TC); }
 function animate(t) { // run world animations to time t (waves, wheel, boats...) and rebuild the triangle soup
   const k = SIM.createKart(track); k.t = t; try { ctx.WORLD.worldUpdate(0.016, t, k); } catch (e) { }
-  TP.length = 0; TU.length = 0; TC.length = 0; TM.length = 0; SPR.length = 0; walk(scene, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); flatten(); }
+  TP.length = 0; TU.length = 0; TC.length = 0; TM.length = 0; TK.length = 0; SPR.length = 0; walk(scene, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); flatten(); }
 const DRAWSTATS = (() => { let meshes = 0, inst = 0, instances = 0, tris = 0; scene.traverse(o => { if (o instanceof THREE.InstancedMesh) { inst++; instances += o.count; } else if (o instanceof THREE.Mesh) meshes++; }); return { meshes, inst, instances, drawCalls: meshes + inst }; })();
 flatten();
 // light (matches game.html: hemi 0xf2f8ff/0x9a8a6a 0.9, sun 0xfff0d8 0.85 from (-110,190,95))
 const SUN = [-110, 190, 95]; { const l = Math.hypot(...SUN); SUN[0] /= l; SUN[1] /= l; SUN[2] /= l; }
-const SKY = [0.949, 0.973, 1], GND = [0.604, 0.541, 0.416], SUNC = [1, 0.94, 0.847];
-const GH = fs.readFileSync(path.join(ROOT, 'game.html'), 'utf8'); const HEMI_I = +(GH.match(/HemisphereLight\([^,]+,[^,]+,\s*([\d.]+)/) || [0, 0.9])[1], SUN_I = +(GH.match(/DirectionalLight\([^,]+,\s*([\d.]+)/) || [0, 0.85])[1];
+// round 48: the light colours are read from game.html too (GAME_FILE=... renders another version, e.g. a backup for before/after)
+const GH = fs.readFileSync(process.env.GAME_FILE || path.join(ROOT, 'game.html'), 'utf8');
+const hexC = h => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+const HM = GH.match(/HemisphereLight\((0x[0-9a-f]+),\s*(0x[0-9a-f]+),/i), DM = GH.match(/DirectionalLight\((0x[0-9a-f]+),/i);
+const SKY = HM ? hexC(+HM[1]) : [0.949, 0.973, 1], GND = HM ? hexC(+HM[2]) : [0.604, 0.541, 0.416], SUNC = DM ? hexC(+DM[1]) : [1, 0.94, 0.847]; const HEMI_I = +(GH.match(/HemisphereLight\([^,]+,[^,]+,\s*([\d.]+)/) || [0, 0.9])[1], SUN_I = +(GH.match(/DirectionalLight\([^,]+,\s*([\d.]+)/) || [0, 0.85])[1];
 const fogC = scene.fog ? scene.fog.color : new THREE.Color(0xcfe9f6), fogN = scene.fog ? scene.fog.near : 400, fogF = scene.fog ? scene.fog.far : 2400;
 function sample(tex, u, v) { const px = tex.pixels(); let uu = u * tex.repeat.x + tex.offset.x, vv = v * tex.repeat.y + tex.offset.y; uu -= Math.floor(uu); vv -= Math.floor(vv); const x = Math.min(px.w - 1, (uu * px.w) | 0), y = Math.min(px.h - 1, ((1 - vv) * px.h) | 0), o = (y * px.w + x) * 4; return [px.d[o], px.d[o + 1], px.d[o + 2], px.d[o + 3]]; }
 // ---- shadow map (orthographic from the sun, centred on the view target)
@@ -64,7 +67,7 @@ function shadowMap(cx, cz, cy, R, res) {
   const D = new Float32Array(res * res).fill(-1e9); // stores "height towards the sun"
   const proj = (x, y, z) => { const dx = x - cx, dy = y - cy, dz = z - cz; return [(dx * rx[0] + dy * rx[1] + dz * rx[2]) / R * res / 2 + res / 2, (dx * up[0] + dy * up[1] + dz * up[2]) / R * res / 2 + res / 2, dx * L[0] + dy * L[1] + dz * L[2]]; };
   for (let t = 0; t < NT; t++) {
-    const mat = mats[TM[t]]; if (mat.unlit || mat.transparent || mat.castShadow === false) continue; const o = t * 9;
+    const mat = mats[TM[t]]; if (mat.unlit || mat.transparent || mat.castShadow === false || (process.env.SHADOW_ALL ? false : !TK[t])) continue; const o = t * 9; // meshes with castShadow false cast nothing (SHADOW_ALL=1: the old behaviour)
     const A = proj(fP[o], fP[o + 1], fP[o + 2]), B = proj(fP[o + 3], fP[o + 4], fP[o + 5]), C = proj(fP[o + 6], fP[o + 7], fP[o + 8]);
     const minX = Math.max(0, Math.floor(Math.min(A[0], B[0], C[0]))), maxX = Math.min(res - 1, Math.ceil(Math.max(A[0], B[0], C[0]))), minY = Math.max(0, Math.floor(Math.min(A[1], B[1], C[1]))), maxY = Math.min(res - 1, Math.ceil(Math.max(A[1], B[1], C[1])));
     if (minX > maxX || minY > maxY) continue; const area = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(area) < 1e-9) continue;
@@ -73,7 +76,7 @@ function shadowMap(cx, cz, cy, R, res) {
   return { D, proj, res, test(x, y, z) { const p = proj(x, y, z); const ix = p[0] | 0, iy = p[1] | 0; if (ix < 1 || iy < 1 || ix >= res - 1 || iy >= res - 1) return 1; let lit = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) lit += D[(iy + b) * res + ix + a] > p[2] + 0.35 ? 0 : 1; return lit / 9; } };
 }
 function render(view, W, H, opts) {
-  opts = opts || {}; const caveDim = (() => { try { const ci = track.nearest(view.ex, view.ez, 0); return ctx.WORLD.caveK(S[ci].s); } catch (e) { return 0; } })(); const HI = HEMI_I - caveDim * 0.12, SI = SUN_I - caveDim * 0.6; const { ex, ey, ez, tx, ty, tz } = view, fov = view.fov || 56;
+  opts = opts || {}; const caveDim = (() => { try { const ci = track.nearest(view.ex, view.ez, 0); return ctx.WORLD.caveK(S[ci].s); } catch (e) { return 0; } })(); const HI = HEMI_I - caveDim * 0.12, SI = SUN_I - caveDim * (SUN_I - 0.12); /* as game.html: the cave dims the sun to 0.12 */ const { ex, ey, ez, tx, ty, tz } = view, fov = view.fov || 56;
   let fx = tx - ex, fy = ty - ey, fz = tz - ez; const fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
   let rx = -fz, rz = fx, ry = 0; const rl = Math.hypot(rx, rz); rx /= rl; rz /= rl; // right vector
   const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
@@ -133,7 +136,7 @@ function render(view, W, H, opts) {
       drawTri(Float32Array.from([...q[0], ...q[1], ...q[2]]), Float32Array.from([0, 0, 1, 0, 1, 1]), one, sp.mat, true, false);
       drawTri(Float32Array.from([...q[0], ...q[2], ...q[3]]), Float32Array.from([0, 0, 1, 1, 0, 1]), one, sp.mat, true, false); } }
   const buf = Buffer.alloc(W * H * 3); for (let i = 0; i < W * H * 3; i++) buf[i] = Math.max(0, Math.min(255, Math.round(Math.pow(Math.max(0, img[i]), 1 / 1.0) * 255)));
-  return buf;
+  buf.zb = zb; buf.cam = cam; buf.f = f; return buf; // round 48: depth buffer + projection for probes (design/r48_contrast.js)
 }
 function chase(s, lat, opts) {
   opts = opts || {}; const L = track.L; s = ((s % L) + L) % L; const i = Math.round(s / track.step) % N, p = S[i];

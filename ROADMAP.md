@@ -7,6 +7,9 @@ Order of work. Ask the owner before any design change; do only what is asked.
    (height from terrain only, never bumpers or add-on ramps), coin lines (25-45 per lap).
 2. **Finish driving, handling and track** against MK8 footage (RESEARCH.md). Still to measure: wall-hit speed loss
    (needs a full-screen 60 fps clip with a wall hit).
+2b. **Cast and tracks (agreed 29-30 Nov):** eight original animal action heroes (racers.js, RACERS.md) with racer select
+   (round 47). **Eight tracks, one per hero**: Gull Cove becomes **Knockout Cove**, Haymaker's fight-night track (same layout,
+   new dressing, new music, round 48). The other seven tracks are built later, when the owner says so.
 3. **Items**: original items, named by role. **Every item outcome is decided in one place (the race host)**: who gets
    which item, hits, spins, shields. A single-player race is a race where your own device is the host. This is what lets
    online play be added without rebuilding items.

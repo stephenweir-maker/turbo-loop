@@ -4,9 +4,9 @@ An original kart racer that plays in the browser on phones and computers. Drift 
 boosts, race seven CPU rivals and collect coins for extra speed. The cast is eight original animal action heroes, and you pick
 who you drive: Haymaker the bobcat kickboxing champ, Major Moss the gorilla commando, Nova the cheetah getaway driver,
 Sarge Dunkley the bulldog cop, Agent Fennec the fennec fox spy, Bristle the wild boar mercenary, Master Thistle the goat
-kung-fu master and Dusty the bison gunslinger. Each has their own kart and one-liners. There's one course so far, **Gull
-Cove**: a seaside town, a canal, a hill town, a clifftop road past the lighthouse, a sea cave, a glide down to the beach
-and a causeway home. Each hero gets a track of their own later.
+kung-fu master and Dusty the bison gunslinger. Each has their own kart and one-liners. There's one course so far, **Knockout
+Cove**, Haymaker's track: a seaside town dressed for his big fight night, with a canal, a hill town, a clifftop road past
+the lighthouse, Champion's Cave, a glide down to the beach and a causeway home. Each hero gets a track of their own later.
 
 **Play: https://stephenweir-maker.github.io/turbo-loop/**
 

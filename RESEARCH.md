@@ -489,3 +489,97 @@ All original, no weapons, no quoted movie lines; details, lines and the quality-
   `design/haymaker_chase_r47.jpg`, `design/racer_select_r47.jpg` (headless Chrome page with a stub THREE and the soft-rendered preview,
   `design/selectshot.js`; the sandbox has no web fonts, so it shows the system font).
 - Open: the select preview shows built-in racers even when an owner GLB replaces one; not yet tried on the owner's phone.
+
+## Round 48 (30 Nov 2026): Knockout Cove, Haymaker's fight-night track
+Owner-approved: Gull Cove becomes **Knockout Cove**, Haymaker's track, dressed for his big fight night. Layout untouched (sim.js,
+TRACK_SEGS, racing line, coins, racers not edited: road, heights, walls, collision, pads, hazards and sections are exactly as before).
+Backups: `world_v12_pre_r48.js`, `game_v11_pre_r48.html`.
+
+### What changed
+- **Name.** Page title "Turbo Loop · Knockout Cove", title screen (KNOCKOUT COVE + "Haymaker's fight night"), results ("Knockout Cove ·
+  Fight Night" under the place), HUD (KNOCKOUT COVE / FIGHT NIGHT under the countdown, gone 2.5 s into the race or at the first drift),
+  every in-world sign (ring-walk gantry, clifftop KNOCKOUT COVE GP gantry, the name painted on the clifftop, KNOCKOUT COVE BEACH arch,
+  tram board "1 KNOCKOUT COVE"; the cave banner is now CHAMPION'S CAVE). Internal ids (zone names, `Gull Rock` comments) unchanged.
+- **Sky and light.** Golden-hour sky (gold on the sun side over the sea, rose and violet higher, deep evening blue on the far side, a
+  low sun disc, pink and lilac clouds, warm haze fog). Light colour warmed (hemi 0xffece0 / 0x8a6c60 at 0.56, sun 0xffdeb4 at 0.82, was
+  0xf2f8ff / 0x9a8a6a 0.58 and 0xfff0d8 0.72; the cave keeps its old inside levels). Sun direction unchanged (same shadows). To keep the
+  road readable under warm light: town kerb stones whiter (0xf7f4ee), coin emissive 0x6a4200 -> 0xa66800.
+- **Start straight (the first 5 s).** Gold/red bunting with festoon bulbs on every bunting line, zig-zag festoon strings across the
+  promenade (lowest bulb ~7.3 m), a KNOCKOUT COVE · FIGHT NIGHT banner gantry 60 m ahead of the grid (banner 7.6-11 m up, marquee bulbs),
+  ring ropes (blue/white/red) and padded red/blue corner posts on the crowd barrier, fight-night barrier boards, drop banners and posters
+  on the house fronts, the Southpaw Gym (open bays with six punching bags, its name in lights, a GYM blade sign facing the grid), a
+  harbour billboard (HAYMAKER · THE CHAMP), spectators on two tiers along the sea wall (some holding up signs), the start grandstand in
+  gold and red with GO HAYMAKER! under its roof, flags on the promenade lamps, a giant inflatable boxing glove (about 28 m) on a barge in
+  the harbour (it sways), two searchlights on the barge.
+- **Start/finish = the ring walk.** Padded ring-corner posts (red corner left, blue right) outside the walls, a black truss with gold trim
+  and marquee bulbs, a marquee sign with KNOCKOUT COVE, and the big brass bell hanging under the middle (lip 6.5 m above the road). The
+  truss, sign and bell cast no shadow (no dark band over the grid); the posts do. A HAYMAKER · THE CHAMP gantry at s -104 announces the
+  line from the causeway.
+- **Piazza.** A boxing ring off the road on the left at the far end of the piazza (ring with red/white/blue ropes, corner pads, canvas with
+  the champ emblem, KNOCKOUT COVE skirt), a lighting truss with 8 lamps and light cones, a FIGHT NIGHT marquee backdrop, 4-tier bleachers
+  and a crowd round three sides. The houses on that side (s 418-496) are "ghosts": built as before then removed, so the town's random
+  sequence and every other house stay exactly as they were.
+- **Town, canal, hill.** Fight posters (8 original designs: fight cards vs Major Moss, Bristle and Nova, title fight, Southpaw Gym, DING
+  DING! ROUND TWO!) and cloth drop banners on house fronts above the parapets; banners on the old-town gate and both canal footbridges;
+  the **champion's belt** round the aqueduct over the hill road (red strap on both faces, the gold CHAMPION plate over the crossing, side
+  plates); fight-night boards on the hill and cliff walls (FIGHT NIGHT, HAYMAKER, GLOVES UP!, CORNER CAFE, TURBO TYRES, TITLE FIGHT).
+- **Clifftop to the beach.** Gold/red/white pennants with bulbs along the sea rail, searchlights over the hill and behind the piazza (4
+  sweeping beams in all, additive, fog-free, fading towards the tip), the boardwalk fence as ring ropes (red/white/blue, at heights the
+  wall audit scans) with padded red/blue turnbuckle covers, gold/red beach arch, umbrellas, Ferris-wheel bulbs and awnings in the palette.
+- **Fight bell.** At GO the GO beep plays as before plus a two-strike ring bell ("ding ding", 0.30 s apart), rendered once in plain JS
+  (dome-bell partials 1 / 2.32 / 2.76 / 4.07 / 5.4 / 6.95 on Bb5, the music's key, a detuned twin for shimmer, a 4 ms strike click; 2.2 s,
+  peak 0.9) in the music's last render slice, so nothing is computed on the GO frame. Countdown beeps unchanged. Final-lap sting moved
+  into the new key (Bb D F Bb).
+- **Music: "Knockout Cove"** (original). Funk-brass fight-night strut in **Bb, 124 BPM, 16 bars (31.0 s)**. Bars 1-8 the strut: Bb7 vamp,
+  Eb7 answer, F7 lift; brass-section stabs on the and-of-2 and on 4, a trumpet-style lead riff in call and response, funky octave-popping
+  bass, kick / snare with ghost notes / 16th hats. Bars 9-16 the title-fight chorus: Eb F Gm Bb, Eb F Bb, four-on-the-floor with claps,
+  open hats and crashes, pumping stabs, the lead's hook (drops a third and climbs back by step: G Eb F G, A F G A, then Bb G A Bb up to a
+  C6 peak); bar 16 is a stop-time F7 hit with a tom fill back into bar 1. No rising-triad fanfare, no chugging minor riff. Brass = two
+  detuned PolyBLEP saws through a two-pole lowpass that opens with the attack, a 25-45 cent scoop, vibrato on long notes, a fall on some
+  stabs. Same stems and system as before (R rhythm, C stabs, L lead, H lead an octave up; section mixes, cave lowpass/echo, final-lap
+  x1.06, ducking, levels 0.34 race / 0.22 menus); rendered in 32 half-bar slices (rhythm, then brass).
+- Tools: `design/r48_contrast.js` (road / kerb / wall luminance and WCAG contrast in chase frames, depth-tested; coins vs road, CIELAB dE),
+  `design/r48_music.js` (headless loop render, ebur128 loudness, peaks, seam per section mix), `design/r48_views.js` +
+  `design/r48_beforeafter.py` (fixed viewpoints, before/after sheet), `design/r48_menushot.js` (title / countdown HUD / results in headless
+  Chrome, 844x390 and 390x844). `design/softrender2.js`: reads the light colours from game.html, `GAME_FILE=` renders another version, and
+  now honours each mesh's `castShadow` like three.js (it used to let every opaque material cast, which drew shadows of crowds and of
+  non-casting parts on the road; `SHADOW_ALL=1` restores that).
+
+### Measured (before = round 47 files, after = round 48; same tools, same renderer)
+| metric | before | after |
+|---|---|---|
+| road luminance Y, mean of 14 probes (all sections) | 0.354 | 0.358 |
+| road : kerb contrast, mean (min) | 1.83 (1.07) | 1.87 (1.08) |
+| road : white kerb (80th pct), mean (min) | 2.98 (1.46) | 2.99 (1.49) |
+| road : wall contrast, mean (min) | 2.49 (1.57) | 2.83 (1.75) |
+| coins vs road beside them: CIELAB dE / luminance ratio | 62.5 / 1.12 | 63.3 / 1.51 |
+| middle third, main-pass draw calls / triangles per view (12 race-lap views 13.5-30 s, `r46_drawcost.js`) | 190 / 655k | 199 / 666k (+4.7 % / +1.7 %; round 46 ref 208 / 657k) |
+| whole lap, 29 views every 100 m | 189 / 635k | 200 / 651k (+5.8 % / +2.5 %) |
+| first 5 s (s 0, 50, 100, 150) | 186 / 572k | 201 / 606k (+8 % / +6 %) |
+| busiest view (s 1800, headland looking back over the town) | 381 / 781k | 406 / 836k |
+| whole scene (every mesh and instanced set) | 446 / 889k | 470 / 939k |
+| detail (luma edge), middle third frames 13.5-30 s, mean (lowest) (`r46_sheet.py`) | 26.7 (19.2) round 46 | 26.1 (18.3) |
+- New static parts are merged per region, prints are two atlas meshes for the whole course (lit posters/banners, glowing signs), bulbs
+  one baked set per region (octahedra), the new crowds get a bounding sphere round all their fans so they are culled like the static
+  chunks (r128 never culls an InstancedMesh by itself; without this they cost +67k triangles in every middle-third view) and a lighter
+  fan (~130 triangles). Posters, banners, bulbs, light cones and the belt cast no shadows.
+- Music, per section mix (integrated LUFS over 3 loops / sample peak / seam jump), old calypso -> new: town -15.7 / 1.06 / 0.014 ->
+  **-15.8 / 0.95 / 0.015**; hills -15.0 / 1.16 -> -15.8 / 0.95; cave -16.9 / 0.97 -> -17.3 / 0.90; glide -15.3 / 0.92 -> -16.4 / 0.68;
+  beach -15.4 / 1.11 -> -15.7 / 0.95. Mix targets unchanged (in-game gains not touched); the final gain constant was set so the town mix
+  matches the old loop. Render cost: 32 slices, mean 6.7 ms, longest 20-29 ms (the first slices, JIT warm-up), ~215 ms in all (old: 16
+  slices, mean 9.3 ms, longest 15-17 ms, ~190 ms). Lead pitches verified by FFT (bars 1, 2, 3, 9-15).
+- Checks: test.js 97/97; stubstart 32/32 (2 new: the bell strikes twice on the GO tick 0.3 s apart from a rendered buffer; the course
+  name is in the page and shows under the countdown, still up at GO, gone later); audit 0 drive-through, 0 invisible wall runs, 0 floor
+  mismatches, camera corridor empty; camaudit identical to before in all six modes (bot hidden 1/897, clipping 0/897; weave 0/5, left
+  0/6, right 0/6, medL 0/7, medR 0/6); spherecheck 0 outside (121 chunks). **check.sh: ALL CHECKS OK.**
+- Images: `design/knockout_before_after_r48.jpg` (8 viewpoints: grid, start straight, piazza, hill town, clifftop, cave mouth,
+  boardwalk, causeway), `design/knockout_lap_contact_r48.jpg` (race lap, a frame every 1.5 s), `design/knockout_menus_r48.jpg` (title,
+  countdown HUD, results; phone landscape and portrait). Audio: `design/knockout_start_preview.m4a` (3-2-1 beeps, GO with the two bell
+  strikes, then one loop of the theme, game levels, normalised to about -16 LUFS for listening).
+
+### Not done / open
+- Not seen or heard on a real device (no WebGL or audio here): the bell, the brass timbre, the bulbs' look and the searchlights at
+  phone resolution need the owner's eyes and ears.
+- The clifftop frame at 24 s is the lowest-detail frame of the middle third (18.3, target >= 18); the warm sky is softer than the old blue.
+- Portrait results table: the times column runs off the right edge on a 390 px wide screen (seen in `knockout_menus_r48.jpg`; the
+  table's rows are unchanged this round, so this predates round 48).
