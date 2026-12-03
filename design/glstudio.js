@@ -10,6 +10,8 @@
 // views: front back side side2 persp rear34 rear top chase face face34 faceside behind
 // poses: rest drift driftL hop stretch boost trick0 trick1 sig@<s> win@<s> slump flail dizzy dread1 dread2 glance glanceL
 // three.js is read from /home/claude/vendor/three128 (cloned from GitHub tag r128), racers.js from the project folder.
+// Round 55: GLB=<file.glb> [GLB_ID=jawbreaker] [GLB_CFG='{...}'] puts that puppet model (puppetModel) on the racer in every cell
+// (a cell with builtin: 1 keeps the built-in one).
 'use strict';
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), V = process.env.THREE_DIR || '/home/claude/vendor/three128';
@@ -17,6 +19,10 @@ const IDS = ['jawbreaker', 'ridge', 'clutch', 'noggin', 'talon', 'bulwark', 'ree
 const FACES = ['neutral', 'happy', 'angry', 'scared', 'dizzy', 'effort', 'smug', 'sad'];
 const PAGE = `<!doctype html><html><body style="margin:0;background:#888"><div id="wrap" style="position:relative;display:inline-block"><canvas id="c" style="display:block"></canvas></div>
 <script>${fs.readFileSync(path.join(V, 'build/three.min.js'), 'utf8')}</script><script>${fs.readFileSync(path.join(ROOT, process.env.RACERS || 'racers.js'), 'utf8')}</script>
+<script>${process.env.GLB ? fs.readFileSync(path.join(V, 'examples/js/loaders/GLTFLoader.js'), 'utf8') : ''}</script>
+<script>const GLB64 = ${process.env.GLB ? JSON.stringify(fs.readFileSync(process.env.GLB).toString('base64')) : 'null'}, GLB_ID = ${JSON.stringify(process.env.GLB_ID || 'jawbreaker')}, GLB_CFG = ${process.env.GLB_CFG || '{}'};
+function puppetFor(racer, id, cell) { if (!GLB64 || id !== GLB_ID || (cell && cell.builtin)) return Promise.resolve(null); const b = Uint8Array.from(atob(GLB64), ch => ch.charCodeAt(0)).buffer;
+  return new Promise((res, rej) => new THREE.GLTFLoader().parse(b, '', g => res(puppetModel(racer, g.scene, THREE, GLB_CFG)), rej)); }</script>
 <script>
 const D = Math.PI / 180, cv = document.getElementById('c'), wrap = document.getElementById('wrap');
 const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); R.autoClear = false;
@@ -50,12 +56,13 @@ function view(cam, name, s, asp, zoom, hd) { const d = 6.4, c = new THREE.Vector
   else if (name === 'results') { e = new THREE.Vector3(5.4 * s, 1.75 * s, 3.2 * s); t = new THREE.Vector3(0, 0.95 * s, 0); fov = 34; }
   else throw new Error('view ' + name);
   cam.fov = 2 * Math.atan(Math.tan(fov * D / 2) / zoom) / D; cam.aspect = asp; cam.near = 0.3; cam.far = 200; cam.position.copy(e); cam.up.set(name === 'top' ? 1 : 0, name === 'top' ? 0 : 1, 0); cam.lookAt(t); cam.updateProjectionMatrix(); }
-function drawCell(c) { const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, 0.3, 200), bgc = c.bg == null ? 0xc9c9cd : c.bg;
+async function drawCell(c) { const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 1, 0.3, 200), bgc = c.bg == null ? 0xc9c9cd : c.bg;
   if ((c.light || 'game') === 'select') { scene.add(new THREE.HemisphereLight(0xf2f8ff, 0x8a7a6a, 0.78)); const dl = new THREE.DirectionalLight(0xfff0d8, 0.75); dl.position.set(5, 9, 6); scene.add(dl); }
   else { scene.add(new THREE.HemisphereLight(0xffece0, 0x8a6c60, 0.56)); const sun = new THREE.DirectionalLight(0xffdeb4, 0.82); const sp = c.sun || [-110, 190, 95]; sun.position.set(sp[0] / 12, sp[1] / 12, sp[2] / 12); sun.castShadow = c.shadow !== false; sun.shadow.mapSize.set(1024, 1024); const sc = sun.shadow.camera; sc.left = -5; sc.right = 5; sc.top = 5; sc.bottom = -5; sc.near = 1; sc.far = 60; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; scene.add(sun); }
   if (c.floor !== false) { const fl = new THREE.Mesh(new THREE.CircleGeometry(40, 40), new THREE.MeshLambertMaterial({ color: c.floor == null ? 0xb4b4b8 : c.floor })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl); }
   const holder = new THREE.Group(), body = new THREE.Group(); scene.add(holder); holder.add(body); if (c.yaw) holder.rotation.y = c.yaw * D;
   const racer = buildRacer(c.id, THREE); body.add(racer); racer.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.updateMatrixWorld(true); await puppetFor(racer, c.id, c);
   const A = RACER_ANIM.create(racer); pose(A, racer, body, c.pose, c.face);
   if (c.sil) { const m = new THREE.MeshBasicMaterial({ color: 0x15151c }); racer.traverse(o => { if (o.isMesh) o.material = m; }); }
   scene.updateMatrixWorld(true); const hw = new THREE.Vector3(); racer.userData.head.getWorldPosition(hw); if (c.pose && c.pose !== 'rest') { const r0 = racer.userData.head.userData.rest, dr = racer.userData.driver.userData.rest, sc = racer.scale.x; hw.set((dr.x + r0.x) * sc, (dr.y + r0.y) * sc, 0); }
@@ -65,19 +72,20 @@ function drawCell(c) { const scene = new THREE.Scene(), cam = new THREE.Perspect
   scene.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
 // a clip: one racer kept between frames; clipStart(id, w, h, view, label), then clipFrame(move) for each 1/30 s
 let CL = null;
-function clipStart(id, w, h, vw, label) { cv.width = w; cv.height = h; R.setSize(w, h, false); R.setScissorTest(false); R.setViewport(0, 0, w, h); wrap.querySelectorAll('div').forEach(d => d.remove());
+async function clipStart(id, w, h, vw, label) { cv.width = w; cv.height = h; R.setSize(w, h, false); R.setScissorTest(false); R.setViewport(0, 0, w, h); wrap.querySelectorAll('div').forEach(d => d.remove());
   if (CL) CL.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, w / h, 0.3, 200); scene.add(new THREE.HemisphereLight(0xffece0, 0x8a6c60, 0.56)); const sun = new THREE.DirectionalLight(0xffdeb4, 0.82); sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
   const sc = sun.shadow.camera; sc.left = -5; sc.right = 5; sc.top = 5; sc.bottom = -5; sc.near = 1; sc.far = 60; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; scene.add(sun);
   const I = RACER_INFO[id], fl = new THREE.Mesh(new THREE.CircleGeometry(40, 40), new THREE.MeshLambertMaterial({ color: 0x8f8a84 })); fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; scene.add(fl);
   const body = new THREE.Group(); scene.add(body); const racer = buildRacer(id, THREE); body.add(racer); racer.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  scene.updateMatrixWorld(true); await puppetFor(racer, id);
   const A = RACER_ANIM.create(racer); view(cam, vw || 'results', racer.scale.x, w / h, 0.94); R.setClearColor(new THREE.Color(I.colors.main).lerp(new THREE.Color(0x221833), 0.72), 1);
   const d = document.createElement('div'); d.textContent = label || I.name; d.style.cssText = 'position:absolute;left:0;right:0;top:10px;text-align:center;font:900 26px sans-serif;color:#fff;text-shadow:0 2px 0 #1b1030,0 0 6px #1b1030'; wrap.appendChild(d);
   CL = { scene, cam, body, racer, A, k: kartState({ speed: 0 }) }; for (let i = 0; i < 20; i++) RACER_ANIM.step(A, CL.k, 1 / 60, ctx({ phase: 'title' })); return true; }
 function clipFrame(move) { const { scene, cam, body, racer, A, k } = CL; if (move === 'celebrate') RACER_ANIM.celebrate(A);
   for (let i = 0; i < 2; i++) RACER_ANIM.step(A, k, 1 / 60, ctx({ phase: 'title' })); const K = A.K; body.position.set(0, K.y, K.z); body.rotation.set(K.roll, K.yaw, K.pitch); body.scale.set(K.sx, K.sy, K.sz); RACER_ANIM.apply(A, racer);
   R.clear(); R.render(scene, cam); return A.kind; }
-function sheet(cfg) { cv.width = cfg.W; cv.height = cfg.H; R.setSize(cfg.W, cfg.H, false); R.setScissorTest(false); R.setClearColor(cfg.bg == null ? 0xc9c9cd : cfg.bg, 1); R.clear(); wrap.querySelectorAll('div').forEach(d => d.remove()); for (const c of cfg.cells) drawCell(c); return true; }
+async function sheet(cfg) { cv.width = cfg.W; cv.height = cfg.H; R.setSize(cfg.W, cfg.H, false); R.setScissorTest(false); R.setClearColor(cfg.bg == null ? 0xc9c9cd : cfg.bg, 1); R.clear(); wrap.querySelectorAll('div').forEach(d => d.remove()); for (const c of cfg.cells) await drawCell(c); return true; }
 function stats() { const out = {}; cv.width = 400; cv.height = 300; R.setSize(400, 300, false); R.setScissorTest(false); R.shadowMap.enabled = false;
   for (const id of RACER_IDS) { const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(34, 4 / 3, 0.3, 200); scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 1)); const r = buildRacer(id, THREE); scene.add(r); view(cam, 'persp', 1, 4 / 3);
     let meshes = 0, tris = 0, bones = 0; r.traverse(o => { if (o.isMesh) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); r.userData.driver.traverse(o => { if (!o.isMesh) bones++; });

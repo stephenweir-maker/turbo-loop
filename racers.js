@@ -724,6 +724,7 @@ function swapModel(racer, model, THREE, cfg) {
     root.updateMatrixWorld(true); root.traverse(o => { if (!o.isMesh || !o.geometry || (skip && skip(o))) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const bb = g.boundingBox;
       m.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m); b.expandByPoint(v); } }); return b; };
   if (U.customModel) { U.customModel.parent.remove(U.customModel); U.customModel = null; for (const o of U.customHidden || []) o.visible = true; U.customHidden = null; }
+  U.applyPuppet = null;
   const keep = o => { for (let q = o; q && q !== racer; q = q.parent) if (q.userData && q.userData.keep) return true; return false; };
   const key = whole ? 'racerBox' : 'driverBox', ref = U[key] || (U[key] = boxIn(base, keep));   // built-in shape, measured once
   const holder = new THREE.Group(); holder.name = 'customModel'; base.add(holder); holder.add(model);
@@ -760,6 +761,112 @@ function swapModel(racer, model, THREE, cfg) {
   U.customModel = holder; U.customHidden = hidden; U.customInfo = { part: whole ? 'whole' : 'driver', tris: Math.round(tris), scale: s, head: hb ? hb.name : null, wheels: wl.length >= 2 ? wl.length : 0 }; return holder;
 }
 function swapDriver(racer, model, THREE, cfg) { return swapModel(racer, model, THREE, Object.assign({}, cfg, { part: 'driver' })); }
+// ---------- round 55: puppet racers: the owner's rigged 3D model, moved by the built-in (hidden) rig ----------
+// cfg.part 'puppet' (CUSTOM_RACERS): a rigged GLB with these bone names (glTF node names, no dots): pelvis, spine1, chest, neck, head,
+// jaw, upperarm_L/R, forearm_L/R, hand_L/R, thigh_L/R, shin_L/R, foot_L/R, tail1..tail5 (L = the character's left, +X in glTF; the model
+// faces +Z), and optional eyes: eye_L/R groups on the head bone, each holding lid_ (a cap that turns about its x to close), pupil_ (turns
+// about the eye centre to look; pupilblack_ grows and shrinks) and brow_ (tilts and lifts). The built-in driver stays in the kart, hidden,
+// and RACER_ANIM keeps animating it exactly as before; after each apply() the model copies it (U.applyPuppet): torso -> spine1,
+// head -> head, jaw -> jaw, tail segments -> tail bones (turns relative to the rest pose, in kart space), the arms aim along the
+// built-in upper arm and forearm (so the gloves steer and do every move), and the eyes follow the face channels (blink, look,
+// angry / happy / scared / dizzy). The legs sit in a fixed seated pose. Fitted so the head pivot matches the built-in one.
+// cfg (all optional): scale, x / y / z (metres, kart space), yaw (degrees), jaw (degrees at rest, - closes), tail (degrees the tail is
+// raised), lidK (the lids' rest closure, 0..1), legs: [thigh, shin, foot] directions in kart space ([x forward, y up]).
+function puppetModel(racer, model, THREE, cfg) {
+  cfg = cfg || {}; const U = racer.userData, kart = U.kart, drv = U.driver, hdG = U.head; if (!kart || !drv || !hdG || !model) return null;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  if (U.customModel) { U.customModel.parent.remove(U.customModel); U.customModel = null; for (const o of U.customHidden || []) o.visible = true; U.customHidden = null; }
+  U.applyPuppet = null; U.applyHead = null; U.applyWheels = null;
+  const B = {}, N = {}; model.traverse(o => { if (o.isBone) B[o.name] = o; else if (o.name) N[o.name] = o; });
+  if (!B.pelvis || !B.spine1 || !B.head) return null;
+  const MU = model.userData; if (!MU.bind) { MU.bind = []; model.traverse(o => { if (o.isBone || /^(eye|lid|pupil|pupilblack|brow)_[LR]$/.test(o.name)) MU.bind.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]); }); }
+  for (const [o, p, q, s] of MU.bind) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
+  const holder = new THREE.Group(); holder.name = 'customModel'; kart.add(holder); holder.add(model);
+  holder.rotation.y = Math.PI / 2 + (cfg.yaw || 0) * Math.PI / 180;
+  const V3 = () => new THREE.Vector3(), Q4 = () => new THREE.Quaternion();
+  const kq = Q4(), kqi = Q4(), tq = Q4(), tq2 = Q4(), tv = V3(), tv2 = V3();
+  const kartQ = () => { kart.getWorldQuaternion(kq); kqi.copy(kq).invert(); };
+  const posK = (o, out) => kart.worldToLocal(o.getWorldPosition(out));
+  const quatK = (o, out) => o.getWorldQuaternion(out).premultiply(kqi);
+  // set a bone's orientation in kart space (its children follow)
+  const setK = (b, qk) => { tq.copy(kq).multiply(qk); b.parent.getWorldQuaternion(tq2); b.quaternion.copy(tq2.invert().multiply(tq)); b.updateMatrixWorld(true); };
+  const tails = []; { const hips = U.rig && U.rig.hips; if (hips) { let g = hips; for (;;) { const c = g.children.find(o => !o.isMesh && (U.dangles || []).some(d => d.obj === o)); if (!c) break; tails.push(c); g = c; } } }
+  const jawG = U.face && U.face.jaw;
+  // the built-in rig at rest (its stored rest transforms), in kart space
+  const G = [drv, hdG].concat(jawG ? [jawG] : [], tails), saved = G.map(g => [g.position.clone(), g.rotation.clone()]);
+  for (const g of G) { const r = g.userData.rest; if (r) { g.position.set(r.x, r.y, r.z); g.rotation.set(r.rx, r.ry, r.rz); } }
+  racer.updateMatrixWorld(true); kartQ();
+  const G0 = new Map(G.map(g => [g, quatK(g, Q4()).invert()])), seat = posK(drv, V3()), hp = posK(hdG, V3());
+  G.forEach((g, i) => { g.position.copy(saved[i][0]); g.rotation.copy(saved[i][1]); });
+  // fit: the head pivot over the seat at the built-in height; hips just above the seat
+  racer.updateMatrixWorld(true);
+  const p0 = posK(B.pelvis, V3()), h0 = posK(B.head, V3()), lift = 0.14;
+  const s = (hp.y - seat.y) / Math.max(0.05, h0.y - p0.y + lift) * (cfg.scale || 1); holder.scale.setScalar(s); racer.updateMatrixWorld(true);
+  const p1 = posK(B.pelvis, V3()); holder.position.add(tv.set(seat.x + (cfg.x || 0), seat.y + lift * s + (cfg.y || 0), seat.z + (cfg.z || 0)).sub(p1));
+  racer.updateMatrixWorld(true);
+  // aim helper: turn a bone (kart space) so the direction from it to its child bone points along dir
+  const axisK = (b, out) => { const c = b.children.find(o => o.isBone); if (c) return posK(c, out).sub(posK(b, tv2)).normalize(); quatK(b, tq2); return out.set(0, 1, 0).applyQuaternion(tq2); };
+  const aimK = (b, ax0, q0, dir, out) => out.setFromUnitVectors(ax0, tv.copy(dir).normalize()).multiply(q0);
+  // seated legs
+  const LG = cfg.legs || [[1, -0.25], [0.25, -1], [1, -0.15]];
+  for (const sd of ['L', 'R']) ['thigh_', 'shin_', 'foot_'].forEach((n, i) => { const b = B[n + sd]; if (!b) return; const ax = axisK(b, V3()), q0 = quatK(b, Q4());
+    setK(b, aimK(b, ax, q0, V3().set(LG[i][0], LG[i][1], 0), Q4())); });
+  // rest orientations (kart space) after the seated pose; the tail raised, the jaw closed a little
+  const rq = (b, deg, axis) => { const q = quatK(b, Q4()); if (deg) q.premultiply(Q4().setFromAxisAngle(axis, deg * Math.PI / 180)); return q; };
+  const Z = new THREE.Vector3(0, 0, 1), TB = ['tail1', 'tail2', 'tail3', 'tail4', 'tail5'].map(n => B[n]).filter(Boolean);
+  const M = [[B.spine1, drv], [B.head, hdG]]; if (B.jaw && jawG) M.push([B.jaw, jawG]);
+  TB.forEach((b, i) => { const seg = tails[Math.min(tails.length - 1, Math.floor(i * tails.length / TB.length))]; if (seg) M.push([b, seg]); });
+  const TR = cfg.tail || [6, 15, 24, 33, 42], TS = cfg.tailScale || [1, 0.92, 0.92, 0.9, 0.9];   // the tail curls up behind him and tapers (it is longer than the built-in one)
+  TB.forEach((b, i) => { b.scale.multiplyScalar(TS[i] == null ? 1 : TS[i]); });
+  const Q0 = new Map(M.map(([b]) => [b, rq(b, b === B.jaw ? -(cfg.jaw == null ? -14 : cfg.jaw) : TB.includes(b) ? -(TR[TB.indexOf(b)] || 0) : 0, Z)]));
+  const AR = [], arms = (U.rig && U.rig.arms) || [];
+  for (const a of arms) { const sd = a.side < 0 ? 'L' : 'R', up = B['upperarm_' + sd], fo = B['forearm_' + sd]; if (!up || !fo) continue;
+    const hd = B['hand_' + sd], ps = posK(up, V3()), pe = posK(fo, V3()), pw = hd ? posK(hd, V3()) : pe.clone();
+    const ua = ps.distanceTo(pe), fa = Math.max(0.01, pe.distanceTo(pw));
+    AR.push({ a, up, fo, o: a.side > 0 ? 11 : 7, sg: a.side, ua, fa, k: (ua + fa) / Math.max(0.05, (a.ua || 0.2) + (a.fa || 0.2)), axU: axisK(up, V3()), qU: quatK(up, Q4()), axF: axisK(fo, V3()), qF: quatK(fo, Q4()) }); }
+  // eyes
+  const EY = []; for (const [sd, sg] of [['L', 1], ['R', -1]]) { const lid = N['lid_' + sd], pu = N['pupil_' + sd]; if (!lid && !pu) continue;
+    const e = { sg, lid, pu, bl: N['pupilblack_' + sd], br: N['brow_' + sd] };
+    if (lid) e.a0 = 2 * Math.atan2(lid.quaternion.x, lid.quaternion.w); if (e.bl) e.bs = e.bl.scale.clone(); if (e.br) e.bp = e.br.position.clone();
+    const ey = N['eye_' + sd]; e.R = 0.085; if (ey) { const m = ey.children.find(o => o.isMesh && /eyeball/.test(o.name)); if (m && m.geometry) { if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); e.R = m.geometry.boundingSphere.radius; } }
+    EY.push(e); }
+  const lidK = cfg.lidK == null ? 0.22 : cfg.lidK;
+  // hide the built-in driver (its groups keep moving: they are the puppet strings)
+  const hidden = []; racer.traverse(o => { if (o.isMesh && o.visible && !holder.getObjectById(o.id) && (isUnder(o, drv) || isUnder(o, U.hands))) { o.visible = false; hidden.push(o); } });
+  function isUnder(o, p) { if (!p) return false; for (let q = o; q; q = q.parent) if (q === p) return true; return false; }
+  // materials as the game draws everything else: Lambert, colours and textures used as they are (the renderer does no sRGB step)
+  if (!MU.lambert && cfg.lambert !== false) { MU.lambert = true; model.traverse(o => { if (!o.isMesh || !o.material) return; const m0 = [].concat(o.material)[0];
+    const c = (m0.color || new THREE.Color(1, 1, 1)).clone(); if (!m0.map && c.convertLinearToSRGB) c.convertLinearToSRGB();
+    const m = new THREE.MeshLambertMaterial({ color: m0.map ? 0xffffff : c, map: m0.map || null, skinning: !!o.isSkinnedMesh });
+    if (m.map) { m.map.encoding = THREE.LinearEncoding; m.map.needsUpdate = true; }
+    if (m0.emissive && (m0.emissive.r + m0.emissive.g + m0.emissive.b) > 0.3) m.emissive = new THREE.Color(1, 1, 1);
+    m.color.multiplyScalar(cfg.bright || 1.06); o.material = m; }); }
+  model.traverse(o => { if (o.isMesh) { o.castShadow = true; if (o.isSkinnedMesh) o.frustumCulled = false; } });
+  const w1 = V3(), w2 = V3(), w3 = V3(), w4 = V3(), qd = Q4(), qa = Q4(), qn = Q4();
+  U.applyPuppet = A => {
+    kartQ();
+    for (const [b, g] of M) { quatK(g, qd).multiply(G0.get(g)); setK(b, qa.copy(qd).multiply(Q0.get(b))); }   // turn relative to rest
+    for (const r of AR) { const a = r.a, P = A.P, hw = P ? clamp(P[r.o + 3] || 0, 0, 1) : 0;
+      posK(a.up, w1); posK(a.hand, w3); posK(r.up, w2);                                      // built-in shoulder, built-in hand, our shoulder
+      w4.copy(w3).sub(w1).multiplyScalar(r.k).add(w2); w3.lerp(w4, hw);                 // pose moves: the same offset from our own shoulder
+      const ua = r.ua, fa = r.fa; w4.copy(w3).sub(w2); const dd = clamp(w4.length(), Math.abs(ua - fa) + 1e-3, (ua + fa) * 0.999); w4.normalize();
+      const x = (ua * ua - fa * fa + dd * dd) / (2 * dd), hh = Math.sqrt(Math.max(0, ua * ua - x * x));
+      w1.set(-0.25, -0.6, r.sg * 0.75); w1.addScaledVector(w4, -w1.dot(w4)); if (w1.lengthSq() < 1e-8) w1.set(0, -1, 0); w1.normalize();   // elbow: down and out
+      const ex = w2.x + w4.x * x + w1.x * hh, ey = w2.y + w4.y * x + w1.y * hh, ez = w2.z + w4.z * x + w1.z * hh;
+      setK(r.up, aimK(r.up, r.axU, r.qU, w1.set(ex - w2.x, ey - w2.y, ez - w2.z), qn));
+      setK(r.fo, aimK(r.fo, r.axF, r.qF, w1.set(w2.x + w4.x * dd - ex, w2.y + w4.y * dd - ey, w2.z + w4.z * dd - ez), qn)); }
+    if (!EY.length || !A) return;
+    const F = A.F, P = A.P; if (!F) return; const dz = A.faceName === 'dizzy' ? 1 : 0, om = (A.t || 0) * 9;
+    const cl = Math.min(1, Math.max(F[2] < 0 ? lidK : F[2], A.blink > 0 ? 1 : 0)), yaw = 0.35 * (P ? P[4] : 0) + dz * 0.3 * Math.cos(om), pit = clamp(F[4], -0.4, 0.4) + dz * 0.3 * Math.sin(om);
+    for (const e of EY) {
+      if (e.lid) { const a = cl <= lidK ? e.a0 - (lidK - cl) / Math.max(0.01, lidK) * 0.45 : e.a0 + (cl - lidK) / (1 - lidK) * (1.6 - e.a0); e.lid.rotation.set(a, 0, -e.sg * clamp(F[0], -0.6, 0.8) * 0.5, 'ZYX'); }
+      if (e.pu) e.pu.rotation.set(-pit, yaw, 0, 'YXZ');
+      if (e.bl && e.bs) e.bl.scale.copy(e.bs).multiplyScalar(F[3] || 1);
+      if (e.br && e.bp) { const up = e.sg < 0 ? (F[8] || 0) : 0; e.br.rotation.set(0, 0, -e.sg * ((F[0] || 0) - up)); e.br.position.y = e.bp.y + e.R * ((F[1] || 0) * 1.5 + up * 0.5); } } };
+  let tris = 0; model.traverse(o => { if (o.isMesh && o.geometry) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  U.customModel = holder; U.customHidden = hidden; U.customInfo = { part: 'puppet', tris: Math.round(tris), scale: s, head: 'head', wheels: 0, eyes: EY.length, tail: TB.length + '/' + tails.length, arms: AR.length };
+  return holder;
+}
 
 // =====================================================================================================================================
 // Round 51: kart and driver animation. Purely visual: everything is driven from the sim's kart state and events, nothing here
@@ -1042,6 +1149,7 @@ const RACER_ANIM = (() => {
       const jw = fc.jaw; if (jw && jw.userData.rest) { const u = jw.userData; jw.rotation.z = u.rest.rz - clamp((u.k0 || 0) + F[9] + Pp[19], 0, 1.15) * (u.open || 0.5); }   // round 52: the jaw opens
       const CO = fc.corners || EMPTY; for (let gi = 0; gi < CO.length; gi++) { const g = CO[gi], u = g.userData; if (!u.rest) continue; g.rotation.z = u.rest.rz - clamp(F[6], -1.2, 1.6) * 0.42 - (u.s || 1) * F[7] * 0.9; } } // mouth corners: up for a smile, down for a frown, one up for a smirk
     const ds = A.dst; for (let i = 0; i < A.dangles.length; i++) { const dg = A.dangles[i], r = dg.obj.userData.rest; if (!r) continue; if (dg.ax === 'y') dg.obj.rotation.y = r.ry + ds[i * 4]; else dg.obj.rotation.x = r.rx + ds[i * 4]; dg.obj.rotation.z = r.rz + (dg.sz || 1) * ds[i * 4 + 2]; }
+    if (U.applyPuppet) U.applyPuppet(A);   // round 55: a puppet model copies the (hidden) built-in rig
   }
   return { create, event, react, celebrate, step, apply, compile, evalMove, fitOf, CAP, FACES, FACE_IDS, KINDS, NCH, T_HIT, T_FLAIL, T_CELEB, GAP_REACT, GAP_CELEB };
 })();

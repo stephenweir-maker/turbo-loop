@@ -183,6 +183,27 @@ shift 0.000 m); driver-only swap with a rigged sample character (CesiumMan): sea
 neck bone and rotating exactly about the kart's up axis. No CSP violations. Not yet tried inside the real artifact frame (do it
 with his first model). The offline soft renderer (`design/softrender2.js`) still draws the built-in racers.
 
+### Puppet racers (round 55, 3 Dec 2026): the owner's rigged 3D Jawbreaker
+`CUSTOM_RACERS.jawbreaker = { file: 'racers/jawbreaker.glb', part: 'puppet' }`. The model (made on the owner's PC: TRELLIS.2 in
+ComfyUI from the approved anchor picture, rigged in Blender; job log in `D:\GameDev\projects\turbo-loop\jawbreaker\JOB_LOG.md`)
+is driven by the built-in Jawbreaker, which stays in the kart hidden and keeps animating exactly as before (`puppetModel` in racers.js,
+`U.applyPuppet` called at the end of `RACER_ANIM.apply`):
+- torso -> `spine1`, head -> `head`, jaw -> `jaw`, the 3 tail segments -> `tail1..5` (turns relative to rest, in kart space);
+- arms: two-bone IK with the model's own arm lengths to the built-in hand target (on the wheel; for moves the built-in
+  shoulder-to-hand offset is applied from the model's own shoulder, scaled by arm length); elbows down and out;
+- legs: fixed seated pose; tail curled up (6-42 deg per bone) and tapered (the 3D tail is longer than the built-in one);
+- eyes (`eye_L/R` groups on the head bone with `lid_`, `pupil_`, `pupilblack_`, `brow_`): blink and lid closure from F[2]/A.blink,
+  angry/sad lid tilt and brow tilt from F[0], brow lift F[1] (+ one brow F[8]), pupil size F[3], look up/down F[4], eyes lead the head
+  turn, dizzy circles;
+- materials turned into Lambert with textures used as-is (the renderer does no sRGB step), colours x1.06;
+- fit: head pivot at the built-in head height, hips 0.14 m (model) above the seat; cfg: scale, x/y/z, yaw, jaw (rest, deg), tail
+  (array of raise angles), tailScale, lidK, legs, bright, lambert.
+The racer select preview gets a second copy of the model. Phone file: 33k triangles, 24 bones, one 1024 texture, 1.75 MB.
+Draw calls go down (513 vs 571 on the title view; the built-in player racer is many meshes), triangles +52k (with shadows).
+Tools: `GLB=racers/jawbreaker.glb node design/glstudio.js out.png poses|faces jawbreaker`, `BASE=http://127.0.0.1:8080 node
+design/r55_closeup.js /tmp/c` (needs `node tools/serve.js`), `BASE=... node design/realgl.js` (realgl now takes BASE so racers/*.glb load).
+Clip: `design/jawbreaker3d_r55.mp4` (select screen, countdown, 9 s of racing, game audio).
+
 ## Animations (round 51, 30 Nov 2026; poses and face parts refitted to the dinosaurs in round 52)
 Owner's brief: "lively but tidier, like MK8", then "animated like Crash Team Racing and Mario Kart 8 and 9 (World)" (`design/anim_reference_r51.md`).
 **Purely visual:** everything is driven by the sim's kart state and events (`kart.events`, `speed`, `mode`, `driftDir`, `steer`, `jump`, `vy`,

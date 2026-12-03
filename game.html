@@ -262,19 +262,24 @@ function syncRivals() { const ids = rivalIds(PLAYER_ID); ids.forEach((id, n) => 
 // player), ridge, clutch, noggin, talon, bulwark, reed, tex (the round 47 animal ids still work: haymaker, moss, nova,
 // dunkley, fennec, bristle, thistle, dusty mean the same racers). A model goes on that racer whether the player picked it
 // or it is a CPU rival, and follows it when the player changes racer. Everything except file is optional (see swapModel in racers.js):
-// part 'whole' (default: the model is kart + racer) or 'driver' (only the dinosaur, seated in the built-in kart),
+// part 'whole' (default: the model is kart + racer) or 'driver' (only the dinosaur, seated in the built-in kart) or 'puppet' (a rigged
+// dinosaur with our bone names that copies the hidden built-in driver every frame: arms, head, jaw, tail, eyes; see puppetModel in racers.js),
 // fit 'length' | 'width' | 'height', height in metres, scale, yaw in degrees, x/y/z nudges in metres, head = bone name.
 // Wheels spin and steer if the model has separate wheel meshes (names containing wheel / tire / tyre).
 // If a file is missing or fails to load, that racer keeps the built-in one. Add ?builtin to the page URL to ignore them.
 const CUSTOM_RACERS = {
+  jawbreaker: { file: 'racers/jawbreaker.glb', part: 'puppet' },   // round 55: the owner's 3D Jawbreaker (made on his PC with TRELLIS.2 + Blender), moved by the built-in rig
   // jawbreaker: { file: 'racers/jawbreaker.glb' },
   // ridge: { file: 'racers/ridge.glb', yaw: 0, scale: 1, x: 0, y: 0, z: 0, head: 'Head' },
   // tex: { file: 'racers/tex-driver.glb', part: 'driver' },
 };
 const customLoaded = {}; // racer id -> { scene, cfg } once its GLB has loaded
+const customPreview = {}; // round 55: racer id -> { scene, cfg }: a second copy of a puppet model for the select preview
+function puppetOnPreview(id) { const m = SEL.models && SEL.models[id], c = customPreview[id]; if (!m || !c || m.userData.customModel) return;
+  try { m.updateMatrixWorld(true); if (puppetModel(m, c.scene, THREE, c.cfg)) RACER_ANIM.apply(RACER_ANIM.create(m), m, { noWheels: true }); } catch (e) { console.warn('preview model', e && e.message); } }
 function racerModel(id) { return id === PLAYER_ID ? RACER : (rivals.find(r => r.id === id) || {}).model; }
 function applyCustom(id) { const c = customLoaded[id], target = racerModel(id); if (!c || !target) return false;
-  const cm = target.userData.customModel; if (cm && cm.children[0] === c.scene) return true; return !!swapModel(target, c.scene, THREE, c.cfg); }
+  const cm = target.userData.customModel; if (cm && cm.children[0] === c.scene) return true; return !!(c.cfg && c.cfg.part === 'puppet' ? puppetModel : swapModel)(target, c.scene, THREE, c.cfg); }
 function applyCustomAll() { for (const id in customLoaded) applyCustom(id); }
 // GLB textures are decoded straight from the file with createImageBitmap (no blob: URLs, which the artifact page may block)
 function glbTexturePlugin(parser) { return { name: 'TL_embedded_textures', loadTexture(ti) {
@@ -283,14 +288,20 @@ function glbTexturePlugin(parser) { return { name: 'TL_embedded_textures', loadT
     const t = new THREE.CanvasTexture(bmp); t.flipY = false; if (tex.name) t.name = tex.name; const sm = (J.samplers || [])[tex.sampler] || {};
     const WR = { 33071: THREE.ClampToEdgeWrapping, 33648: THREE.MirroredRepeatWrapping, 10497: THREE.RepeatWrapping }, FL = { 9728: THREE.NearestFilter, 9729: THREE.LinearFilter, 9984: THREE.NearestMipmapNearestFilter, 9985: THREE.LinearMipmapNearestFilter, 9986: THREE.NearestMipmapLinearFilter, 9987: THREE.LinearMipmapLinearFilter };
     t.magFilter = FL[sm.magFilter] || THREE.LinearFilter; t.minFilter = FL[sm.minFilter] || THREE.LinearMipmapLinearFilter; t.wrapS = WR[sm.wrapS] || THREE.RepeatWrapping; t.wrapT = WR[sm.wrapT] || THREE.RepeatWrapping; return t; }); } }; }
+// round 55: racers/<id>.glb.js (made by tools/build.js) holds the model as base64, for hosts that cannot serve .glb (the claude.ai artifact)
+function glbFromScript(src, key) { return new Promise((res, rej) => { const done = () => { const b = (window.TL_GLB || {})[key]; if (!b) return rej(new Error('no model in ' + src));
+    const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); delete window.TL_GLB[key]; res(u.buffer); };
+  if (window.TL_GLB && window.TL_GLB[key]) return done(); const sc = document.createElement('script'); sc.src = src; sc.onload = done; sc.onerror = () => rej(new Error('could not load ' + src)); document.head.appendChild(sc); }); }
 function loadCustomDrivers() {
-  const list = Object.entries(CUSTOM_RACERS).filter(([, c]) => c && c.file); if (!list.length || /[?&]builtin\b/.test(location.search)) return;
+  const list = Object.entries(CUSTOM_RACERS).filter(([, c]) => c && c.file); if (!list.length || /[?&]builtin\b/.test(location.search) || typeof fetch !== 'function') return;
   const go = () => { const loader = new THREE.GLTFLoader(); loader.register(glbTexturePlugin);
-    for (const [id0, cfg] of list) { const id = racerId(id0) || id0; fetch(cfg.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-      .then(buf => new Promise((res, rej) => loader.parse(buf, '', res, rej)))
+    for (const [id0, cfg] of list) { const id = racerId(id0) || id0; let buf = null; fetch(cfg.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+      .catch(e => /\.glb$/i.test(cfg.file) ? glbFromScript(cfg.file + '.js', cfg.file.split('/').pop().replace(/\.glb$/i, '')) : Promise.reject(e))   // round 55: the artifact host serves the model as a script
+      .then(b => new Promise((res, rej) => { buf = b; loader.parse(b, '', res, rej); }))
       .then(gltf => { if (!racerModel(id)) throw new Error('no racer called ' + id);
         gltf.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.metalness > 0.3) m.metalness = 0.3; }); // un-lit metal looks black without an environment map
         customLoaded[id] = { scene: gltf.scene, cfg }; if (!applyCustom(id)) { delete customLoaded[id]; throw new Error('no geometry'); } const I = racerModel(id).userData.customInfo;
+        if (cfg.part === 'puppet') loader.parse(buf, '', g2 => { customPreview[id] = { scene: g2.scene, cfg }; puppetOnPreview(id); }, () => {});   // round 55: a second copy for the racer select preview
         console.log('custom racer', id, I.part, I.tris + ' triangles', 'scale ' + I.scale.toFixed(3), I.head ? 'head bone ' + I.head : 'no head bone', I.wheels ? I.wheels + ' wheels' : 'wheels part of the body'); if (I.tris > 50000) console.warn('custom racer', id, 'is heavy for phones (' + I.tris + ' triangles; aim for 15-30k)'); })
       .catch(e => console.warn('custom racer', id, 'kept the built-in one:', e && e.message || e)); } };
   if (THREE.GLTFLoader) go(); else { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'; sc.onload = go; sc.onerror = () => console.warn('custom racers: the GLB loader could not load, kept the built-in racers'); document.head.appendChild(sc); } }
@@ -874,7 +885,7 @@ function selInit() { if (SEL.scene) return; try {
   const disc = new THREE.Mesh(new THREE.CircleGeometry(2.1, 40), new THREE.MeshBasicMaterial({ color: 0x1b1030, transparent: true, opacity: 0.3, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.005; SEL.scene.add(disc);
   SEL.r = new THREE.WebGLRenderer({ canvas: el('selPrev'), antialias: true, alpha: true }); SEL.r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); SEL.r.setClearColor(0x000000, 0);
 } catch (e) { SEL.r = null; } }
-function selShow(id) { if (!SEL.turn) return; if (!SEL.models[id]) { const m = buildRacer(id, THREE); SEL.turn.add(m); SEL.models[id] = m; } // built once, then kept
+function selShow(id) { if (!SEL.turn) return; if (!SEL.models[id]) { const m = buildRacer(id, THREE); SEL.turn.add(m); SEL.models[id] = m; puppetOnPreview(id); } // built once, then kept
   for (const k in SEL.models) SEL.models[k].visible = k === id; }
 function selHighlight(i) { const n = SEL.list.length; if (!n) return; SEL.idx = ((i % n) + n) % n; const id = SEL.list[SEL.idx], I = RACER_INFO[id];
   SEL.list.forEach((q, j) => { const c = SEL.cards[q]; if (c && c.classList) c.classList.toggle('on', j === SEL.idx); });

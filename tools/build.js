@@ -26,6 +26,8 @@ if (fs.existsSync(rdir)) {
   for (const f of fs.readdirSync(rdir)) if (/\.(glb|gltf|bin|png|jpe?g|webp)$/i.test(f)) {
     fs.mkdirSync(path.join(dist, 'racers'), { recursive: true });
     fs.copyFileSync(path.join(rdir, f), path.join(dist, 'racers', f)); models++;
+    // round 55: also as a script (the claude.ai artifact host cannot serve .glb files): racers/<id>.glb.js sets TL_GLB['<id>'] to base64
+    if (/\.glb$/i.test(f)) { const id = f.replace(/\.glb$/i, ''); fs.writeFileSync(path.join(dist, 'racers', f + '.js'), `(window.TL_GLB = window.TL_GLB || {})[${JSON.stringify(id)}] = ${JSON.stringify(fs.readFileSync(path.join(rdir, f)).toString('base64'))};\n`); }
   }
 }
 

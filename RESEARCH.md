@@ -1234,3 +1234,16 @@ and the house bones: the gulls (30 meshes -> 1 instanced set), the tram (25 -> 3
   distance, by design), the double-sided fronds, frame rate. Triangles and draw calls per view are within budget on both measures.
 - The clip and the images use the fallback font (no web font in the test browser).
 - `/home/claude/export_repo.sh` was not read or changed; no new file is inlined into the game (only world.js changed).
+
+
+## Round 55 (3 Dec 2026): the 3D Jawbreaker in the game
+Owner: "his eyes need to be more expressive and human and cartoon like. not black. can you bring this model over to the mobile version?"
+- Eyes: separate parts on the head bone (white eyeball, brown iris 0x8a4a1a family, black pupil, glint, skin-coloured upper lid cap,
+  brown brow), built in Blender (`jb13_eyes.py`, settings in `eye_params.json`). The first try let the iris poke through the closed lid
+  (iris outside the lid radius) and scaled the whole pupil group (iris sank into the eyeball): fixed.
+- Phone model: Blender's collapse decimation of this TRELLIS mesh below ~60k makes long slivers (edge p99 0.32 m, max 1.6 m) from
+  both the 60k body and the 700k original. Fixed by re-running TRELLIS.2 in ComfyUI with DecimateMesh 30000 BEFORE unwrap and bake
+  (same seeds = same model, 96 s), then copying weights from the rigged 60k body (Data Transfer, nearest face). Clean: edge max 0.17 m.
+- In three.js r128 the GLB textures are sRGB-decoded but the renderer writes linear, so the model looked dark brown: puppet materials
+  are Lambert with LinearEncoding maps, like the rest of the game.
+- realgl.js loads over HTTP (BASE) because fetch() of racers/*.glb fails on file://.

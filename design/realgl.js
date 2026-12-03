@@ -11,12 +11,12 @@ const OUT = process.argv[2] || '/tmp/realgl', SECS = +(process.argv[3] || 14), H
   const p = await b.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1 });
   const errs = [], warns = [];
   p.on('pageerror', e => errs.push('PAGEERROR ' + String(e.message).slice(0, 300)));
-  p.on('console', m => { const t = m.text(); if (m.type() === 'error') errs.push('CONSOLE ' + t.slice(0, 300)); else if (m.type() === 'warning' && /THREE|WebGL/i.test(t)) warns.push(t.slice(0, 200)); });
+  p.on('console', m => { const t = m.text(); if (/custom racer/.test(t)) console.log('LOG', t.slice(0, 300)); if (m.type() === 'error') errs.push('CONSOLE ' + t.slice(0, 300)); else if (m.type() === 'warning' && /THREE|WebGL/i.test(t)) warns.push(t.slice(0, 200)); });
   await p.route('**/*', r => { const u = r.request().url();
     if (/three(\.min)?\.js/.test(u) && /cdnjs|jsdelivr|unpkg/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(V, 'build/three.min.js')) });
     if (/GLTFLoader\.js/.test(u)) return r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(V, 'examples/js/loaders/GLTFLoader.js')) });
-    if (/^https?:/.test(u)) return r.fulfill({ status: 204, body: '' }); return r.continue(); }); // fonts etc.: empty reply, not an error
-  await p.goto('file://' + path.join(ROOT, 'dist/index.html') + HASH);
+    if (/^https?:/.test(u) && !/^https?:\/\/(127\.0\.0\.1|localhost)/.test(u)) return r.fulfill({ status: 204, body: '' }); return r.continue(); }); // fonts etc.: empty reply, not an error
+  await p.goto((process.env.BASE ? process.env.BASE + '/index.html' : 'file://' + path.join(ROOT, 'dist/index.html')) + HASH);   // BASE=http://127.0.0.1:8080 to fetch racers/*.glb
   await p.waitForTimeout(2500);
   if (process.env.EVAL) { try { console.log('EVAL ->', JSON.stringify(await p.evaluate(process.env.EVAL))); } catch (e) { errs.push('EVAL ' + String(e.message).slice(0, 300)); } }
   const info0 = await p.evaluate(() => { const c = document.querySelector('canvas'); let gl = null; try { gl = c && (c.getContext('webgl2') || c.getContext('webgl')); } catch (e) {} return { three: typeof THREE !== 'undefined' ? THREE.REVISION : null, game: !!window.__game, canvas: c ? [c.width, c.height] : null, phase: window.__game && window.__game.state && window.__game.state.phase }; });
