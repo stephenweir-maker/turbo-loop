@@ -659,3 +659,578 @@ edited. Backups: `world_v13_pre_r49.js`, `game_v12_pre_r49.html`.
 - Not seen on a real phone: the mipmapped rock texture will be softer than the soft render (nearest sampling flatters it), the polygon
   offset on the decals, the pool ripple and the additive light.
 - The low road sees only the last arch of the sea window (the rock between the lanes hides the rest).
+
+## Round 50 (30 Nov 2026): items
+Owner-approved brief: ten original items (at least one per hero), two slots, MK8-style odds and rules (mk8 expert skill section 6), the
+race host decides every outcome. Full reference: `ITEMS.md`. Backups: `game_v13_pre_r50.html`, `sim_v15_pre_r50.js`, `build_pre_r50.sh`,
+`tools_build_pre_r50.js`, `test_pre_r50.js`, `stubstart_pre_r50.js`, `stublap_pre_r50.js`, `check_pre_r50.sh`.
+
+### What changed
+- **`items.js` (new, pure logic, inlined at `/*ITEMS*/`).** `ITEMS.create` / `ITEMS.step(state, karts, track, dt, rng, input)`: boxes,
+  roulette, odds, two slots, uses, projectiles (Homing Glove, Title Shot, Tumbleweed), traps (Donut), effects, hits, held shields,
+  steals, blasts and the CPUs' button presses, all in plain objects, every fixed 60 Hz tick, seeded RNG (mulberry32) passed in.
+  No three.js, DOM or `Math.random`. Coins drop through `coinLose`.
+- **`itemart.js` (new, inlined at `/*ITEMART*/`).** Item box (canvas crate: red frame, brass rivets, red star, gold raised fist), Homing Glove
+  (red glove, white cuff, gold band, rocket nozzle and fins), Title Shot (the same at 2.4x in gold with a red cuff and badge), Supply Drop
+  crate under an orange-and-white parachute, Nitro can, glazed Donut with sprinkles, Tumbleweed (seven tangled stems round a core), Gong in a
+  red lacquer frame, shockwave ring, rocket flame, Full Charge aura, Spy Cloak shimmer. Each merged into one vertex-coloured geometry;
+  game.html draws each type as one InstancedMesh (12 pools, frustum culling off, no shadows). HUD icons drawn on canvas.
+- **`game.html`.** The host: `itemTick` after the karts, rivals and coins; `itemEvent` (sounds, callouts, confetti and puffs from the
+  existing particle pools, rumble, coin HUD, slow-mo flash); `drawItems` (pooled, nothing created per frame); two slots top-left under the
+  place (`#islots`); ITEM button (`#bItem`, 74 px, right 150 / bottom 120); X key; gamepad L / ZL / LB / LT now fire items (they used to
+  drift as well; R / ZR drift); item spins turn the kart three times and end facing forward (`k.spinDur`); invincible karts flash; cloaked
+  karts go translucent (shared translucent rival materials; translucent copies of the player's own made once); glove / Title Shot warnings
+  (rising beeps, GLOVE INCOMING! / TITLE SHOT ON YOU!); `#flash` overlay; title-screen control text (X item, L / ZL item, tap ITEM).
+- **`sim.js`.** `bumpKarts` skips a cloaked kart (`k.ghost`). Nothing else.
+- **Builds.** `/*ITEMS*/` and `/*ITEMART*/` in `build.sh` and `tools/build.js` (PARTS).
+- **Box rows** (s 253 / 803 / 1595 / 2455, 29 boxes, a box every ~3 m across the road): straights before corners, after landings, no drift
+  entries. The first row is reached 4.3 s after GO with a rocket start, 5.2 s without (from the back of the grid).
+
+### Tuning decisions made while measuring (not in the brief; flagged for the owner)
+- Box spacing 3.5 m -> 3.0 m (a solo CPU line missed 13 of 84 row passes at 3.5 m, 5 at 3.0 m).
+- Odds rows re-weighted once from my first draft: some Nitro and Tumbleweed weight moved to Homing Glove and Donut in the front, middle and
+  back rows (Nitro never hits; a Donut hits ~0.7 times per use, a Tumbleweed ~0.2). "Who mostly gets it" unchanged.
+- CPU fallbacks: a Homing Glove held 10 s fires at a target up to 200 m ahead (still catchable in its 7 s life); a Gong held 10 s fires with
+  1 kart in range; a Tumbleweed waits up to 2.5 s for someone ahead in line before rolling it anyway.
+- Anti-sandbag does not count a kart that is spinning, invincible, just off a wall or in the first 6 s as "slowing hard" or "stopped".
+- A kart that is down (spinning / flashing) breaks a projectile harmlessly and rolls over a donut; Full Charge breaks both.
+- Supply Drop fills every **empty** slot (two rolls when the other slot is empty; if you still hold something in slot 2 it moves up and
+  only one roll is added).
+- Spy Cloak only steals if you have a free slot; the stolen item is ready at once (no roulette).
+- Extra top callouts: BLOCKED!, ITEM STOLEN!, TITLE SHOT ON YOU! (besides the brief's lines and GLOVE INCOMING!).
+- Rival item uses make their sound when within 45 m; only the Title Shot shows a callout for a rival's use.
+
+### Measured (same tools before and after)
+| measure | before (items off) | after (items on) |
+|---|---|---|
+| rival in view (4-70 m ahead), fast player (planner bot), 20 seeds | 12.2 % (round 45 script, one run: 15 %) | **30.0 %** |
+| ...by lap | 36 / 0 / 0 % | 55 / 22 / 11 % |
+| longest stretch alone, fast player | 106 s | 68 s |
+| fast player wins | 20 / 20 | 16 / 20 |
+| rival in view, CPU-pace player | 69.2 % | 61.2 % |
+| hits per racer per race (fast / CPU-pace player) | 0 | 2.36 / 2.63 |
+| Title Shots per race | 0 | 0.05 (1 in 40 races, max 1) |
+| stuck karts / respawns / unfinished | 0 / 0 / 0 | 0 / 0 / 0 |
+| item draw calls per frame over a 3-lap race (stub) | 0 | mean 3.0, p99 6, max 7 (of 12 types) |
+| main-pass draw calls per view at the box rows, world only (`r46_drawcost.js`) | 144-287, mean 199 | unchanged (items are in game.html, not the world) |
+| THREE objects created per frame (stub demo) | 1.67 | 1.75, all from pre-existing render code (boost-flame colour lerps run more with Nitro); none from item code |
+- Items add one draw call per item type in use. On a typical race view of ~320 calls (~200 world + ~95 your racer + 6-9 per rival in
+  view): +0.9 % on average, +1.9 % at the 99th percentile (6), +2.2 % at the busiest frame (7). Against the world alone at the emptiest
+  row view (144 calls, racers not counted) the busiest frame would be +4.9 %.
+- Title Shots are rare by design: the 724-1711 m band (MK8's 5,500-13,000 units by the skill's ratio method) is ~12-28 s behind; with the
+  formation governor most races never open it. The owner will mostly see it after falling well behind.
+- At equal pace the field spreads a little with items (69 -> 61 %): hits cost ~3 s each and land unevenly.
+
+### Checks
+- test.js 147/147 (50 new: odds table rules, early lock, one Title Shot at a time, Title Shot band and rarity, per-row strong cap,
+  anti-sandbag at a real box (slowed, stopped, reversing, same box), two slots and the roulette, full slots, Supply Drop, Nitro, Triple
+  Nitro, Homing Glove hit and timings, coins, Title Shot and its neighbour, Gong radius, Gong vs Title Shot, Donut, Tumbleweed bounce /
+  time-out / hit, held Donut and Tumbleweed blocks, Spy Cloak steal / Nitro / pass-through / 4 s / glove immunity, Full Charge speed /
+  immunity / 6 s / grass / ram, an 8-kart 3-lap race with items x4).
+- stubstart 37/37 (5 new: slots shown and box rows built; tapping the ITEM button fires a Nitro with "Punch it!" at the top in the racer's
+  colour; holding ITEM trails a Donut and releasing drops it behind; gamepad L fires and no longer drifts, X fires; #demo 45 s with items).
+- audit (0 / 0 / 0) and camaudit (hidden 1/897, clipping 0/897) unchanged: items are not walls or floors.
+- Images: `design/items_r50.jpg` (phone HUD landscape and upright, box row, every model / effect, icons), `design/items_race_r50.jpg`
+  (11 chase views of items in action with 2x insets; the Title Shot landing with the slow-mo flash).
+
+### Not done / open
+- Not seen, heard or felt on a real phone (no WebGL or audio here): the stabs, the flash, the button reach, the frame rate.
+- `/home/claude/export_repo.sh` was not read or changed: if it copies a fixed file list, it needs `items.js` and `itemart.js`.
+
+## Round 51 (30 Nov 2026): kart and driver animations
+Owner-approved brief: karts and drivers much more animated, "lively but tidier, like MK8", for the player and all 7 rivals; mid-round the
+owner widened it to "animated like Crash Team Racing and Mario Kart 8 and 9" (`design/anim_reference_r51.md`: a step more cartoony kart
+motion, faces, race reactions, two tricks per hero, secondary motion, podium moment), and the producer asked for everything to be generic
+and data-driven because the racers become dinosaurs next round. Full reference and the builder contract: RACERS.md "Animations".
+Backups: `game_v14_pre_r51.html`, `racers_v2_pre_r51.js`.
+
+### What changed
+- **`racers.js`.** Kit: two-segment arms (upper-arm, forearm with a merged elbow ball, hand) in the driver's `hands` group, posed by
+  two-bone IK every frame (rest pose on the wheel at build); eyes made of brow / lid / pupil groups; mouths in groups; `K.dangle`, `K.tag`
+  (hat, tie), `K.prop`. Builders: Dunkley's donut and Nova's two-finger props, Fennec's bow tie group, Dusty's mouth group, hats tagged
+  (Moss, Dunkley, Dusty), ears as dangles (Haymaker, Nova, Fennec, Bristle). New: `RACER_POSES` (per-hero tricks x2 and signature
+  moves, generic joint targets), `RACER_ANIM` (the engine), `skinDriver` (rivals).
+- **`game.html`.** The old squash / lean / suspension / driver code replaced by `RACER_ANIM.step` + `apply` for the player and every
+  rival; sim and item events fed in (`event`, `celebrate` on an item hit by that racer, including a Title Shot that spins someone);
+  `animTick` once per sim tick (places, close passes -> glare / grin / podium celebration, Homing Glove / Title Shot threats -> dread,
+  karts beside / behind); exhaust puffs on revs from each racer's own pipes (no allocation); dizzy stars (one InstancedMesh, 24 stars,
+  only while someone is dizzy); rivals: driver skinned (`RIVAL_MAT.litS/flatS`, `skinning: true` as r128 needs, cloak variants), kart
+  motion on the root; results: the camera swings (0.9 s) to a front three-quarter view of the player's kart (landscape 5.4 m ahead, 3.2 m
+  right, 1.75 m up, fov 34, hero on the left; upright 8.0 / 4.7 / 2.6 m, fov 44, hero at the top), the results panel moved beside / below
+  the hero (`#resBox`), and the player now brakes to a stop on the results instead of reversing at up to 7 m/s (menu input only).
+- **Kept:** the trick barrel roll, the item spin (three turns), the glider, the side look at a kart beside, the race camera (it follows
+  the sim's position and travel line; nothing animated is a parent of it).
+
+### Amplitudes and timings (caps raised a little towards Mario Kart World on the owner's ask)
+| | value |
+|---|---|
+| hop | crouch 13 % in frames 1-2 (0.045 s), stretch +16 % by 0.1 s, spring 3.4 Hz / 0.32 |
+| landing splat | 7 % + 1.1 % per m/s of fall (hop 10 %, 12 m/s jump 17 %), ~5 % rebound, settled 0.4 s |
+| squash / stretch cap | 22 % (was 12 % stretch, 5 % squash) |
+| suspension | 2.1 Hz / 0.45 height, 2.4 Hz / 0.5 pitch, settles 0.4-0.6 s; per-wheel travel up to 10 cm (the body drops onto the outside wheels in a drift; 6 cm droop in the air) |
+| drift lean | 11-13 deg to the outside (cap 14; was 2.9), rear swings out 4 deg; grip 4.5 deg (cap 5; was 1.7) |
+| pitch | +3 deg hard acceleration, -3 deg braking, wheelie 7.5 deg for the first 0.3 s of any boost (cap 8), air: jump arc x0.8 + 5 deg tuck before landing (cap 15) |
+| countdown | shudder 0.35 + 0.2 deg at 23 / 31 Hz; revving rocks 2.6 deg at 5.2 Hz within 0.4 s; a puff every 0.27 s of revving |
+| driver | lean into corners 12 deg (cap 15), head counter-tilt 35 %; glance back 105 deg for 0.8 s (a kart within 12 m behind, 4.5 s apart) |
+| hit | flail 0.6 s, dizzy 1.0 s with 3 orbiting stars, body wobble 3 Hz ~4-7 deg |
+| celebration | 0.8 s signature move, at most one every 4 s; reactions (dread, glare, grin, flinch) at most one every 3 s, none in the first 3 s |
+| results | signature loop 0.8 s + 0.45 s rest (1st-3rd) or slump with a 0.4 Hz sigh (4th+) |
+
+### Measured
+| | before | after |
+|---|---|---|
+| draw calls, player's racer (unmerged) | 89-99, mean 94.9 | 91-101, mean 96.9 (+2: forearms); +1 while Dunkley's donut or Nova's fingers show |
+| draw calls per rival (merged) | 8-9, mean 8.5 | 7-8, mean 7.5 (driver + hands -> one skinned mesh per material) |
+| dizzy stars | - | 1 instanced draw call while any racer is dizzy, 0 otherwise |
+| a normal race view (~200 world + player + ~3 rivals in view, ~320) | | -1 (-0.3 %); at the grid with all 7 rivals in view -5; worst case (no rival in view, a prop and stars) +4 (+1.3 %) |
+| THREE objects created per frame, stub game loop (`design/r51_perf.js`) | demo 1.80, race start 1.00 | demo 1.72, race start 1.00 (the rev puff no longer makes a Color; the animation allocates nothing per frame) |
+| bones per rival driver | - | 18-21 |
+| skinned rival vs unmerged racer, trick pose, all 8 (143k vertices) | - | worst 0.1 mm or less |
+- Not measurable here: frame time on a phone (no WebGL in the sandbox). Per frame the engine does a few hundred multiplies per racer plus
+  the IK (two arms) and the face; it runs for all 8 racers, the pose is written only for rivals within 260 m.
+
+### Checks
+- test.js 205/205 (58 new in `test_anim.js`: hop crouch then stretch, splat by fall speed, rebound and settle, suspension settle, wheelie,
+  brake dip, accel lift, drift and grip lean, per-wheel travel, air pitch and tuck, countdown shudder / rocking / puffs / effort face,
+  hit flail -> dizzy -> stars -> back, wall flinch, celebration rationing, two tricks alternating with the second facing the camera for all
+  8, 8 different tricks and signature moves, podium loop and slump for all 8, props, every face state changes the parts, missing parts
+  skipped, dread / glare / grin and the 3 s rationing, smug boost face, dangles lag and settle, caps under a 60 s fuzz (scale 22 %, roll
+  14 deg, ground pitch 8 deg, air 15 deg), a custom GLB stub (kart motion, head bone, hidden built-in driver left alone), the skinned
+  rival matches the unmerged racer).
+- stubstart 44/44 (7 new: countdown shudder, rev rocking and puffs for the player and the CPUs; the rocket start's wheelie; all 7 rivals
+  animate; a staged close pass: the player glares, the rival grins; a Homing Glove: dread, then flail, dizzy and 3 stars, the thrower
+  celebrates; results: podium camera, signature or slump, no reversing; #demo 45 s with rivals tricking and getting hit, no errors).
+- audit 0 / 0 / 0, camaudit unchanged (hidden 1/897, clipping 0/897), spherecheck 0 outside. **check.sh: ALL CHECKS OK (SCORE 205/205;
+  AUDIT drive-through hits 0, invisible wall runs 0, floor mismatches 0; CAMAUDIT hidden 1/897 frames, clipping 0/897 frames).**
+- Images: `design/anim_kart_r51.jpg` (hop, drift lean, boost wheelie, brake dip, countdown, air: chase-cam size + side or 3/4 view, real
+  sim except the scripted jump), `design/anim_heroes_r51.jpg` (8 heroes: both tricks, signature x2, flail, dizzy, slump),
+  `design/anim_results_r51.jpg` (results at 844x390, 390x844, 360x780: table fits, text 15 / 18 / 16 px, buttons 217x53 / 188x50 or more).
+  Clips (silent, soft render): `design/anim_hop_drift_r51.mp4` (9 s, real time), `design/anim_heroes_r51.mp4` (10 s, each signature move).
+
+### Decisions made while building (for the owner)
+- Grip-turn body lean goes to the outside (suspension roll, as MK8's karts), while the driver leans into the corner.
+- The air pitch moved from the kart root to the body (still follows the arc) with a ground guard: the 5 deg tuck can never put the nose
+  into the road, and on touchdown the kart lands flat with the splat (the first version dipped the nose into the road for a few frames).
+- Results: the player's kart now brakes to a stop instead of reversing (it reversed at up to 7 m/s behind the old results panel).
+- Rivals' steering wheels do not turn (they stay merged in the body; the hands still move as if turning it, and from behind the driver
+  hides the wheel). Skinning is the cheap route the brief allowed: one skinned mesh per material per rival, fewer draw calls than before.
+- Thistle's two tricks, Fennec's earpiece touch, Dunkley's "whoa" palms and the camera-facing pose for every hero are my picks; the
+  slump uses an extra "sad" face state (not in the producer's list).
+- Faces are built into the kit (`K.eyes`), so all 8 current racers got face parts at no mesh cost (lids on 7, mouths on 6).
+
+### Not done / open
+- Not seen on a real device: the skinned rival drivers (three.js r128 skinning with groups as bones, verified only by the maths check and
+  the stub; `?noskin` falls back), the frame rate with 8 animated racers, how the faces read at phone size.
+- The racer select preview still shows the rest pose (no idle animation there).
+- `/home/claude/export_repo.sh` was not read or changed: no new file is inlined into the game this round (`test_anim.js` and the
+  design tools are dev-only).
+
+## Round 51b (30 Nov 2026): first run on the REAL engine (producer check)
+- three.js r128 can be fetched here after all: `git clone --depth 1 --branch r128 --filter=blob:none --sparse https://github.com/mrdoob/three.js`
+  then `git sparse-checkout set build examples/js/loaders` (kept in /home/claude/vendor/three128; 603 KB three.min.js + GLTFLoader).
+- New tool `design/realgl.js`: the built game in headless Chrome (Playwright, software WebGL) with the real three.js routed in for the CDN
+  URLs. `node design/realgl.js <outPrefix> <seconds> <hash>`; env `EVAL` runs a step first. Exit code 1 on any page or console error.
+- Results on the round 51 build: `#demo` 14 s, 0 page errors, 7 rivals racing with the new skinned drivers, items and prize boxes drawn,
+  drift lean visible; racer swap to Nova + racer select screen with the live preview, 0 errors. Software rendering runs at 4-11 fps, so
+  it proves "it runs and draws correctly", not phone frame rate.
+- From now on every round runs `node design/realgl.js` and looks at its screenshots before reporting. This replaces "never seen in WebGL".
+- Noticed: the title screen's idle attract demo turns the debug overlay on (setDemo sets DEBUG = true), so the debug text shows faintly
+  behind the title and select panels after the demo has started. Cosmetic; fix in the next round.
+
+## Round 52 (30 Nov - 1 Dec 2026): dinosaur cast
+Owner-approved brief: the 8 racers become dinosaurs ("do a really good job with the character designs"); heroes, karts, colours,
+classes, grid logic, items and track unchanged; bodies, names and ids change. Full reference (cast table, budgets, one-liners, the
+five quality loops, the builder contract): RACERS.md. Backups: `racers_v3_pre_r52.js`, `game_v15_pre_r52.html`, `world_v14_pre_r52.js`
+(+ `stubstart_pre_r52.js`, `test_pre_r52.js`, `test_anim_pre_r52.js`). Nothing published; the website stays on round 49.
+
+### What changed
+- **`racers.js`** (rewritten cast, same engine): `jawbreaker` (T-rex), `ridge` (stegosaurus), `clutch` (velociraptor), `noggin`
+  (pachycephalosaurus), `talon` (troodon), `bulwark` (ankylosaurus), `reed` (parasaurolophus), `tex` (triceratops). New kit geometry:
+  `K.loft` (smooth bodies from cross-sections: torsos, necks, tails, skulls, jaws, the crest, horns), `K.slab` (bevelled plates:
+  stegosaurus plates, feathers, coat and headband tails, stars), shared anatomy in `dinoParts` (torso, neck, three-segment tail, teeth,
+  mouth interior, feathers, plates, spines) and `dinoSeat` (a seat with a tail slot down its back, or a low bench the tail goes over).
+  Exports now include `buildJawbreaker`, `OLD_RACER_IDS`, `racerId`. `buildRacer('haymaker')` etc. still build the right dinosaur.
+- **Animation engine additions (all optional parts, old racers and custom GLBs unaffected):** `face.jaw` (opens per face state, plus a
+  new pose channel `jaw` for roars), `face.corners` (mouth corners: smile / frown / smirk), cap eyelids that turn down over the eye
+  (`rot`), a pupil that stays on the eye's surface when it shrinks, `rig.hips` (undoes the torso's twist and bow so the tail and coat
+  tails stay with the seat), dangle options (`ax: 'y'` for backward-pointing parts, `sz`, `vs`), arm length `len`. Face states have a
+  10th value (jaw), poses a 20th channel.
+- **Poses** refitted (RACERS.md): Jawbreaker's tiny-arm jabs, Ridge's salute (was a chest beat), Bulwark's rear-up roar with the jaw
+  fully open, Tex's hat tip that really reaches the brim, Reed's bow, Talon's bow tie, Noggin's donut wave, Clutch's two-finger salute.
+- **`game.html`:** default racer and grid (ridge, clutch, noggin, talon, bulwark, reed, tex; Jawbreaker takes the freed slot), the
+  title's sub-line ("Jawbreaker's fight night"), `CUSTOM_RACERS` comments and loader (old ids accepted), a saved pick under an old
+  animal id loads as its dinosaur and is re-saved; **the demo no longer turns the debug overlay on** (`#debug` still shows it): the
+  round 51b cosmetic bug. The select cards read the species from `RACER_INFO.animal` unchanged.
+- **`world.js`** (text and textures only): every "HAYMAKER" print reads "JAWBREAKER" (posters, the street banner "JAWBREAKER · THE
+  CHAMP", the crowd banner "GO JAWBREAKER!", the billboard, the roofline drop banner, the trackside boards and brand boards), the
+  fight cards read "JAWBREAKER VS MAJOR RIDGE / BULWARK / CLUTCH", and the champ silhouette in the atlas is a T-rex in profile with an
+  open toothy jaw, a headband with flying tails, back spines and two big gloves on tiny arms (posters, flag, belt plate, ring canvas,
+  billboard). No geometry, colours or layout changed. Check tool: `node design/r52_atlas.js out.png` dumps the print atlas.
+- **Icons:** `tools/site/icons/*` remade from a real-engine render of Jawbreaker on sea blue #3ec6ea (`design/icon_jawbreaker_r52.png`,
+  made by `node design/glstudio.js` with `floor: false`, then the skill's `make_icons.py --src ... --bg '#3ec6ea'`).
+- **New tools:** `design/glstudio.js` (racer studio on the real engine: review / turnaround / faces / poses / line-up / behind
+  sheets, stats, clip), `design/r52_sheets.py` (all the sheets), `design/r52_realshots.js` (the game itself: every racer on the grid,
+  select at two sizes, demo, a race, the results), `design/r52_chase.js` (soft-render chase views), `design/r52_atlas.js`.
+
+### Measured
+| | round 51 (animals) | round 52 (dinosaurs) |
+|---|---|---|
+| draw calls, player's racer (unmerged) | 91-101, mean 96.9 | **69-89, mean 77.5** (+1 or +2 while Clutch's fingers or Noggin's donut show) |
+| meshes per racer | 91-101 | 69-90 |
+| triangles per racer | 6.5k-9.6k | 8.5k-10.1k (jawbreaker 9,529, ridge 9,564, clutch 8,840, noggin 9,872, talon 8,906, bulwark 9,794, reed 8,540, tex 10,054) |
+| draw calls per rival (merged body + wheels + skinned driver) | 7-8, mean 7.5 | 7-8, mean 7.5 (ridge, clutch, noggin, talon 8; jawbreaker, bulwark, reed, tex 7), counted in the real engine |
+| bones per rival driver | 18-21 | 26-35 (limit 48): tails, feathers, jaw, mouth corners, hips |
+| skinned rival vs unmerged racer, trick pose, all 8 (179,925 vertices) | 0.1 mm or less | 0.1 mm or less |
+- The fewer draw calls come from `compact()` at the end of `K.finish`: sibling meshes that share a material inside one group become
+  one mesh. Triangles went up about 10 % (smooth lofted bodies and 16-segment heads); still inside the 7-12k budget.
+- Not measurable here: frame time on a phone. Software WebGL ran the game at a few frames a second, as in round 51b.
+
+### Real-engine test (three.js r128, headless Chrome, `node design/realgl.js`)
+- `node design/realgl.js <prefix> 14 '#demo'`: **0 errors**, race running, 7 rivals moving, posters and boards read JAWBREAKER.
+- With `EVAL` (swap to Clutch, open the racer select, highlight Bulwark): **0 errors**; rivals ridge, jawbreaker, noggin, talon,
+  bulwark, reed, tex; each rival 7-8 meshes of which 2 skinned; debug overlay off on the title, the select and in the demo.
+- `node design/r52_realshots.js`: **0 errors** over the title, all 8 racers set as the player and started, a race as Tex, the results
+  podium (Tex tips his hat), the select at 844x390 and 390x844 (cards 181 x 118 px, RACE button 54 px high), and the demo.
+
+### Checks
+- test.js **223/223** (was 205; 18 new in `test_anim.js`: the jaw opens by state, mouth corners, cap lids and blinks, Bulwark's roar opens
+  the jaw fully, feathers and tails lag and settle, the tail swings about its own up axis, all 8 have a tail on the hips and the hips
+  cancel the twist in the camera-facing trick, ids and order, every old id maps to its dinosaur, unknown ids fall back, meshes /
+  triangles / bones within budget, 8 names and colours, 4-5 lines each, no line over 40 characters or naming an old animal).
+- stubstart **47/47, five runs in a row** (was 44; 3 new: an old saved id loads as its dinosaur and is re-saved; an unknown saved id
+  falls back to Jawbreaker; the demo does not turn the debug overlay on while `#debug` still does). Tests that count item uses read
+  the player's own counter only, as before.
+- audit 0 / 0 / 0, camaudit unchanged (hidden 1/897, clipping 0/897), spherecheck 0 outside.
+  **check.sh: ALL CHECKS OK (SCORE 223/223; AUDIT drive-through hits 0, invisible wall runs 0, floor mismatches 0; CAMAUDIT hidden
+  1/897 frames, clipping 0/897 frames).**
+- Images: `design/racer01_jawbreaker_turnaround.jpg` ... `design/racer08_tex_turnaround.jpg`, `design/racers_lineup.jpg`,
+  `design/dino_faces_r52.jpg`, `design/dino_chase_r52.jpg`, `design/racer_select_r52.jpg`, `design/dino_realgl_r52.jpg`; clip
+  `design/anim_heroes_r52.mp4` (12 s, real engine). The eight animal turnaround images were deleted.
+
+### Decisions made while building (for the owner)
+- **Skin colours.** Each dinosaur's hide is a lighter or warmer relative of its kart's main colour so driver and kart separate:
+  Jawbreaker orange-gold with darker stripes on the gold Southpaw; Ridge leaf green; Clutch pink; Noggin sky blue; Talon violet; Bulwark
+  orange with grey armour; Reed vermilion; Tex turquoise.
+- **Two racers sit hunched** (Ridge, Bulwark): it is the only way their backs (plates, armour) show to the chase camera and the front.
+- **Seats changed** so tails fit: a slot down the seat back (Jawbreaker, Clutch, Noggin, Talon, Reed) or a low bench the tail goes over
+  (Ridge, Bulwark, Tex). Kart identities kept; small moves: Ridge's roll bar became a low rack bar behind the jerrycans and his swamp
+  exhaust moved outboard; Noggin's dome light sits beside the tail on the trunk; Clutch has twin blowers either side of the tail; Reed's
+  wing posts are taller and wider so the tail passes under the wing; Tex's tumbleweed rides on a rack behind the tailgate; Bulwark's
+  engine box is lower.
+- **Ridge's signature move is a salute** (the gorilla's chest beat no longer fitted); Jawbreaker's is jab, jab, gloves up.
+- **Noggin's star** (kart doors and shirt) is a plain five-point star; the old door badge discs are gone. His shirt is uniform blue with
+  navy collar and epaulettes.
+- **Talon wears a black bow tie** on a white shirt (the fox's was violet) and has tuxedo tails with violet lining.
+- **Tex's neck is short** so his hand reaches the hat brim; **Clutch, Ridge, Noggin and Tex have longer arms** than the reach to the
+  wheel (elbows bend more at rest).
+- **One-liners:** 9 lines replaced (listed in RACERS.md); the 8 owner-approved first lines are unchanged.
+- **Old ids keep working** everywhere an id is read (saved pick, `CUSTOM_RACERS`, `buildRacer`), so nothing saved on the owner's phone breaks.
+- **Bulwark vs the famous turtle king:** no horns, no shell, no hair; flat bands, side spikes only, a duck-like beak. Flagged in case
+  the owner still sees a likeness in orange + spikes; the cheapest further step would be rounding the side spikes into knobs.
+
+### Not met / open
+- **No concept art for Master Reed and Tri-Horn Tex:** the free Z-Image Turbo quota was refused on 30 Nov and again on 1 Dec ("ZeroGPU
+  quota exceeded"); nothing was paid for. They were designed from the table.
+- **Jawbreaker's gloved arms are hidden from directly behind** by his body (they show in drifts, tricks and moves); from behind he
+  reads by the headband tails, the striped tail and the ring ropes.
+- **Clutch's jacket is black on a black kart:** from the front her body is dark against the cockpit; the pink head, crest and tail carry her.
+- **Bulwark's club and Reed's crest reach beyond the kart** (0.5 m behind, 1 m above the head); they are visual only (no collision) and
+  can poke through a kart that is touching.
+- Not seen on a real phone: frame rate, how the faces read at phone size, the skinned rival drivers with 26-35 bones.
+- The racer select preview still shows the rest pose, and still the built-in racer when an owner GLB replaces one.
+- `ITEMS.md` and the round 50 / 51 dev tools (`design/r50_items.js`, `design/r51_sheet.py`) still use the animal names in text; the
+  game's item code does not name racers. Left for round 53 (items) as the brief said not to touch items.
+- `/home/claude/export_repo.sh` was not read or changed: no new file is inlined into the game; the icon files in `tools/site/icons`
+  changed.
+
+## Round 53 (1 Dec 2026): dinosaur items
+Owner-approved brief: the ten items and the prize boxes re-skinned as dinosaur items ("all the weapons more dinosaur inspired"). **Rules,
+numbers, odds, timings and CPU behaviour exactly as round 50**; only the look, names, sounds, callouts, icons and docs change. Full
+reference: `ITEMS.md`. Backups: `items_v1_pre_r53.js`, `itemart_v1_pre_r53.js`, `game_v16_pre_r53.html` (+ `test_pre_r53.js`,
+`stubstart_pre_r53.js`, `ITEMS_pre_r53.md`). Nothing published; the website stays on round 49.
+
+### Names and callouts (all at the top, in the player's racer colour unless noted)
+| id (unchanged) | Was | Now | Hero | Callout |
+|---|---|---|---|---|
+| `glove` | Homing Glove | **Ptero-Punch** | Jawbreaker | Special delivery! (for the target, red: PTERO-PUNCH INCOMING!) |
+| `title` | Title Shot | **Meteor** | Jawbreaker | METEOR INCOMING! (orange, shown to everyone; for the target, red: METEOR ON YOU!) |
+| `supply` | Supply Drop | **Nest Drop** | Major Ridge | Egg-cellent! |
+| `nitro` / `nitro3` | Nitro / Triple Nitro | **Lava Nitro / Triple Lava Nitro** | Clutch | Hot stuff, coming through! |
+| `donut` | Donut | **Tar Pit** | Sarge Noggin | Sticky situation! |
+| `cloak` | Spy Cloak | **Camo Scales** | Agent Talon | Gone to ground. |
+| `charge` | Full Charge | **Stampede** | Bulwark | STAMPEDE! |
+| `gong` | Gong Blast | **Crest Call** | Master Reed | HOOOONK! |
+| `tumble` | Tumbleweed | **Boulder** | Tri-Horn Tex | Rock and roll! |
+| boxes | prize boxes | **prize eggs** | all | - |
+Kept: BLOCKED!, ITEM STOLEN!. **Internal ids were not renamed** (names and art are mapped by id); the state, event and odds-row names are
+round 50's too. Only `ITEMS.INFO` changed in `items.js` (names, heroes as dinosaur ids, lines, a new `warn` text for the two warnings).
+
+### What changed
+- **`itemart.js` (rewritten).** Every model is built from plain triangle lists in the file itself (spheres, cones, icospheres, tubes, thin
+  plates, low domes; smooth normals with a 50 degree crease) and merged into one vertex-coloured geometry per type, so it needs nothing
+  from three.js but BufferGeometry and materials. Models: prize egg (gold shell, 13 red and amber speckles standing proud, in a twig nest
+  with two leaves), pterodactyl body (teal, cream belly, long orange crest and beak, determined brows, red boxing gloves with white cuffs
+  and gold bands), one wing (drawn twice: the right wing is the left one turned half a turn, so both flap with one draw call), Meteor
+  (lumpy rock, hot nose, nine flame tongues, drawn unlit so it glows), Tar Pit (violet rim, glossy black mound, bubbles, two bones), tar
+  barrel, Boulder (flat-shaded stone, an ammonite spiral on each side), Nest Drop (speckled egg, harness, leaf-green and cream parachute
+  with an inside), lava canister (carved stone, lava over the top), ring, Stampede skull (cranium with dark sockets, snout, nose horn, two
+  long horns, swept streaks, zigzag ground lines), leaf. `camoMaterial(m)` writes the leafy camouflage into a material's shader (three
+  greens in patches plus pale fern flecks, from the model's own coordinates: no texture, no UVs). Ten new HUD icons.
+- **`game.html`.** `drawItems` redrawn for the new types: eggs stand on the road and rock (a lean that leaves the nest flat), pop back with
+  a bounce, and only rows within 220 m are drawn; the pterodactyl flaps (body + two wing instances), is drawn 0.45 m above its flight
+  line at x1.3 so it shows over the karts, and after a bop, a block or a burst it **flies off** up and away (a 0.9 s visual, pool of 4);
+  the Meteor rolls its flame tail in flight, noses down over the leader and drops; Nest Drop has a dark pterodactyl flying over (only for
+  drops within 150 m) and the egg cracks with shell bits just before the slots fill; Lava Nitro turns the boost flames, exhaust glow and
+  sparks lava orange-red for that boost and adds embers; the Tar Pit swells slowly, a held one is a wobbling barrel; Camo Scales swaps in
+  camouflaged see-through materials (opacity 0.5, shimmering) and six leaves swirl; Stampede's skull nods and shakes, dust at the wheels;
+  Crest Call is three staggered sound rings (the outer one to 12 m); the Boulder rolls on a tilted axle so the fossil sweeps into view.
+  `itemEvent`: shell bits on an egg pickup, tar splats, rock crumbs, dust ring and embers on the Meteor's landing, callouts from
+  `ITEMS.INFO`. Sounds: see below. Title text: "hold it to keep a tar barrel or boulder behind you".
+- **Results screen (the cosmetic bug).** `showResults(on)`: while the panel is up `body.res` hides every race HUD element (place, lap,
+  time, coins, speed, minimap, course name, slots, callout, pause and touch buttons), the callout on screen is cleared and later ones are
+  dropped. The old "1st PLACE!" callout (it fired exactly as the panel appeared) is gone: the panel's heading says it. CHANGE RACER and
+  back keeps it hidden; RACE AGAIN brings the HUD back. Checked on the real engine at 844x390, 390x844 and 360x780: 0 HUD elements
+  visible, table fits, buttons 217x53 / 188x50 or more and tappable (the test taps RACE AGAIN).
+- **Callouts on an upright phone.** New CSS for portrait only: the callout sits between the place and the pause button (100 px in from
+  each side) at 6vw (23 px on a 390 px phone), so the longer lines wrap there (2-3 lines) instead of running over the place. Landscape
+  is unchanged (34 px, one line: the longest is 455 px wide on an 844 px screen with the fallback font).
+- **Old tools.** `design/r50_items.js`, `r50_sheet.py`, `r50_hudshot.js`, `r51_sheet.py`: racer names in text updated to the dinosaur cast,
+  marked as round 50 / 51 tools; `r50_items.js` reads `itemart_v1_pre_r53.js` so it still draws round 50's sheet. `r50_race.js` gained an
+  optional per-tick hook (`opts.tick`) for the draw-call count; its output is unchanged.
+- **New tools.** `design/r53_studio.js` (item studio on the real engine: every model, turnarounds, icons at slot sizes),
+  `design/r53_shots.js` (the real game with a frozen clock: staged item scenes, HUD, results, clip frames, draw calls),
+  `design/r53_sheet.py`, `design/r53_sfx.js`, `design/r53_calls.js`, `design/r53_perf.js`. `test_items53.js` (called from `test.js`).
+
+### Two real-engine bugs found and fixed on the way (both from round 50, never seen because items had only been soft-rendered)
+- **Rings could take the picture down.** three.js r128 sizes an InstancedMesh's colour buffer from `count` at the first `setColorAt`; the
+  pools start at count 0, so the ring pool (Gong shockwave, Title Shot target ring, landing ring) had an empty colour buffer. On the real
+  engine the round 52 build **loses the WebGL context** (black screen) the moment a Gong Blast is used (reproduced: `GAME=<round 52 page>`,
+  give a gong, use it: "CONTEXT_LOST_WEBGL"). Now every pool with instance colours gets a full-size buffer when it is made.
+- **A pool with instance colours cannot share its material** with one without (r128 keeps one program per material): the pterodactyl
+  pools have their own material.
+- Also changed: the ring is no longer additive (it washed out to nothing on a light road such as the boardwalk); each instance's colour is
+  its hue and its brightness is its opacity, so the red target ring and the sound rings read on any surface.
+
+### Sounds (made in code; `design/r53_sfx.js`: the game's own sound code in headless Chrome against an OfflineAudioContext, master gain 0.55,
+seeded noise; sample peak, and LUFS-M = the loudest 400 ms window by ffmpeg ebur128)
+| sound | round 50 peak / LUFS-M | round 53 peak / LUFS-M | what it is now |
+|---|---|---|---|
+| Ptero-Punch | 0.172 / -37.5 | 0.040 / -37.5 | screech (two rough voices, 950 -> 2350 -> 1250 Hz) + two wing whooshes |
+| Meteor (thrown) | 0.349 / -28.8 | 0.203 / -27.9 | falling whistle 2600 -> 520 Hz over a low rumble; the landing is `SFX.slam` (unchanged, 0.296 / -25.5) |
+| Nest Drop | 0.132 / -35.2 | 0.086 / -36.0 | squawk + parachute flutter; then the egg crack (0.128 / -44.0) as it opens |
+| Lava Nitro | 0.139 / -36.9 | 0.104 / -36.9 | boost whoosh + six rising lava bloops |
+| Tar Pit | 0.118 / -35.7 | 0.114 / -38.3 | wet squelch + glorp |
+| Camo Scales | 0.099 / -35.2 | 0.087 / -36.0 | six leaf-rustle grains + a soft falling shimmer |
+| Stampede | 0.162 / -33.9 | 0.131 / -33.3 | low rumble + nine hoofbeats in three triplets |
+| Crest Call | 0.514 / -21.0 | 0.255 / -21.8 | two-note horn honk, Bb2 then F3 |
+| Boulder | 0.148 / -36.7 | 0.120 / -38.1 | knock + lumpy rolling rumble |
+| Boulder bounce | 0.027 / -56.6 | 0.040 / -52.4 | a stone knock (was a faint blip; the one sound made louder, still the quietest) |
+| prize egg | 0.070 / -40.0 | 0.067 / -40.6 | eggshell crack, then the two-note ping |
+Every item sound peaks at or below the one it replaces (bounce apart) and is within -2.6 .. +0.9 dB of its loudness. Unchanged: hit, pop,
+block, warn beeps, ready, tick, steal, the slow-mo whoosh, music and engine levels.
+
+### Measured
+| | round 50 / 52 | round 53 |
+|---|---|---|
+| 8-kart 3-lap races, `design/r50_field.js 20` (4 lines) and `design/r50_race.js 6 line` / `6 bot` | - | **byte-identical output** (hits per racer 2.36 / 2.63, Meteors 0.05 per race, rival in view 30.0 % / 61.2 %, 0 stuck, 0 respawns) |
+| item logic source after the name table, odds tables, tuning values | - | identical (`test_items53.js`: file compare + fingerprints) |
+| item draw-call types | 12 | 12 (flame and gong gone; wing and barrel added) |
+| item draw calls per frame on the same 40 races (`design/r53_calls.js`), fast / CPU-pace player: mean | 2.53 / 2.39 | **2.43 / 2.33** |
+| ...99th percentile / max | 6 / 8 | 6 / 8 and 6 / 7 |
+| ...frames with more types in use than round 50 would have had | - | 4.6 % / 7.2 % (a pterodactyl is two types, also while it flies off; a held barrel next to pits on the road) |
+| staged use of every item on the real engine, most types at once | - | 4 |
+| THREE objects created per frame, stub game loop (`design/r53_perf.js`), demo / race start | 1.66-1.70 / 1.00 | 1.64-1.78 / 1.00 (all from older render code; the item code creates none) |
+| triangles: prize egg | 12 (crate), all 29 always drawn | 845, only rows within 220 m (up to 9 eggs, about 7,600 triangles) |
+| triangles: other models | 100-700 | pterodactyl 1,508 + 2 x 128, Meteor 482, Tar Pit 669, barrel 730, Boulder 984, Nest Drop 1,045, canister 352, skull 1,144, leaf 68 |
+
+### Real-engine test (three.js r128, headless Chrome, software WebGL)
+- `node design/realgl.js /tmp/r53/realgl 30 '#demo'`: **0 errors**, 7 rivals racing, eggs on the road, items used.
+- `node design/r53_shots.js action`: every item staged and used in the real game, **0 errors**; `hud` (3 phone sizes), `results` (3 sizes)
+  and `clip` (322 frames): **0 errors**. `design/glstudio.js` is a racer studio, so the item models were looked at with its item sibling
+  `design/r53_studio.js` (same real three.js, same lights). Models went through three passes (speckles, boulder, tar pit, meteor tail,
+  skull horns), then in-game passes (pterodactyl size and height, tar pit height and rim, meteor size and flame colours, ring), icons three.
+
+### Checks
+- test.js **249/249** (26 new in `test_items53.js`: names, heroes, callouts, warnings, no old names, ids and order, odds and tuning
+  fingerprints, logic source identical, a seeded scrap tick for tick, 12 types, finite geometry, triangle budgets, the egg's colours (gold
+  and red, no green, no white), no randomness, ten different icons, the camouflage shader, page text, results CSS, ITEMS.md).
+- stubstart **50/50, five runs in a row** (was 47: the place-callout check became two results checks (HUD hidden and callout cleared when
+  the panel shows; CHANGE RACER and back, RACE AGAIN); new: 12 item types; PTERO-PUNCH INCOMING! with one pterodactyl and two wings drawn;
+  the Lava Nitro and Tar Pit checks now expect the new lines, the lava flames and the held barrel).
+- audit 0 / 0 / 0, camaudit unchanged (hidden 1/897, clipping 0/897), spherecheck 0 outside.
+  **check.sh: ALL CHECKS OK (SCORE 249/249; AUDIT drive-through hits 0, invisible wall runs 0, floor mismatches 0; CAMAUDIT hidden 1/897
+  frames, clipping 0/897 frames).**
+- Images: `design/dino_items_r53.jpg` (phone HUD landscape and upright, a row of prize eggs, every model, every icon at slot sizes),
+  `design/dino_items_race_r53.jpg` (26 chase-camera shots of every item in the real game, 2x insets), `design/results_r53.jpg` (three
+  sizes, HUD hidden, and how it was). Clip: `design/dino_items_r53.mp4` (10.7 s, silent, 640x360, real engine: eggs, Ptero-Punch, Lava
+  Nitro, Nest Drop, Crest Call, Stampede, Meteor, Boulder).
+
+### Decisions made while building (for the owner)
+- **Prize eggs stand on the road in their nests** (the crates floated 1 m up). Pick-up reach is unchanged. On the canal row the nests sit at
+  the water's surface. A taken egg disappears with its nest and both pop back a second later.
+- **The pterodactyl is teal with an orange crest**, about 4.4 m across the wings and 1.9 m long in flight (drawn a little higher than its hit
+  point so it shows over the karts). It never gets hurt: bop, block or burst, it flies off.
+- **The Tar Pit is about 2.4 m across with a raised violet rim and a 1.3 m bone** (the donut was 1.5 m and pink). A flat black puddle was
+  close to invisible from the chase camera; the hit radius (1.35 m) is unchanged, the picture now roughly fills it.
+- **Crest Call has no object popping up** (the gong did): rings only, as the brief says.
+- **Stampede's skull is a generic horned skull**, wider than the kart so the horns show from behind. Bulwark himself has no horns (round 52's
+  note about the turtle king); if the owner would rather the aura had none either, it is one model to change.
+- **The Boulder knock on a bounce is louder than round 50's** (which was barely audible); it is still the quietest item sound.
+- **Upright-phone callout layout** changed as above (needed for the longer lines); the countdown and GO! are 23 px there instead of 34 px.
+- Callout lines are the producer's examples; "Gone to ground." keeps the old line's dry full stop.
+
+### Not done / open
+- Not seen, heard or felt on a real phone: frame rate with the new models, the camouflage shader on a phone GPU (it compiled and drew in
+  desktop Chrome's software WebGL), the sounds on a phone speaker (the Stampede and Boulder rumbles sit low: 100-300 Hz centroid).
+- The test browser has no web font, so text widths in the images are the fallback font's (wider than Baloo 2).
+- The clip cuts hard between staged scenes (the camera swings for a few frames after each cut); it is silent, as asked.
+- Rule notes, nothing changed: a held Tar Pit shows as a barrel but still drops as a pit 1.9 m behind; the Nest Drop's two rolls come
+  from the back-of-pack row as before.
+- `/home/claude/export_repo.sh` was not read or changed. No new file is inlined into the game. `test.js` now also loads
+  `test_items53.js` (it runs without the `*_pre_r53` backups).
+
+## Round 54 (3 Dec 2026): prehistoric Knockout Cove
+Owner-approved brief ("Prehistoric fight night"): the town and scenery go stone-age around the same fight night. **Layout untouched**:
+road, heights, walls, collision, pads, coins, egg rows, hazards (tram path and timing, waves), racing line and sections are exactly as
+round 53 (sim.js, TRACK_SEGS, racingline.js, coins.js, items.js, itemart.js, racers.js, the music and the race flow not edited). Kept: the
+boxing ring in the piazza, the ring-walk gantry and its bell, the gold and red bunting and bulbs, the golden-hour sky and light, the
+searchlights, the music, the KNOCKOUT COVE name. Only `world.js` changed in the game (game.html untouched). Backups:
+`world_v15_pre_r54.js`, `game_v17_pre_r54.html`. Nothing published; the website stays on round 49.
+
+### What changed (world.js)
+- **A prehistoric kit** (`P54`, new block after the fight-night prints): tubes along curves, ribbons, cartoon bones, three little crowd
+  dinosaurs, tree fern, giant horsetail clump, cycad, small cycad, fern clump. Everything is chosen by a stable position hash, never the
+  town's random sequence, so every house, poster and prop of rounds 46-53 stands where it stood.
+- **Stone-and-bone town.** Facades are rough fieldstone with round-topped windows (same window spacing, so the window boxes still sit under
+  them), house colours are stone (limestone, sandstone, granite, mossy grey; same 12-entry palette length, so the same random picks).
+  Shopfronts are stone stalls (log lintel, two open bays, goods on a stone counter, dark slats at kart height). Roofs are thatch with a
+  thick fringe over the eaves, tinted per house: straw (most), dark straw, leaf or hide; flat roofs are turf or hide. Awnings are painted
+  hides; hanging shop signs are hide boards with a fish, a bone, a speckled egg or a fern; bone brackets; stone smoke stacks; stone ledge
+  balconies with bone rails; stone window troughs. **Bones and horns on the fronts** (262 fronts, about 3 in 4 decorated): a rib-bone arch
+  round the ground-floor door or stall (in the wall plane, 11 cm proud at most), a pair of horns on a round plaque over 5 m up, or crossed
+  tusks under the eaves of tall houses; merged per 300 m cell (one draw call per cell in view), no shadows.
+- **The fossil arch** over the start/finish, 10 m before the line: an original cartoon long-neck skeleton standing across the road (hind
+  legs on the left outside the crowd barrier, front legs on the right past the sea wall), the spine arching 15-16 m over the road with
+  vertebrae and dorsal spines, rib pairs hanging no lower than 12 m, the neck rising on the right and bending down so the skull looks at
+  the grid from about 13 m up, the tail curling up over the crowd, festoon bulbs along the spine and neck. Merged into the truss and bell
+  mesh (no extra draw call, no shadow, so no dark band over the grid). The ring-walk gantry and bell stand 10 m on, under its gaze;
+  spectators are kept out of its feet.
+- **The volcano** (east-north-east, about 1.6 km from the line): a dark violet cone with three lava rivers down the side facing the course,
+  a glowing crater, a grey smoke plume lit orange underneath, and a herd of seven long-necks grazing on its lower slope (they replace the
+  little white villages on the far hills). Unlit, fog off, the evening haze mixed into its colours by hand: it adds no light to the road
+  and the light rig is unchanged. A soft additive glow sprite over the crater and 18 slow embers (one instanced set, animated in
+  `worldUpdate`, nothing allocated per frame).
+- **Plants (instanced, same places and counts):** umbrella pines -> tree ferns, cypresses -> giant horsetail clumps, palms (beach, piazza)
+  -> giant cycads, the hill's lemon trees -> small cycads with seed cones, flower bushes along the hill, clifftop, piazza and headland
+  walls -> fern clumps (the flowers stay), town pots -> stone pots of ferns. Fronds are single ribbons drawn with a double-sided material.
+- **Pterodactyls** replace the gulls: 10 instead of 30, one instanced draw call instead of one mesh each, gliding in slow banked loops 50-80 m
+  over the harbour, the north sea off the clifftop, the lighthouse and the bay. Dusky mauve with a dark crest, so they can't be mistaken
+  for the Ptero-Punch item (teal, orange crest, gloves).
+- **Footprints:** three-toed trails across the promenade after the start (s 98-140), across an old-town street (s 270-300) and along the
+  clifftop slabs (s 1550-1588), round long-neck prints in the sand beside the boardwalk; flat decals in the existing skid-mark mesh (each
+  drawn twice, 56 % dark), 3 cm up, no collision, no floor change. Placed clear of the coin lines, the egg rows and the contrast probes.
+- **Champion's Cave:** eight amber blobs (see-through, own material) with a tiny bug inside, in the gaps between the lanterns and the crystal
+  clusters, 2.5-4.1 m up; a fossil theropod skeleton and three fossil ammonites on slabs of darker rock above the crystals (5.4-7.8 m up,
+  where the arch leans over the verge, so they face down at the road). Round 49's lanterns, crystals, glow strips and sea window unchanged.
+- **Signs and posters:** the print atlas is now cut-out shapes (alpha test): stone slabs (chipped edges, chisel grain) and stretched hides
+  (wavy outline, stitched edge, lacing holes), with the same fight-night designs painted on ("JAWBREAKER, THE CHAMP" with the T-rex in
+  gloves). The harbour billboard is a stone tablet on stone pillars. Promenade barrier boards and hill boards are painted hide and stone.
+  **TURBO TYRES -> STONE WHEEL TYRES** (it echoed real tyre names such as Insa Turbo and Turbo Wholesale Tire). **GO JAWBREAKER!** on the
+  start grandstand: three wide single-line hides (12.8 x 1.6 m) instead of six short ones in a row, which read as broken words; every print
+  in the atlas is one line per phrase (checked with `node design/r52_atlas.js`, which now passes `rnd` to the atlas code).
+- **Light prehistoric touches:** the lighthouse is a stone tower with timber gallery, bone rails and an iron fire basket with flickering
+  flames (unlit; it lights nothing), the keeper's hut stone with a thatched roof; the aqueduct has bone ribs arching over its water
+  channel at every upper pier and vertebra knobs along the string course (merged with the champion's belt); the tram is a stone-wheeled
+  timber cart with a hide canopy on bone posts, four little dinosaur passengers, torches and a KNOCKOUT COVE hide board (same 13 x 2.7 m
+  size, same path and timing; 3 draw calls, the tram was 25), its rails are stone ruts, its catenary timber poles and a rope; the moored
+  and sailing boats are log rafts with hide sails; the harbour crane is timber; the hilltop chapel is stone and thatch with an amber
+  window and a horn totem instead of the cross.
+- **Crowd:** every spectator is a little cartoon dinosaur (instanced as before): round theropods, crested duck-bills (they hold the signs)
+  and frilled horned ones; each crowd set uses one species, so no extra draw calls; they face the road. Crowd colours keep Jawbreaker's
+  gold and red; white and ink became lime and teal (a hide can't be white or black).
+
+### The volcano can't be seen from both the start straight and the clifftop
+The start straight runs east and the clifftop runs west (headings 0 and 170-194 degrees), so their views don't overlap. A scan of
+positions every 100 m from 1.1 to 3.7 km round the course (phone-landscape field of view, the chase camera along both stretches)
+found no spot in view from both. It
+stands east-north-east, where the start straight looks and against the deep evening blue where the glow reads best. Measured with
+`node design/r54_volcano.js` (the bot's lap through the game camera, occlusion by houses and hills): **in view 6.6 s of a 44.9 s lap**:
+start straight 2.1 s, old town 0.7 s, canal 0.3 s, hill 1.6 s, beach 0.9 s, the run to the line 1.0 s (the plume more often).
+The clifftop has the lighthouse fire, the pterodactyls and the sea instead.
+
+### Measured (before = round 53 build, after = round 54; same tools, same views)
+| | before | after |
+|---|---|---|
+| road luminance Y, mean of 14 probes (`design/r48_contrast.js`) | 0.358 | 0.358 |
+| road : kerb contrast, mean (min) | 1.887 (1.08) | 1.887 (1.08) |
+| road : white kerb (80th pct), mean (min) | 3.04 (1.49) | 3.04 (1.49) |
+| road : wall contrast, mean (min) | 2.829 (1.75) | **2.905 (2.06)** (the hill probe went 1.75 -> 2.58; the other 13 probes identical) |
+| coins vs road: CIELAB dE / luminance ratio | 63.3 / 1.51 | 63.3 / 1.51 |
+| cave detail, every 0.25 s inside the cave (`r45_lapcam.js` + `r49_detail.py`), mean (lowest) | 15.2 (13.0) | **15.3 (12.9)** (target >= 14) |
+| scene draw items (soft scene) / instanced sets | 492 / 154 | 431 / 128 |
+| GPU programs / geometries / textures after a lap (real engine) | 34 / 517 / 71 | 39 / 484 / 70 |
+
+Draw calls and triangles per chase view, by section. "Round 46 method" = `design/r54_cost.js` (r46_drawcost's culling, one view every
+25 m, world only, main pass; before counts the 30 gulls where they are built, at the origin). "Real engine" = `node design/r54_shots.js
+cost`: `renderer.info` of the whole frame (shadow pass, racers, eggs, items) with the player put at the same 117 spots on a frozen clock.
+
+| section | views | draw calls (round 46 method) | triangles (round 46 method) | real engine: draw calls | real engine: triangles |
+|---|---|---|---|---|---|
+| promenade (start straight) | 10 | 235 -> 219 (-6.7 %) | 629k -> 617k (-1.9 %) | 357 -> 338 (-5.4 %) | 682k -> 682k (+0.1 %) |
+| town | 15 | 225 -> 226 (+0.2 %) | 770k -> 782k (+1.5 %) | 326 -> 317 (-2.6 %) | 782k -> 797k (+1.9 %) |
+| piazza | 3 | 251 -> 253 (+1.0 %) | 862k -> 885k (+2.6 %) | 350 -> 337 (-3.8 %) | 847k -> 870k (+2.7 %) |
+| canal | 9 | 161 -> 160 (-0.6 %) | 663k -> 664k (+0.1 %) | 258 -> 249 (-3.5 %) | 686k -> 689k (+0.5 %) |
+| hill | 25 | 168 -> 169 (+0.5 %) | 668k -> 676k (+1.3 %) | 264 -> 256 (-2.8 %) | 675k -> 683k (+1.2 %) |
+| cliff | 14 | 207 -> 199 (-3.7 %) | 658k -> 667k (+1.4 %) | 318 -> 301 (-5.2 %) | 682k -> 699k (+2.5 %) |
+| headland | 9 | 377 -> 329 (-12.8 %) | 773k -> 787k (+1.8 %) | 468 -> 429 (-8.3 %) | 768k -> 785k (+2.2 %) |
+| cave | 7 | 175 -> 163 (-6.6 %) | 555k -> 558k (+0.4 %) | 272 -> 255 (-6.3 %) | 567k -> 577k (+1.8 %) |
+| air (glide) | 6 | 138 -> 130 (-5.5 %) | 493k -> 481k (-2.4 %) | 259 -> 244 (-5.7 %) | 540k -> 537k (-0.5 %) |
+| beach | 16 | 162 -> 148 (-8.8 %) | 521k -> 512k (-1.7 %) | 262 -> 248 (-5.6 %) | 546k -> 542k (-0.7 %) |
+| causeway | 3 | 367 -> 324 (-11.8 %) | 802k -> 825k (+2.8 %) | 435 -> 410 (-5.9 %) | 810k -> 833k (+2.9 %) |
+| **whole lap** | 117 | 207 -> 197 (-4.8 %) | 657k -> 661k (+0.6 %) | 308 -> 293 (-4.8 %) | 676k -> 684k (+1.3 %) |
+Busiest view: round 46 method 421 -> 376 calls, 894k -> 921k triangles; real engine 524 -> 486 calls, 882k -> 915k triangles.
+Budget (+5 % everywhere, +10 % in the cave) met with room. The first full build was +45 % triangles: the 1,600 small cycads (were lemon
+trees at ~30 triangles) and the crowd. Per shape now: dinosaurs 158-210 triangles (fans were 130-230), tree fern 170, horsetail clump
+237, cycad 183, fern clump 48, small cycad 48; window-box blooms 40 (were 100). The savings that pay for the arch, the volcano, the cave
+and the house bones: the gulls (30 meshes -> 1 instanced set), the tram (25 -> 3), the village boxes, lighter blooms and fronds.
+
+### Real-engine test (three.js r128, headless Chrome, software WebGL)
+- `node design/realgl.js /tmp/r54/realgl 30 '#demo'`: **0 errors**, race running, 7 rivals moving, 14 skinned meshes.
+- `node design/r54_shots.js views|cost|lap|clip` (new; frozen clock, demo-mode bot, player put at fixed spots; `GAME=<html>` for the round 53
+  build): 0 errors in every run, before and after. Five look passes on the real engine: the stone was too dark and busy (bigger, warmer
+  stones and a lighter palette), the arch too thin with its skull above the frame (thicker bones, neck bent down to 13 m), fossils sunk
+  into the lumpy cave rock (domed slabs standing 34 cm proud), the amber reached into the drivable area at 2.6 m (audit hit; moved up to
+  2.5-4.1 m and flattened), footprints too faint (drawn twice, larger), the lava rivers vanished when the fronds went single-sided
+  (lava kept double-sided), the beach lost its tall trees (giant cycads 6.6 m).
+
+### Checks
+- test.js 249/249; stubstart 50/50 **five runs in a row**; stublap and stubrun pass.
+- audit 0 drive-through, 0 invisible wall runs, 0 floor mismatches, camera corridor empty; camaudit identical to round 53 in all six modes
+  (bot hidden 1/897, clipping 0/897; weave 0/5, left 0/6, right 0/6, medL 0/7, medR 0/6 in hidden/clipping); spherecheck 0 outside
+  (93 chunks). **check.sh: ALL CHECKS OK (SCORE 249/249; AUDIT drive-through hits 0, invisible wall runs 0, floor mismatches 0; CAMAUDIT
+  hidden 1/897 frames, clipping 0/897 frames).**
+- Images: `design/prehistoric_before_after_r54.jpg` (14 spots, real engine, before | after, with each view's draw calls and triangles:
+  the grid and the arch, the start straight with the volcano, the arch from the grid, the piazza ring, an old-town street, the hill town,
+  the clifftop, the lighthouse turn, the cave entry, the cave's low road with the fossil skeleton, the ledge lane, the beach, the run to
+  the line, a wide view of the harbour and the volcano), `design/prehistoric_lap_contact_r54.jpg` (one demo lap, a frame every 1.5 s).
+  Clip: `design/prehistoric_lap_r54.mp4` (15 s, silent, 640x360, 30 fps, real engine: from the line through the town, the piazza and the
+  canal). New tools: `design/r54_shots.js`, `design/r54_sheet.py`, `design/r54_cost.js`, `design/r54_volcano.js`.
+
+### Decisions made while building (for the owner)
+- **The volcano is east-north-east**, seen from the start straight, the town, the hill and the run to the line, not from the clifftop (see
+  above). If he wants one on the clifftop too, it would be a second volcano in the west (about 3 more draw calls in those views).
+- **Gulls became pterodactyls** (10 of them). **The white villages on the far hills are gone**; a long-neck herd grazes on the volcano.
+- **Kept as they were** (not in the brief): the harbour Ferris wheel, the giant inflatable glove, the windmill on the headland, the
+  beach huts, umbrellas and surfboards, the lifeguard towers, the street lamps. Easy to restyle if he asks.
+- **Restyled beyond the letter of the brief, for the stone-age look:** the crane (timber), the chapel (stone and thatch; the cross became
+  a horn totem), the tram's catenary (timber poles and a rope), boat-to-raft also for the sailing boats.
+- **Crowd species:** round little theropods on the start tiers, the grandstand, the piazza and the beach; crested duck-bills hold the signs;
+  frilled horned ones behind the promenade barrier, round the piazza and on the bridges; crested duck-bills in the hill grandstands.
+- **Footprints darken the road by 56 %** where they lie (a skid mark is 34 %); none lies on a coin line, an egg row or a pad.
+- **The cart has four little dinosaur passengers** (merged into its mesh, no extra cost).
+
+### Not done / open
+- Not seen on a real phone (software WebGL only): the alpha-tested posters at phone resolution (edges may look a little ragged at a
+  distance, by design), the double-sided fronds, frame rate. Triangles and draw calls per view are within budget on both measures.
+- The clip and the images use the fallback font (no web font in the test browser).
+- `/home/claude/export_repo.sh` was not read or changed; no new file is inlined into the game (only world.js changed).

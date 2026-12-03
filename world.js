@@ -1,7 +1,10 @@
 // ================= KNOCKOUT COVE (round 48; was Gull Cove, rework 2): the world around the course =================
-// Round 48: the same harbour town dressed for Haymaker's fight night (gold and red, posters, ring ropes, the ring-walk gantry with its
+// Round 48: the same harbour town dressed for the champ's fight night (round 52: the champ is Jawbreaker the T-rex) (gold and red, posters, ring ropes, the ring-walk gantry with its
 // bell, a boxing ring in the piazza, a giant glove in the harbour, the champion's belt on the aqueduct, searchlights, festoon lights)
 // under a golden-hour sky. The course itself (road, heights, walls, collision, pads, coins, hazards) is unchanged.
+// Round 54: it goes prehistoric ("Prehistoric fight night"): a stone-and-bone town, a fossil long-neck arch over the start, a volcano
+// on the horizon, ferns, cycads and horsetails, pterodactyls, footprints, amber and fossils in Champion's Cave, posters on stone slabs
+// and hides, a little-dinosaur crowd. Same course, same fight night (see P54 below and RESEARCH.md "Round 54").
 // Built from the reference study of Mario Kart 8's Toad Harbor and Mario Kart World's Salty Salty
 // Speedway: a sunny Mediterranean harbour town with sandstone buildings right at the road edge, stone-slab
 // and terracotta streets, bunting strung overhead, arches and canal bridges, then the cliff road to the
@@ -82,16 +85,35 @@ const asphaltTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#5b5a62'; g
 const plankTex = canvasTex(256, 256, (g, w, h) => { const r = rnd(7); for (let y = 0; y < 16; y++) { const v = r(); g.fillStyle = v < 0.33 ? '#c89a62' : v < 0.66 ? '#b98b55' : '#d4a873'; g.fillRect(0, y * 16, w, 15); g.fillStyle = 'rgba(90,60,30,.35)'; g.fillRect(0, y * 16 + 15, w, 1); for (let k = 0; k < 6; k++) { g.fillStyle = 'rgba(100,70,40,.18)'; g.fillRect(r() * w, y * 16 + 2 + r() * 10, 30 + r() * 60, 1); } g.fillStyle = '#6a4a2a'; g.fillRect(20, y * 16 + 6, 3, 3); g.fillRect(w - 24, y * 16 + 6, 3, 3); } });
 const waterTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#1d8fa6'; g.fillRect(0, 0, w, h); const r = rnd(19); for (let i = 0; i < 260; i++) { const x = r() * w, y = r() * h, l = 8 + r() * 22; g.strokeStyle = `rgba(230,255,255,${0.18 + r() * 0.35})`; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l / 2, y - 4, x + l, y); g.stroke(); } });
 const stoneTex = canvasTex(256, 128, (g, w, h) => { const r = rnd(23); g.fillStyle = '#9d8f7c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 4; y++) { const off = (y % 2) * 24; for (let x = -1; x < 6; x++) { const v = 215 + r() * 35 | 0; g.fillStyle = `rgb(${v},${v - 8 | 0},${v - 24 | 0})`; g.fillRect(x * 48 + off + 2, y * 32 + 2, 44, 28); } } });
-const facadeTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); for (let k = 0; k < 2; k++) { const x = 32 + k * 64; g.fillStyle = '#2f8f8a'; g.fillRect(x - 21, 34, 10, 46); g.fillRect(x + 11, 34, 10, 46); g.fillStyle = 'rgba(0,0,0,.18)'; for (let y = 38; y < 78; y += 5) { g.fillRect(x - 20, y, 8, 1); g.fillRect(x + 12, y, 8, 1); } g.fillStyle = '#334a5e'; g.fillRect(x - 10, 34, 20, 46); g.fillStyle = '#6f93b0'; g.fillRect(x - 8, 36, 7, 18); g.fillStyle = '#f7f1e6'; g.fillRect(x - 13, 80, 26, 4); } g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, 122, w, 6); });
-const shopTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = '#3b5068'; g.fillRect(10, 30, 50, 98); g.fillRect(70, 30, 48, 98); g.fillStyle = '#9fd3e8'; g.fillRect(14, 34, 42, 60); g.fillRect(74, 34, 40, 60); g.fillStyle = '#6a4a2a'; g.fillRect(0, 0, w, 6); });
-const roofTex = canvasTex(128, 128, (g, w, h) => { g.fillStyle = '#a84a2c'; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 2 ? '#c85a36' : '#bd5332'; g.beginPath(); g.arc(x * 16 + (y % 2) * 8, y * 16 + 12, 8, Math.PI, 0); g.fill(); } });
-const awnTex = canvasTex(64, 32, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#e8283c'; g.fillRect(i * 8, 0, 8, h); } });
-const awnTex2 = canvasTex(64, 32, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#ffffff' : '#1f7fd6'; g.fillRect(i * 8, 0, 8, h); } });
-const awnTex3 = canvasTex(64, 32, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#fff3c4' : '#ffc21f'; g.fillRect(i * 8, 0, 8, h); } }); /* round 48: gold (was green) */
+const facadeTex = canvasTex(128, 128, (g, w, h) => { const r = rnd(5401); g.fillStyle = '#d2c6b0'; g.fillRect(0, 0, w, h); // round 54: rough fieldstone (was smooth render with shutters): big rounded stones in rows, mortar, round-topped windows
+  for (let y = -8, row = 0; y < h; row++) { const rh = 19 + ((r() * 9) | 0); let x = -((r() * 24) | 0); while (x < w) { const sw = 26 + ((r() * 20) | 0), v = 240 + ((r() * 16) | 0), tt = r() * 10 - 5;
+      g.fillStyle = `rgb(${v},${v - 6 | 0},${v - 16 | 0})`; g.beginPath(); g.ellipse(x + sw / 2, y + rh / 2, sw / 2 - 1.2, rh / 2 - 1.2, tt * 0.01, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(90,70,50,.16)'; g.beginPath(); g.ellipse(x + sw / 2 + 1.2, y + rh / 2 + 1.6, sw / 2 - 2.5, rh / 2 - 2.8, 0, 0, Math.PI); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(x + sw / 2 - 1.5, y + rh / 2 - 2, sw / 2 - 5, rh / 2 - 5, 0, Math.PI, Math.PI * 2); g.fill();
+      if (r() < 0.12) { g.fillStyle = 'rgba(110,140,70,.45)'; g.beginPath(); g.ellipse(x + sw * r(), y + rh - 2, 3 + r() * 4, 2, 0, 0, Math.PI * 2); g.fill(); }
+      x += sw; } y += rh; }
+  for (let k = 0; k < 2; k++) { const x = 32 + k * 64; g.fillStyle = '#8f8270'; g.beginPath(); g.moveTo(x - 14, 82); g.lineTo(x - 14, 46); g.arc(x, 46, 14, Math.PI, 0); g.lineTo(x + 14, 82); g.closePath(); g.fill();
+    g.fillStyle = '#2a211c'; g.beginPath(); g.moveTo(x - 10, 80); g.lineTo(x - 10, 47); g.arc(x, 47, 10, Math.PI, 0); g.lineTo(x + 10, 80); g.closePath(); g.fill();
+    g.fillStyle = '#c99a62'; g.beginPath(); g.moveTo(x - 10, 47); g.arc(x, 47, 10, Math.PI, Math.PI * 1.5); g.lineTo(x - 2, 64); g.quadraticCurveTo(x - 7, 70, x - 10, 72); g.closePath(); g.fill(); g.fillStyle = 'rgba(90,60,30,.5)'; g.fillRect(x - 9, 50, 1, 20);
+    g.fillStyle = '#e9e1d0'; g.fillRect(x - 16, 80, 32, 5); g.fillStyle = 'rgba(60,45,35,.35)'; g.fillRect(x - 16, 85, 32, 1); }
+  g.fillStyle = '#e6dece'; g.fillRect(0, 124, 4, 4); });
+const shopTex = canvasTex(128, 128, (g, w, h) => { const r = rnd(5402); g.fillStyle = '#d9cfbd'; g.fillRect(0, 0, w, h); // round 54: a stone stall (was a glazed shopfront): two open bays under a log lintel, goods on a stone counter, dark slats below (as dark as the old window frames at kart height, so the road keeps its contrast with the walls)
+  for (let y = 0; y < h; y += 18) for (let x = ((y / 18) % 2) * 9 - 9; x < w; x += 18) { const v = 214 + ((r() * 30) | 0); g.fillStyle = `rgb(${v},${v - 8 | 0},${v - 20 | 0})`; g.beginPath(); g.ellipse(x + 9, y + 9, 8, 8, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#7a5434'; g.fillRect(0, 0, w, 9); g.fillStyle = '#9a6e44'; g.fillRect(0, 2, w, 3); g.fillStyle = '#5a3c24'; for (let x = 6; x < w; x += 22) g.fillRect(x, 0, 2, 9);
+  for (const [x0, x1] of [[10, 60], [70, 118]]) { g.fillStyle = '#2c231d'; g.fillRect(x0, 22, x1 - x0, 106); g.fillStyle = '#3a2e26'; g.fillRect(x0, 92, x1 - x0, 36); g.fillStyle = 'rgba(0,0,0,.35)'; for (let x = x0 + 4; x < x1; x += 7) g.fillRect(x, 96, 2, 32);
+    g.fillStyle = '#cfc4b0'; g.fillRect(x0 - 3, 82, x1 - x0 + 6, 10); g.fillStyle = 'rgba(70,55,40,.4)'; g.fillRect(x0 - 3, 90, x1 - x0 + 6, 2);
+    for (let x = x0 + 5; x < x1 - 4; x += 9) { const k = ((x * 7 + x0) % 5); g.fillStyle = ['#f3ead0', '#e05a2a', '#ffc21f', '#7cc454', '#c84a8a'][k]; g.beginPath(); if (k === 0) g.ellipse(x, 76, 3.5, 5, 0, 0, Math.PI * 2); else g.arc(x, 78, 3.6, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#b08a5a'; g.fillRect(x0 + 4, 30, x1 - x0 - 8, 3); for (let x = x0 + 8; x < x1 - 6; x += 12) { g.fillStyle = ['#8fb0c8', '#d8b070', '#a0c070'][(x >> 3) % 3]; g.beginPath(); g.moveTo(x - 3, 33); g.lineTo(x + 3, 33); g.lineTo(x, 46); g.fill(); } } });
+const roofTex = canvasTex(128, 128, (g, w, h) => { const r = rnd(5403); g.fillStyle = '#d9cdb2'; g.fillRect(0, 0, w, h); // round 54: thatch (was terracotta tiles), drawn pale so each roof's vertex colour makes it straw, leaves or hide
+  for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgba(80,60,35,.45)'; g.fillRect(0, y + 13, w, 3); for (let k = 0; k < 70; k++) { const x = r() * w, v = 200 + ((r() * 55) | 0), l = 8 + r() * 9; g.strokeStyle = `rgb(${v},${v - 6 | 0},${v - 24 | 0})`; g.lineWidth = 1 + r(); g.beginPath(); g.moveTo(x, y + 1); g.lineTo(x + (r() - 0.5) * 4, y + l + 3); g.stroke(); }
+    g.fillStyle = 'rgba(255,250,235,.35)'; g.fillRect(0, y, w, 2); } });
+const awnTex = canvasTex(64, 32, (g, w, h) => { g.fillStyle = '#e2c49a'; g.fillRect(0, 0, w, h); g.fillStyle = '#c8402c'; for (let i = 0; i < 8; i += 2) { g.beginPath(); g.moveTo(i * 8, 0); g.lineTo(i * 8 + 8, 0); g.lineTo(i * 8 + 6, h); g.lineTo(i * 8 + 2, h); g.fill(); } g.fillStyle = 'rgba(90,60,35,.6)'; for (let x = 1; x < w; x += 4) { g.fillRect(x, 1, 2, 1); g.fillRect(x, h - 2, 2, 1); } }); /* round 54: a painted hide (was striped canvas) */
+const awnTex2 = canvasTex(64, 32, (g, w, h) => { g.fillStyle = '#e2c49a'; g.fillRect(0, 0, w, h); g.fillStyle = '#e0a020'; for (let i = 0; i < 8; i += 2) { g.beginPath(); g.moveTo(i * 8, 0); g.lineTo(i * 8 + 8, 0); g.lineTo(i * 8 + 6, h); g.lineTo(i * 8 + 2, h); g.fill(); } g.fillStyle = 'rgba(90,60,35,.6)'; for (let x = 1; x < w; x += 4) { g.fillRect(x, 1, 2, 1); g.fillRect(x, h - 2, 2, 1); } }); /* round 54: a painted hide (was striped canvas) */
+const awnTex3 = canvasTex(64, 32, (g, w, h) => { g.fillStyle = '#e2c49a'; g.fillRect(0, 0, w, h); g.fillStyle = '#7a4a2a'; for (let i = 0; i < 8; i += 2) { g.beginPath(); g.moveTo(i * 8, 0); g.lineTo(i * 8 + 8, 0); g.lineTo(i * 8 + 6, h); g.lineTo(i * 8 + 2, h); g.fill(); } g.fillStyle = 'rgba(90,60,35,.6)'; for (let x = 1; x < w; x += 4) { g.fillRect(x, 1, 2, 1); g.fillRect(x, h - 2, 2, 1); } }); /* round 54: a painted hide (was striped canvas) */
 
 // ---------------- round 48: KNOCKOUT COVE fight-night prints, all in one canvas atlas ----------------
 // Posters, street banners, lamp flags, the ring-walk gantry title, the gym sign, the belt plate, the ring's skirt and canvas and
-// the billboard are drawn in code on one 1024 x 1024 canvas (original art: a bobcat in boxing gloves, fictional fight cards and
+// the billboard are drawn in code on one 1024 x 1024 canvas (original art: a T-rex in boxing gloves, fictional fight cards and
 // times, no real brands). Every print is a quad in one of two merged meshes (lit prints, glowing signs): two draw calls for all.
 const FN = { gold: '#ffc21f', red: '#e0262f', ink: '#17131f' }, FNS = {};
 const FNA = canvasTex(1024, 1024, (g, W0, H0) => {
@@ -100,15 +122,24 @@ const FNA = canvasTex(1024, 1024, (g, W0, H0) => {
     g.textAlign = 'center'; g.textBaseline = 'middle'; if (stroke) { g.lineWidth = lw || 4; g.strokeStyle = stroke; g.lineJoin = 'round'; g.strokeText(txt, x, y); } g.fillStyle = fill; g.fillText(txt, x, y); };
   const box = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
   const frame = (x, y, w, h, c, t) => { g.fillStyle = c; g.fillRect(x, y, w, t); g.fillRect(x, y + h - t, w, t); g.fillRect(x, y, t, h); g.fillRect(x + w - t, y, t, h); };
-  // the champ: a bobcat (tufted ears, cheek ruffs) with its gloves up in guard; unit = head radius
-  const champ = (cx, cy, s, body, glove, cuff, eye) => { g.save(); g.translate(cx, cy); g.scale(s, s); g.fillStyle = body;
-    g.beginPath(); g.moveTo(-2.3, 3.4); g.quadraticCurveTo(-2.2, 1.4, -0.8, 1.0); g.lineTo(0.8, 1.0); g.quadraticCurveTo(2.2, 1.4, 2.3, 3.4); g.closePath(); g.fill(); g.fillRect(-0.5, 0.5, 1.0, 0.7);
-    g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill();
-    for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(sd * 0.8, -0.15); g.lineTo(sd * 1.5, 0.7); g.lineTo(sd * 0.62, 0.62); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(sd * 0.16, -0.84); g.lineTo(sd * 0.72, -1.42); g.lineTo(sd * 1.0, -0.38); g.closePath(); g.fill(); g.beginPath(); g.moveTo(sd * 0.62, -1.36); g.lineTo(sd * 0.76, -1.86); g.lineTo(sd * 0.82, -1.3); g.closePath(); g.fill(); } /* short tufted bobcat ears */
-    if (eye) { g.fillStyle = eye; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * 0.38, -0.08, 0.22, 0.09, sd * 0.35, 0, Math.PI * 2); g.fill(); } }
-    for (const sd of [-1, 1]) { g.fillStyle = glove; g.beginPath(); g.ellipse(sd * 1.38, 0.5, 0.64, 0.74, sd * 0.3, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(sd * 0.92, 0.78, 0.24, 0.36, -sd * 0.5, 0, Math.PI * 2); g.fill();
-      g.fillStyle = cuff; g.fillRect(sd * 1.38 - 0.46, 1.12, 0.92, 0.34); g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(sd * 1.22, 0.22, 0.17, 0.26, sd * 0.3, 0, Math.PI * 2); g.fill(); }
+  // the champ (round 52): Jawbreaker the T-rex in profile, jaws open in a toothy grin, headband tails flying, tiny arms with big gloves up
+  // in guard; unit = about half the head's height, the figure fills x -2.3..2.3, y -1.9..3.4
+  const champ = (cx, cy, s, body, glove, cuff, eye) => { g.save(); g.translate(cx, cy); g.scale(s, s); g.lineJoin = 'round';
+    g.fillStyle = body; g.beginPath(); g.moveTo(-1.3, 3.4); g.quadraticCurveTo(-2.5, 3.1, -2.25, 1.75); g.quadraticCurveTo(-1.9, 2.5, -1.25, 2.3);   // tail, back
+    g.quadraticCurveTo(-1.5, 0.9, -1.05, -0.3); g.quadraticCurveTo(-1.2, -1.25, -0.2, -1.42); g.lineTo(0.75, -1.5); g.quadraticCurveTo(1.6, -1.35, 2.2, -0.85);   // skull and snout
+    g.quadraticCurveTo(2.42, -0.45, 2.15, -0.12); g.lineTo(0.2, 0.12); g.lineTo(1.95, 0.62); g.quadraticCurveTo(2.0, 1.02, 1.45, 1.12); g.lineTo(0.55, 1.12);   // upper jaw, open mouth, lower jaw
+    g.quadraticCurveTo(1.1, 2.3, 0.95, 3.4); g.closePath(); g.fill();
+    g.beginPath(); g.ellipse(0.62, -1.42, 0.5, 0.2, -0.12, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(2.0, -0.92, 0.2, 0.13, 0.5, 0, Math.PI * 2); g.fill();   // brow ridge, nostril bump
+    for (const [x, y] of [[-1.16, 0.2], [-1.33, 0.85], [-1.36, 1.5]]) { g.beginPath(); g.moveTo(x + 0.12, y - 0.28); g.lineTo(x - 0.42, y + 0.02); g.lineTo(x + 0.12, y + 0.3); g.closePath(); g.fill(); }   // spines down the back
+    g.lineCap = 'round'; g.strokeStyle = body; g.lineWidth = 0.3; g.beginPath(); g.moveTo(0.35, 1.5); g.lineTo(-0.05, 1.7); g.moveTo(0.7, 1.75); g.lineTo(1.4, 2.0); g.stroke();   // the tiny arms
+    g.fillStyle = '#ffffff'; for (let k = 0; k < 5; k++) { const x = 0.62 + k * 0.33, y = 0.07 - k * 0.048; g.beginPath(); g.moveTo(x - 0.15, y); g.lineTo(x + 0.15, y - 0.045); g.lineTo(x + 0.02, y + 0.3); g.closePath(); g.fill(); }   // teeth, top and bottom
+    for (let k = 0; k < 4; k++) { const x = 0.75 + k * 0.32, y = 0.3 + k * 0.09; g.beginPath(); g.moveTo(x - 0.14, y); g.lineTo(x + 0.14, y + 0.08); g.lineTo(x + 0.04, y - 0.24); g.closePath(); g.fill(); }
+    g.fillStyle = glove; g.beginPath(); g.moveTo(-1.18, -0.62); g.lineTo(0.95, -1.24); g.lineTo(1.0, -0.92); g.lineTo(-1.1, -0.28); g.closePath(); g.fill();   // headband, knot and tails
+    g.beginPath(); g.moveTo(-1.05, -0.5); g.lineTo(-2.25, -1.25); g.lineTo(-1.95, -0.62); g.lineTo(-2.3, -0.1); g.closePath(); g.fill(); g.beginPath(); g.arc(-1.12, -0.46, 0.2, 0, Math.PI * 2); g.fill();
+    if (eye) { g.fillStyle = eye; g.beginPath(); g.moveTo(0.42, -0.72); g.lineTo(1.08, -0.6); g.quadraticCurveTo(0.8, -0.3, 0.5, -0.46); g.closePath(); g.fill(); }   // a narrowed, determined eye
+    for (const [gx, gy, r] of [[-0.05, 1.75, 0.55], [1.5, 2.05, 0.68]]) { g.fillStyle = cuff; g.save(); g.translate(gx, gy); g.rotate(0.5); g.fillRect(-r * 1.55, -r * 0.5, r * 0.7, r); g.restore();   // tiny arms, big gloves
+      g.fillStyle = glove; g.beginPath(); g.ellipse(gx, gy, r, r * 0.86, 0.5, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(gx + r * 0.25, gy - r * 0.72, r * 0.34, r * 0.26, 0.3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(gx + r * 0.3, gy - r * 0.2, r * 0.2, r * 0.32, 0.6, 0, Math.PI * 2); g.fill(); }
     g.restore(); };
   const glove = (cx, cy, s, c) => { g.save(); g.translate(cx, cy); g.scale(s, s); g.fillStyle = c; g.beginPath(); g.ellipse(0, -0.2, 1, 1.15, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(-0.98, 0.18, 0.42, 0.64, -0.5, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#ffffff'; g.fillRect(-0.85, 0.82, 1.7, 0.78); g.fillStyle = c; g.fillRect(-0.85, 1.06, 1.7, 0.12); g.fillStyle = 'rgba(255,255,255,.5)'; g.beginPath(); g.ellipse(0.35, -0.72, 0.25, 0.4, 0.4, 0, Math.PI * 2); g.fill(); g.restore(); };
@@ -116,26 +147,37 @@ const FNA = canvasTex(1024, 1024, (g, W0, H0) => {
   const belt = (cx, cy, s) => { g.save(); g.translate(cx, cy); g.scale(s, s); g.fillStyle = '#1d1a22'; g.fillRect(-2.6, -0.45, 5.2, 0.9); g.fillStyle = FN.gold; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * 1.7, 0, 0.42, 0.5, 0, 0, Math.PI * 2); g.fill(); }
     g.beginPath(); g.ellipse(0, 0, 1.15, 0.95, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = FN.red; g.beginPath(); g.ellipse(0, 0, 0.78, 0.62, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = FN.gold; g.beginPath(); g.arc(0, 0, 0.34, 0, Math.PI * 2); g.fill(); g.restore(); };
   const stack = (txt, x, y0, dy, px, fill, stroke) => { [...txt].forEach((ch, k) => fit(ch, x, y0 + k * dy, 60, px, fill, stroke, 4)); };
-  g.fillStyle = FN.ink; g.fillRect(0, 0, W0, H0);
+  g.clearRect(0, 0, W0, H0); // round 54: the prints are cut-out shapes (stone slabs and hides), drawn with an alpha test
+  const rr54 = rnd(5407);
+  // a stone slab: chipped edges, chisel speckles and a carved rim, painted in colour c (the print's old background)
+  const slab = (x, y, w, h, c) => { const pts = [], m = 3; for (let k = 0; k < 16; k++) { const t = k / 16, side = Math.floor(t * 4), u = (t * 4) % 1, j = () => rr54() * 4; pts.push(side === 0 ? [x + m + u * (w - 2 * m), y + m + j()] : side === 1 ? [x + w - m - j(), y + m + u * (h - 2 * m)] : side === 2 ? [x + w - m - u * (w - 2 * m), y + h - m - j()] : [x + m + j(), y + h - m - u * (h - 2 * m)]); }
+    g.fillStyle = c; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts) g.lineTo(q[0], q[1]); g.closePath(); g.fill();
+    g.save(); g.clip(); for (let k = 0; k < w * h / 40; k++) { g.fillStyle = rr54() < 0.5 ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.10)'; g.fillRect(x + rr54() * w, y + rr54() * h, 1 + rr54() * 2, 1 + rr54() * 2); }
+    g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3; g.stroke(); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 8, y + h * 0.3); g.lineTo(x + 18, y + h * 0.36); g.lineTo(x + 14, y + h * 0.48); g.stroke(); g.restore(); };
+  // a stretched hide: a wavy outline, a stitched edge and lacing holes, tinted c
+  const hide = (x, y, w, h, c) => { const pts = [], m = 4; for (let k = 0; k < 24; k++) { const t = k / 24, side = Math.floor(t * 4), u = (t * 4) % 1, wv = 2.2 * Math.sin(u * Math.PI * 3 + k), cn = side % 2 ? 0 : 1; pts.push(side === 0 ? [x + m + u * (w - 2 * m), y + m + wv] : side === 1 ? [x + w - m + wv, y + m + u * (h - 2 * m)] : side === 2 ? [x + w - m - u * (w - 2 * m), y + h - m + wv] : [x + m + wv, y + h - m - u * (h - 2 * m)]); }
+    g.fillStyle = c; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const q of pts) g.lineTo(q[0], q[1]); g.closePath(); g.fill(); g.save(); g.clip();
+    for (let k = 0; k < w * h / 60; k++) { g.fillStyle = rr54() < 0.5 ? 'rgba(90,50,20,.10)' : 'rgba(255,240,210,.10)'; g.beginPath(); g.arc(x + rr54() * w, y + rr54() * h, 1 + rr54() * 3, 0, 7); g.fill(); }
+    g.setLineDash([4, 3]); g.strokeStyle = 'rgba(60,35,20,.55)'; g.lineWidth = 1.5; g.strokeRect(x + 8, y + 8, w - 16, h - 16); g.setLineDash([]); g.restore(); g.fillStyle = 'rgba(40,25,15,.8)'; for (const [px, py] of [[x + 6, y + 6], [x + w - 6, y + 6], [x + 6, y + h - 6], [x + w - 6, y + h - 6]]) { g.beginPath(); g.arc(px, py, 2, 0, 7); g.fill(); } };
   // posters, 128 x 256 each: row A (x 0-511, y 0-255) and row B (y 256-511)
   const P = [
-    (x, y) => { box(x, y, 128, 256, FN.ink); frame(x + 3, y + 3, 122, 250, FN.gold, 3); fit('KNOCKOUT COVE', x + 64, y + 22, 110, 17, FN.gold); fit('FIGHT NIGHT', x + 64, y + 46, 114, 25, FN.red, '#ffffff', 3); champ(x + 64, y + 118, 18, FN.gold, FN.red, '#ffffff', FN.ink); box(x + 8, y + 190, 112, 24, FN.red); fit('SAT · 8 PM', x + 64, y + 203, 106, 17, '#ffffff'); fit('THE PIAZZA', x + 64, y + 232, 106, 14, FN.gold, null, 0, 800); },
-    (x, y) => { box(x, y, 128, 256, FN.gold); frame(x + 3, y + 3, 122, 250, FN.ink, 4); fit('HAYMAKER', x + 64, y + 28, 112, 27, FN.ink); champ(x + 64, y + 116, 19, FN.ink, FN.red, '#ffffff', FN.gold); fit('THE CHAMP', x + 64, y + 200, 114, 24, FN.red, FN.ink, 3); fit('UNDEFEATED', x + 64, y + 233, 106, 13, FN.ink, null, 0, 800); },
-    (x, y) => { box(x, y, 128, 128, FN.red); box(x, y + 128, 128, 128, '#4caa3c'); fit('HAYMAKER', x + 64, y + 40, 112, 24, '#ffffff', FN.ink, 3); glove(x + 64, y + 86, 13, FN.gold); g.fillStyle = FN.gold; g.beginPath(); g.arc(x + 64, y + 128, 21, 0, Math.PI * 2); g.fill(); fit('VS', x + 64, y + 129, 34, 22, FN.ink); fit('MAJOR MOSS', x + 64, y + 178, 112, 22, '#ffffff', FN.ink, 3); fit('MAIN EVENT', x + 64, y + 226, 106, 15, FN.gold, FN.ink, 3); },
-    (x, y) => { box(x, y, 128, 128, FN.red); box(x, y + 128, 128, 128, '#ff7f1e'); fit('HAYMAKER', x + 64, y + 40, 112, 24, '#ffffff', FN.ink, 3); glove(x + 64, y + 86, 13, FN.gold); g.fillStyle = FN.ink; g.beginPath(); g.arc(x + 64, y + 128, 21, 0, Math.PI * 2); g.fill(); fit('VS', x + 64, y + 129, 34, 22, FN.gold); fit('BRISTLE', x + 64, y + 178, 112, 24, '#ffffff', FN.ink, 3); fit('12 ROUNDS', x + 64, y + 226, 106, 15, FN.ink, null, 0, 900); },
-    (x, y) => { box(x, y, 128, 256, FN.red); frame(x + 3, y + 3, 122, 250, FN.gold, 3); fit('TITLE FIGHT', x + 64, y + 30, 114, 23, '#ffffff', FN.ink, 3); belt(x + 64, y + 112, 22); fit('TONIGHT', x + 64, y + 186, 112, 27, FN.gold, FN.ink, 3); fit('KNOCKOUT COVE', x + 64, y + 228, 108, 14, '#ffffff', null, 0, 800); },
-    (x, y) => { box(x, y, 128, 256, '#f6f1e6'); box(x, y, 128, 70, FN.red); fit('SOUTHPAW', x + 64, y + 24, 114, 22, '#ffffff'); fit('GYM', x + 64, y + 52, 112, 24, FN.gold, FN.ink, 3); glove(x + 64, y + 128, 30, FN.red); fit('GLOVES UP', x + 64, y + 200, 112, 21, FN.ink); fit('OPEN LATE', x + 64, y + 231, 106, 14, FN.red, null, 0, 800); },
-    (x, y) => { box(x, y, 128, 256, FN.ink); frame(x + 3, y + 3, 122, 250, FN.red, 3); bell(x + 64, y + 72, 26, FN.gold); fit('DING DING!', x + 64, y + 142, 114, 25, FN.gold, FN.red, 3); fit('ROUND TWO!', x + 64, y + 176, 114, 22, '#ffffff'); fit('HAYMAKER', x + 64, y + 226, 106, 17, FN.red, '#ffffff', 2); },
-    (x, y) => { box(x, y, 128, 128, FN.red); box(x, y + 128, 128, 128, '#ff4fae'); fit('HAYMAKER', x + 64, y + 40, 112, 24, '#ffffff', FN.ink, 3); glove(x + 64, y + 86, 13, FN.gold); g.fillStyle = FN.ink; g.beginPath(); g.arc(x + 64, y + 128, 21, 0, Math.PI * 2); g.fill(); fit('VS', x + 64, y + 129, 34, 22, '#ffffff'); fit('NOVA', x + 64, y + 178, 112, 28, '#ffffff', FN.ink, 3); fit('CO-MAIN EVENT', x + 64, y + 226, 106, 14, FN.ink, null, 0, 900); }];
+    (x, y) => { slab(x, y, 128, 256, '#3e3846'); frame(x + 9, y + 9, 110, 238, FN.gold, 2); fit('KNOCKOUT COVE', x + 64, y + 22, 110, 17, FN.gold); fit('FIGHT NIGHT', x + 64, y + 46, 114, 25, FN.red, '#ffffff', 3); champ(x + 64, y + 118, 18, FN.gold, FN.red, '#ffffff', FN.ink); box(x + 8, y + 190, 112, 24, FN.red); fit('SAT · 8 PM', x + 64, y + 203, 106, 17, '#ffffff'); fit('THE PIAZZA', x + 64, y + 232, 106, 14, FN.gold, null, 0, 800); },
+    (x, y) => { hide(x, y, 128, 256, '#e8b84a'); fit('JAWBREAKER', x + 64, y + 30, 108, 27, FN.ink); champ(x + 64, y + 116, 19, FN.ink, FN.red, '#ffffff', FN.gold); fit('THE CHAMP', x + 64, y + 200, 114, 24, FN.red, FN.ink, 3); fit('UNDEFEATED', x + 64, y + 233, 106, 13, FN.ink, null, 0, 800); },
+    (x, y) => { hide(x, y, 128, 256, '#d9b48a'); g.save(); g.globalCompositeOperation = 'source-atop'; box(x, y, 128, 128, '#c8302c'); box(x, y + 128, 128, 128, '#4caa3c'); g.restore(); fit('JAWBREAKER', x + 64, y + 40, 112, 24, '#ffffff', FN.ink, 3); glove(x + 64, y + 86, 13, FN.gold); g.fillStyle = FN.gold; g.beginPath(); g.arc(x + 64, y + 128, 21, 0, Math.PI * 2); g.fill(); fit('VS', x + 64, y + 129, 34, 22, FN.ink); fit('MAJOR RIDGE', x + 64, y + 178, 112, 22, '#ffffff', FN.ink, 3); fit('MAIN EVENT', x + 64, y + 226, 106, 15, FN.gold, FN.ink, 3); },
+    (x, y) => { hide(x, y, 128, 256, '#d9b48a'); g.save(); g.globalCompositeOperation = 'source-atop'; box(x, y, 128, 128, '#c8302c'); box(x, y + 128, 128, 128, '#ff7f1e'); g.restore(); fit('JAWBREAKER', x + 64, y + 40, 112, 24, '#ffffff', FN.ink, 3); glove(x + 64, y + 86, 13, FN.gold); g.fillStyle = FN.ink; g.beginPath(); g.arc(x + 64, y + 128, 21, 0, Math.PI * 2); g.fill(); fit('VS', x + 64, y + 129, 34, 22, FN.gold); fit('BULWARK', x + 64, y + 178, 112, 24, '#ffffff', FN.ink, 3); fit('12 ROUNDS', x + 64, y + 226, 106, 15, FN.ink, null, 0, 900); },
+    (x, y) => { slab(x, y, 128, 256, '#9a3a30'); frame(x + 9, y + 9, 110, 238, FN.gold, 2); fit('TITLE FIGHT', x + 64, y + 30, 114, 23, '#ffffff', FN.ink, 3); belt(x + 64, y + 112, 22); fit('TONIGHT', x + 64, y + 186, 112, 27, FN.gold, FN.ink, 3); fit('KNOCKOUT COVE', x + 64, y + 228, 108, 14, '#ffffff', null, 0, 800); },
+    (x, y) => { hide(x, y, 128, 256, '#ecdcc0'); g.save(); g.globalCompositeOperation = 'source-atop'; box(x, y, 128, 70, FN.red); g.restore(); fit('SOUTHPAW', x + 64, y + 24, 114, 22, '#ffffff'); fit('GYM', x + 64, y + 52, 112, 24, FN.gold, FN.ink, 3); glove(x + 64, y + 128, 30, FN.red); fit('GLOVES UP', x + 64, y + 200, 112, 21, FN.ink); fit('OPEN LATE', x + 64, y + 231, 106, 14, FN.red, null, 0, 800); },
+    (x, y) => { slab(x, y, 128, 256, '#3e3846'); frame(x + 9, y + 9, 110, 238, FN.red, 2); bell(x + 64, y + 72, 26, FN.gold); fit('DING DING!', x + 64, y + 142, 114, 25, FN.gold, FN.red, 3); fit('ROUND TWO!', x + 64, y + 176, 114, 22, '#ffffff'); fit('JAWBREAKER', x + 64, y + 226, 106, 17, FN.red, '#ffffff', 2); },
+    (x, y) => { hide(x, y, 128, 256, '#d9b48a'); g.save(); g.globalCompositeOperation = 'source-atop'; box(x, y, 128, 128, '#c8302c'); box(x, y + 128, 128, 128, '#ff4fae'); g.restore(); fit('JAWBREAKER', x + 64, y + 40, 112, 24, '#ffffff', FN.ink, 3); glove(x + 64, y + 86, 13, FN.gold); g.fillStyle = FN.ink; g.beginPath(); g.arc(x + 64, y + 128, 21, 0, Math.PI * 2); g.fill(); fit('VS', x + 64, y + 129, 34, 22, '#ffffff'); fit('CLUTCH', x + 64, y + 178, 112, 28, '#ffffff', FN.ink, 3); fit('CO-MAIN EVENT', x + 64, y + 226, 106, 14, FN.ink, null, 0, 900); }];
   FNS.poster = []; P.forEach((f, k) => { const x = (k % 4) * 128, y = (k >> 2) * 256; f(x, y); FNS.poster.push([x, y, 128, 256]); });
   // street banners, 512 x 64: x 512-1023, y 0-255
-  const BAN = [['KNOCKOUT COVE · FIGHT NIGHT', FN.red, '#ffffff', FN.gold], ['HAYMAKER · THE CHAMP', FN.ink, FN.gold, FN.red], ['TONIGHT · TITLE FIGHT', FN.gold, FN.ink, FN.red], ['DING DING! ROUND TWO!', FN.red, '#ffffff', FN.gold]];
-  FNS.banner = []; BAN.forEach(([t, bg, fg, st], k) => { const x = 512, y = k * 64; box(x, y, 512, 64, bg); box(x, y, 512, 6, st); box(x, y + 58, 512, 6, st); glove(x + 34, y + 30, 14, st === FN.gold ? FN.gold : FN.red); glove(x + 478, y + 30, 14, st === FN.gold ? FN.gold : FN.red); fit(t, x + 256, y + 33, 400, 36, fg, bg === FN.gold ? null : FN.ink, 4); FNS.banner.push([x, y, 512, 64]); });
+  const BAN = [['KNOCKOUT COVE · FIGHT NIGHT', FN.red, '#ffffff', FN.gold], ['JAWBREAKER · THE CHAMP', FN.ink, FN.gold, FN.red], ['TONIGHT · TITLE FIGHT', FN.gold, FN.ink, FN.red], ['DING DING! ROUND TWO!', FN.red, '#ffffff', FN.gold]];
+  FNS.banner = []; BAN.forEach(([t, bg, fg, st], k) => { const x = 512, y = k * 64; hide(x, y, 512, 64, bg); g.save(); g.globalCompositeOperation = 'source-atop'; box(x, y, 512, 9, st); box(x, y + 55, 512, 9, st); g.restore(); glove(x + 34, y + 30, 14, st === FN.gold ? FN.gold : FN.red); glove(x + 478, y + 30, 14, st === FN.gold ? FN.gold : FN.red); fit(t, x + 256, y + 33, 400, 36, fg, bg === FN.gold ? null : FN.ink, 4); FNS.banner.push([x, y, 512, 64]); });
   // lamp-post flags, 64 x 256: x 512-767, y 256-511 (+ one more at x 832 in row E)
-  const FL = [(x, y) => { box(x, y, 64, 256, FN.red); frame(x + 2, y + 2, 60, 252, FN.gold, 3); glove(x + 32, y + 38, 14, FN.gold); stack('CHAMP', x + 32, y + 86, 35, 30, FN.gold, FN.ink); },
-    (x, y) => { box(x, y, 64, 256, FN.gold); frame(x + 2, y + 2, 60, 252, FN.ink, 3); champ(x + 32, y + 64, 10, FN.ink, FN.red, '#ffffff', FN.gold); stack('KO', x + 32, y + 150, 50, 46, FN.red, FN.ink); },
-    (x, y) => { box(x, y, 64, 256, FN.ink); frame(x + 2, y + 2, 60, 252, FN.red, 3); stack('FIGHT', x + 32, y + 36, 46, 38, FN.gold, null); },
-    (x, y) => { for (let q = 0; q < 8; q++) box(x + q * 8, y, 8, 256, q % 2 ? FN.gold : FN.red); box(x + 8, y + 70, 48, 120, FN.ink); fit('1', x + 32, y + 104, 44, 54, FN.gold); fit('ROUND', x + 32, y + 160, 46, 13, '#ffffff'); }];
+  const FL = [(x, y) => { hide(x, y, 64, 256, FN.red); frame(x + 8, y + 8, 48, 240, FN.gold, 2); glove(x + 32, y + 38, 14, FN.gold); stack('CHAMP', x + 32, y + 86, 35, 30, FN.gold, FN.ink); },
+    (x, y) => { hide(x, y, 64, 256, '#e8b84a'); champ(x + 32, y + 64, 10, FN.ink, FN.red, '#ffffff', FN.gold); stack('KO', x + 32, y + 150, 50, 46, FN.red, FN.ink); },
+    (x, y) => { hide(x, y, 64, 256, '#4a3a3a'); stack('FIGHT', x + 32, y + 36, 46, 38, FN.gold, null); },
+    (x, y) => { hide(x, y, 64, 256, FN.red); g.save(); g.globalCompositeOperation = 'source-atop'; for (let q = 0; q < 8; q++) if (q % 2) box(x + q * 8, y, 8, 256, FN.gold); g.restore(); box(x + 8, y + 70, 48, 120, FN.ink); fit('1', x + 32, y + 104, 44, 54, FN.gold); fit('ROUND', x + 32, y + 160, 46, 13, '#ffffff'); }];
   FNS.flag = []; FL.forEach((f, k) => { const x = 512 + k * 64, y = 256; f(x, y); FNS.flag.push([x, y, 64, 256]); });
   // the belt plate (256 x 256, on the strap's own red so its square edge disappears): x 768-1023, y 256-511
   { const x = 768, y = 256; box(x, y, 256, 256, '#b81e28'); g.fillStyle = '#9a6a10'; g.beginPath(); g.ellipse(x + 128, y + 128, 124, 104, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = FN.gold; g.beginPath(); g.ellipse(x + 128, y + 128, 116, 96, 0, 0, Math.PI * 2); g.fill();
@@ -147,14 +189,14 @@ const FNA = canvasTex(1024, 1024, (g, W0, H0) => {
   // the ring backdrop (512 x 128, marquee bulbs round FIGHT NIGHT), the ring skirt and the crowd banner (512 x 64): row D (y 640-767)
   { const x = 0, y = 640; box(x, y, 512, 128, FN.ink); for (let q = 0; q < 40; q++) { const u = q / 40, px = x + 10 + u * 492; for (const py of [y + 10, y + 118]) { g.fillStyle = q % 2 ? FN.gold : '#fff2c0'; g.beginPath(); g.arc(px, py, 4, 0, Math.PI * 2); g.fill(); } } fit('FIGHT NIGHT', x + 256, y + 66, 470, 82, FN.gold, FN.red, 7); FNS.backdrop = [x, y, 512, 128]; }
   { const x = 512, y = 640; box(x, y, 512, 64, FN.red); box(x, y, 512, 5, FN.gold); box(x, y + 59, 512, 5, FN.gold); fit('KNOCKOUT COVE  ·  FIGHT NIGHT', x + 256, y + 33, 480, 34, FN.gold, FN.ink, 4); FNS.skirt = [x, y, 512, 64]; }
-  { const x = 512, y = 704; box(x, y, 512, 64, FN.gold); box(x, y, 512, 5, FN.red); box(x, y + 59, 512, 5, FN.red); glove(x + 40, y + 30, 14, FN.red); glove(x + 472, y + 30, 14, FN.red); fit('GO HAYMAKER!', x + 256, y + 33, 380, 40, FN.red, FN.ink, 4); FNS.cheer = [x, y, 512, 64]; }
+  { const x = 512, y = 704; hide(x, y, 512, 64, '#e8b84a'); glove(x + 44, y + 32, 13, FN.red); glove(x + 468, y + 32, 13, FN.red); fit('GO JAWBREAKER!', x + 256, y + 34, 360, 38, FN.red, FN.ink, 4); FNS.cheer = [x, y, 512, 64]; } // round 54: a painted hide; one line, the words kept together
   // the billboard (512 x 256), the ring canvas (256 x 256), the gym's blade sign and a fifth flag (64 x 256), a roofline drop banner (128 x 256): row E (y 768-1023)
-  { const x = 0, y = 768; box(x, y, 512, 256, FN.ink); frame(x + 5, y + 5, 502, 246, FN.gold, 6); box(x + 12, y + 12, 220, 232, FN.red); champ(x + 122, y + 118, 36, FN.gold, '#ffffff', FN.gold, FN.red);
-    fit('HAYMAKER', x + 370, y + 62, 260, 58, FN.gold, FN.red, 5); fit('THE CHAMP', x + 370, y + 118, 260, 40, '#ffffff', FN.red, 4); fit('KNOCKOUT COVE', x + 370, y + 168, 260, 26, FN.gold); fit('FIGHT NIGHT · SAT 8 PM', x + 370, y + 210, 260, 20, '#ffffff', null, 0, 800); FNS.billboard = [x, y, 512, 256]; }
+  { const x = 0, y = 768; slab(x, y, 512, 256, '#4a4452'); frame(x + 12, y + 12, 488, 232, FN.gold, 4); box(x + 20, y + 20, 212, 216, '#a83a30'); champ(x + 122, y + 118, 36, FN.gold, '#ffffff', FN.gold, FN.red);
+    fit('JAWBREAKER', x + 370, y + 62, 260, 58, FN.gold, FN.red, 5); fit('THE CHAMP', x + 370, y + 118, 260, 40, '#ffffff', FN.red, 4); fit('KNOCKOUT COVE', x + 370, y + 168, 260, 26, FN.gold); fit('FIGHT NIGHT · SAT 8 PM', x + 370, y + 210, 260, 20, '#ffffff', null, 0, 800); FNS.billboard = [x, y, 512, 256]; }
   { const x = 512, y = 768; box(x, y, 256, 256, '#e8e4d8'); g.fillStyle = FN.gold; g.beginPath(); g.arc(x + 128, y + 128, 92, 0, Math.PI * 2); g.fill(); g.fillStyle = FN.red; g.beginPath(); g.arc(x + 128, y + 128, 80, 0, Math.PI * 2); g.fill(); champ(x + 128, y + 116, 20, FN.gold, '#ffffff', FN.gold, FN.red); FNS.canvas = [x, y, 256, 256]; }
   { const x = 768, y = 768; box(x, y, 64, 256, FN.red); frame(x + 2, y + 2, 60, 252, FN.gold, 4); glove(x + 32, y + 44, 15, '#ffffff'); stack('GYM', x + 32, y + 112, 52, 44, FN.gold, FN.ink); FNS.blade = [x, y, 64, 256]; }
-  { const x = 832, y = 768; box(x, y, 64, 256, FN.ink); for (let q = 0; q < 16; q++) box(x, y + q * 16, 64, 8, q % 2 ? FN.red : FN.ink); box(x + 6, y + 60, 52, 136, FN.gold); stack('KO', x + 32, y + 98, 54, 48, FN.ink, null); FNS.flag.push([x, y, 64, 256]); }
-  { const x = 896, y = 768; box(x, y, 128, 256, FN.red); frame(x + 4, y + 4, 120, 248, FN.gold, 4); champ(x + 64, y + 104, 21, FN.gold, '#ffffff', FN.gold, FN.red); fit('HAYMAKER', x + 64, y + 206, 112, 24, '#ffffff', FN.ink, 3); fit('THE CHAMP', x + 64, y + 234, 100, 14, FN.gold, null, 0, 900); FNS.drop = [x, y, 128, 256]; }
+  { const x = 832, y = 768; hide(x, y, 64, 256, '#4a3a3a'); g.save(); g.globalCompositeOperation = 'source-atop'; for (let q = 0; q < 16; q++) if (q % 2) box(x, y + q * 16, 64, 8, FN.red); g.restore(); box(x + 6, y + 60, 52, 136, FN.gold); stack('KO', x + 32, y + 98, 54, 48, FN.ink, null); FNS.flag.push([x, y, 64, 256]); }
+  { const x = 896, y = 768; hide(x, y, 128, 256, '#c8302c'); frame(x + 10, y + 10, 108, 236, FN.gold, 2); champ(x + 64, y + 104, 21, FN.gold, '#ffffff', FN.gold, FN.red); fit('JAWBREAKER', x + 64, y + 206, 112, 24, '#ffffff', FN.ink, 3); fit('THE CHAMP', x + 64, y + 234, 100, 14, FN.gold, null, 0, 900); FNS.drop = [x, y, 128, 256]; }
 });
 // uv rectangle of an atlas slot, inset 1.5 px so mipmaps never bleed a neighbour in: [bottom-left, bottom-right, top-right, top-left]
 const fnUV = r => { const x0 = (r[0] + 1.5) / 1024, x1 = (r[0] + r[2] - 1.5) / 1024, y0 = 1 - (r[1] + r[3] - 1.5) / 1024, y1 = 1 - (r[1] + 1.5) / 1024; return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; };
@@ -175,7 +217,71 @@ function FN_GHOST() { const B = [facadeB, roofB, shopB], L = [awnings[0], awning
   return () => { B.forEach((b, k) => { b.pos.length = nb[k][0]; b.uv.length = nb[k][1]; b.col.length = nb[k][2]; b.idx.length = nb[k][3]; }); L.forEach((a, k) => { a.length = nl[k]; }); }; }
 const FN_GYM = { s0: 50, s1: 72 }, FN_RING = { s0: 418, s1: 496, sc: 472 }; // the Southpaw Gym (promenade, left) and the boxing ring's plaza (piazza, left): no houses there
 const FN_SIGNFAN = fanG => merge([fanG, part(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 4), 0x6a4a2a, MX(0.3, 2.35, 0)), part(new THREE.BoxGeometry(0.06, 0.62, 0.95), 0xffffff, MX(0.36, 3.1, 0))]); // a fan holding up a sign facing its local +x (the board takes the fan's colour)
-const FN_FANS = [0xe0262f, 0xffc21f, 0xffffff, 0xe0262f, 0xffc21f, 0x17131f, 0x2a5bd8, 0x4caa3c, 0xff4fae, 0xff7f1e].map(col); // fight-night crowd: mostly Haymaker's gold and red, a few other racers' fans
+const FN_FANS = [0xe0262f, 0xffc21f, 0x7ccf4a, 0xe0262f, 0xffc21f, 0x2fb8a8, 0x3f7fe0, 0x4caa3c, 0xff6fb8, 0xff8a2a].map(col); // fight-night crowd (round 54: little dinosaurs): mostly Jawbreaker's gold and red, a few other racers' colours (white and ink became lime and teal: a hide can't be white or black)
+
+// ================= round 54: the prehistoric kit (shapes shared by the stone-and-bone town, the fossil arch, the plants and the crowd) =================
+// Everything is plain triangles in code (cylinders, cones, low spheres and tubes along curves), merged into vertex-coloured
+// geometries; nothing here draws on the town's random sequence (P54.h is a stable hash of a position), so every house, poster
+// and prop of rounds 46-53 stays exactly where it was.
+const P54 = { BONE: 0xf1e6c8, BONE2: 0xe2d2ae, DARK: 0x2a2230 };
+P54.roofTint = (x, z) => { const v = P54.h(x, z, 7); return col(v < 0.55 ? 0xe9c27a : v < 0.72 ? 0xd2a862 : v < 0.88 ? 0x96be5a : 0xb98a66); }; // straw, dark straw, leaf, hide
+P54.h = (x, z, k) => { const v = Math.sin(x * 12.9898 + z * 78.233 + (k || 0) * 37.719) * 43758.5453; return v - Math.floor(v); };
+P54.geo = (pos, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); if (idx) g.setIndex(idx); g.computeVertexNormals(); return g; };
+// a tube along a polyline: rad = number, array (per point) or function of u (0..1); faces point outwards
+P54.tube = (pts, rad, sides) => { sides = sides || 5; const n = pts.length, pos = [], idx = []; let pn = null;
+  for (let k = 0; k < n; k++) { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)]; let tx = b[0] - a[0], ty = b[1] - a[1], tz = b[2] - a[2]; const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    let [nx, ny, nz] = pn || (Math.abs(ty) < 0.9 ? [0, 1, 0] : [1, 0, 0]); const d = nx * tx + ny * ty + nz * tz; nx -= d * tx; ny -= d * ty; nz -= d * tz; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; pn = [nx, ny, nz];
+    const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx, r = typeof rad === 'function' ? rad(k / (n - 1)) : Array.isArray(rad) ? rad[k] : rad;
+    for (let j = 0; j < sides; j++) { const an = j / sides * Math.PI * 2, c = Math.cos(an) * r, s = Math.sin(an) * r; pos.push(pts[k][0] + nx * c + bx * s, pts[k][1] + ny * c + by * s, pts[k][2] + nz * c + bz * s); } }
+  for (let k = 0; k < n - 1; k++) for (let j = 0; j < sides; j++) { const a = k * sides + j, b = k * sides + (j + 1) % sides, c = a + sides, e = b + sides; idx.push(a, b, c, b, e, c); }
+  return P54.geo(pos, idx); };
+// a ribbon (fern fronds, leaves): centre points, half-width per point, `side` = a fixed direction across the ribbon; drawn both ways
+P54.ribbon = (pts, hw, side, droop, both) => { const pos = [], idx = [], n = pts.length;
+  for (let k = 0; k < n; k++) { const w = typeof hw === 'function' ? hw(k / (n - 1)) : hw, dy = (droop || 0) * w; pos.push(pts[k][0] - side[0] * w, pts[k][1] - dy, pts[k][2] - side[2] * w, pts[k][0], pts[k][1] + dy * 0.3, pts[k][2], pts[k][0] + side[0] * w, pts[k][1] - dy, pts[k][2] + side[2] * w); }
+  const B = n * 3; if (both) for (let k = 0; k < n * 3; k++) pos.push(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]); // the underside gets its own vertices (shared ones would cancel the normals)
+  for (let k = 0; k < n - 1; k++) for (let j = 0; j < 2; j++) { const a = k * 3 + j, b = a + 1, c = a + 3, d = a + 4; idx.push(a, c, b, b, c, d); if (both) idx.push(B + a, B + b, B + c, B + b, B + d, B + c); }
+  return P54.geo(pos, idx); };
+P54.arc = (p0, p1, lift, n) => { const out = []; for (let k = 0; k <= n; k++) { const u = k / n; out.push([p0[0] + (p1[0] - p0[0]) * u, p0[1] + (p1[1] - p0[1]) * u + lift * 4 * u * (1 - u), p0[2] + (p1[2] - p0[2]) * u]); } return out; };
+// a cartoon bone between two points: a shaft with two knobs at each end
+P54.bone = (a, b, r, c) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz) || 1, ux = dx / L, uy = dy / L, uz = dz / L; let px = -uz, pz = ux, py = 0; if (Math.hypot(px, pz) < 0.1) { px = 1; py = 0; pz = 0; } const pl = Math.hypot(px, py, pz); px /= pl; pz /= pl;
+  const o = [part(P54.tube([a, b], r, 5), c || P54.BONE)]; for (const [e, sg] of [[a, -1], [b, 1]]) for (const sd of [-1, 1]) o.push(part(new THREE.IcosahedronGeometry(r * 1.45, 0), c || P54.BONE, MX(e[0] + ux * r * 0.4 * sg + px * r * 0.95 * sd, e[1] + uy * r * 0.4 * sg + py * r, e[2] + uz * r * 0.4 * sg + pz * r * 0.95 * sd))); return o; };
+// ---- the crowd: little cartoon dinosaurs, front = local +x (the cheering arm and the sign face +x), about the fans' size
+//      'A' a round little theropod, 'B' a crested duck-bill, 'C' a frilled horned one; the instance colour paints the hide
+P54.dino = kind => { const W = 0xffffff, BEL = 0xfff0d0, LIGHT = 0xfff4e4, EYE = 0x1d1822, p = [];
+  for (const z of [-0.17, 0.17]) p.push(part(new THREE.CylinderGeometry(0.1, 0.12, 0.56, 4, 1, true), W, MX(0, 0.28, z)));
+  p.push(part(new THREE.SphereGeometry(1, 5, 4), W, MX(0, 0.92, 0, 0, 0.42, 0.56, 0.38, 0, -0.18))); // (round 54: no separate belly patch: it cost triangles and the instance colour hid it)
+  { const g = new THREE.ConeGeometry(0.2, 0.95, 4); g.rotateZ(Math.PI / 2 + 0.45); p.push(part(g, W, MX(-0.52, 0.58, 0))); }
+  const hy = kind === 'B' ? 1.58 : 1.54;
+  if (kind === 'B') { p.push(part(new THREE.SphereGeometry(1, 5, 3), W, MX(0.24, hy, 0, 0, 0.4, 0.26, 0.27)), part(new THREE.SphereGeometry(1, 4, 2), BEL, MX(0.57, hy - 0.07, 0, 0, 0.22, 0.09, 0.2)));
+    const g = new THREE.ConeGeometry(0.11, 0.85, 4); g.rotateZ(0.95); p.push(part(g, LIGHT, MX(-0.08, hy + 0.32, 0))); }
+  else { p.push(part(new THREE.SphereGeometry(1, 5, 3), W, MX(0.22, hy, 0, 0, 0.36, 0.3, 0.3)), part(new THREE.SphereGeometry(1, 4, 2), W, MX(0.5, hy - 0.06, 0, 0, 0.25, 0.16, 0.21)));
+    if (kind === 'C') { const f = new THREE.CylinderGeometry(0.44, 0.44, 0.06, 7); f.rotateZ(Math.PI / 2); p.push(part(f, LIGHT, MX(0.02, hy + 0.14, 0)));
+      for (const [x, y, z, s] of [[0.36, hy + 0.2, 0.12, 1], [0.36, hy + 0.2, -0.12, 1], [0.66, hy + 0.06, 0, 0.6]]) { const h = new THREE.ConeGeometry(0.05 * s + 0.02, 0.34 * s, 4); h.rotateZ(-1.05); p.push(part(h, LIGHT, MX(x, y, z))); } }
+    else { const sp = new THREE.ConeGeometry(0.07, 0.2, 3); for (const [x, y] of [[0.02, hy + 0.27], [-0.22, 1.24]]) p.push(part(sp, LIGHT, MX(x, y, 0, 0, 1, 1, 1, 0, 0.5))); } }
+  for (const z of [-0.15, 0.15]) p.push(part(new THREE.OctahedronGeometry(0.075, 0), EYE, MX(0.4, hy + 0.11, z)));
+  p.push(part(new THREE.CylinderGeometry(0.055, 0.05, 0.6, 4, 1, true), W, MX(0.32, 1.48, 0.2, 0, 1, 1, 1, 0.25, -0.35)), part(new THREE.CylinderGeometry(0.05, 0.045, 0.3, 4, 1, true), W, MX(0.36, 1.08, -0.2, 0, 1, 1, 1, 0, -0.9)));
+  return merge(p); };
+// ---- plants (instanced): tree fern, giant horsetail clump, cycad, a low fern clump; front-facing faces both ways where thin
+P54.plantMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); // fronds are single ribbons, lit from both sides
+P54.fronds = (p, base, n, len, rise, droop, width, c1, c2, ph, segs) => { const SG = segs || 3; for (let k = 0; k < n; k++) { const a = (k + (ph || 0)) / n * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), pts = [];
+    for (let q = 0; q <= SG; q++) { const u = q / SG, r = len * u; pts.push([base[0] + ca * r, base[1] + rise * u - droop * u * u, base[2] + sa * r]); }
+    p.push(part(P54.ribbon(pts, u => width * Math.sin(Math.PI * Math.min(1, 0.12 + u * 0.95)), [-sa, 0, ca], 0.35), k % 2 ? c1 : c2)); } };
+P54.treeFern = () => { const p = [part(P54.tube([[0, 0, 0], [0.15, 2.4, 0], [0.05, 4.8, 0.1], [0.2, 6.2, 0]], u => 0.42 - u * 0.16, 5), 0x5e4330)];
+  for (const y of [1.6, 3.6]) p.push(part(new THREE.CylinderGeometry(0.38, 0.42, 0.22, 5, 1, true), 0x7a5a3a, MX(0.1, y, 0.05)));
+  P54.fronds(p, [0.2, 6.1, 0], 8, 4.4, 1.2, 2.9, 0.66, 0x3f8f36, 0x58a844); P54.fronds(p, [0.2, 6.3, 0], 3, 2.2, 1.6, 0.8, 0.44, 0x7cc454, 0x6ab84a, 0.5, 2); return merge(p); };
+P54.horsetail = () => { const p = []; for (const [x, z, h, rr] of [[0, 0, 9.4, 0.36], [1.0, 0.5, 7.2, 0.28], [-0.7, 0.8, 6.0, 0.25]]) { p.push(part(P54.tube([[x, 0, z], [x + 0.05, h * 0.5, z], [x - 0.05, h, z]], u => rr * (1 - u * 0.55), 5), 0x5aa83e));
+    for (let k = 1; k <= 2; k++) { const y = h * k / 3, g = new THREE.ConeGeometry(rr * 3.2, 0.9, 6, 1, true); g.rotateX(Math.PI); p.push(part(g, k % 2 ? 0x3c7f30 : 0x468c34, MX(x, y + 0.1, z)), part(new THREE.CylinderGeometry(rr * 1.06, rr * 1.06, 0.14, 5, 1, true), 0x2e5a26, MX(x, y + 0.55, z))); }
+    const tip = new THREE.ConeGeometry(rr * 0.9, 0.9, 5); p.push(part(tip, 0x8a7a44, MX(x - 0.05, h + 0.4, z))); } return merge(p); };
+P54.cycad = (h) => { const p = [part(new THREE.CylinderGeometry(0.42, 0.62, h, 6, 1, true), 0x7a5a36, MX(0, h / 2, 0))]; for (let y = 0.6; y < h - 0.3; y += 1.1) p.push(part(new THREE.CylinderGeometry(0.6 - y * 0.03, 0.62 - y * 0.03, 0.2, 6, 1, true), 0x5a4026, MX(0, y, 0)));
+  P54.fronds(p, [0, h, 0], 9, 3.9, 2.0, 2.6, 0.62, 0x2f8a3c, 0x3fa046); p.push(part(new THREE.ConeGeometry(0.35, 0.9, 5), 0xe0802a, MX(0, h + 0.4, 0))); return merge(p); };
+P54.fernClump = () => { const p = []; P54.fronds(p, [0, 0.05, 0], 6, 1.55, 1.25, 1.0, 0.36, 0x3f9a40, 0x58b04a, 0.3, 2); return merge(p); };
+P54.smallCycad = () => { const p = [part(new THREE.CylinderGeometry(0.2, 0.28, 0.7, 4, 1, true), 0x6a4a2e, MX(0, 0.35, 0))]; P54.fronds(p, [0, 0.7, 0], 5, 1.3, 0.75, 0.95, 0.3, 0xffffff, 0xe6ffe6, 0, 2); return merge(p); };
+// the fossil arch over the start (round 54): a long-neck skeleton standing across the road 10 m before the line, hind legs on the
+// left outside the crowd barrier, front legs on the right past the sea wall; its feet are kept clear of spectators
+const W54 = { embers: null, ptero: null, fire: null }; // round 54: things worldUpdate animates (the volcano's embers, the pterodactyls)
+const ARCH54 = (() => { const p0 = S[0], sc = -10, hipL = -(p0.wl + 2.8), shR = p0.wr + 3.4, at = (lat, ds) => [p0.x + p0.nx * lat + p0.tx * (sc + ds), p0.z + p0.nz * lat + p0.tz * (sc + ds)];
+  const feet = []; for (const lat of [hipL, shR]) for (const ds of [-2.6, 2.6]) feet.push(at(lat, ds));
+  return { sc, hipL, shR, at, feet, clear: (x, z, m) => feet.every(f => Math.hypot(f[0] - x, f[1] - z) > (m || 1.4)) }; })();
 
 
 
@@ -309,7 +415,48 @@ sea.rotation.x = -Math.PI / 2; sea.position.set(CX, SIM.SEA_Y, CZ); sea.receiveS
     parts.push(part(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), r() < 0.5 ? 0x9cbca4 : 0xa9c6ae, MX(x, -6, z, r() * 6, w, h * 0.8, w * (0.7 + r() * 0.5))));
     if (r() < 0.55) for (let k = 0; k < 6; k++) { const u = (r() - 0.5) * w * 0.9, v = (r() - 0.5) * 40; vill.push([x + Math.cos(a + Math.PI / 2) * u - Math.cos(a) * (w * 0.45), 6 + r() * h * 0.25, z + Math.sin(a + Math.PI / 2) * u - Math.sin(a) * (w * 0.45) + v, r() * 6, 1, 9 + r() * 8, 7 + r() * 5, 9 + r() * 8]); } }
   scene.add(new THREE.Mesh(merge(parts), new THREE.MeshLambertMaterial({ vertexColors: true })));
-  instanced(new THREE.BoxGeometry(1, 1, 1), vill, new THREE.MeshLambertMaterial({ color: 0xf4efe6 }), null, false); }
+  /* round 54: no white villages on the far hills any more (a prehistoric coast); a herd of long-necks grazes on the volcano instead */ }
+// ---------------- round 54: the volcano on the horizon (east-north-east, over the end of the start straight) ----------------
+// Seen down the start straight, from the town streets, from the top of the hill and on the run to the line (the clifftop looks
+// the other way, west, so it cannot be in that view: one volcano cannot be both). Drawn unlit with the evening haze mixed into its
+// colours by hand (fog off, so it stays clear at 1.6 km), so it adds no light to the road: a dark violet cone, three lava rivers,
+// a glowing crater, a smoke plume of stacked puffs, a herd of long-necks on its lower slope; one draw call, plus a soft glow
+// sprite and a few slow embers (one instanced set).
+const VOLC = { x: 1600, z: -380, H: 330, R: 520 };
+{ const r = rnd(5404), V = VOLC, by = terrainH(V.x, V.z) - 4, HAZE = col(0xc9a6c8), hz = (c, k) => col(c).lerp(HAZE, k), pos = [], cl = [], idx = [];
+  const toTrack = Math.atan2(-V.z - 380 * 0, -V.x); // the side facing the start (lava rivers face it)
+  const prof = [[1.0, 0], [0.82, 0.12], [0.62, 0.3], [0.44, 0.52], [0.28, 0.76], [0.17, 0.95], [0.15, 1.0], [0.1, 0.93]]; // radius, height (the last ring dips into the crater)
+  const NA = 40; prof.forEach(([rr, hh], k) => { for (let a = 0; a < NA; a++) { const an = a / NA * Math.PI * 2, wob = 1 + 0.06 * Math.sin(an * 5 + k) + 0.04 * Math.sin(an * 11 + k * 2), R = V.R * rr * wob;
+      pos.push(V.x + Math.cos(an) * R, by + V.H * hh + (k && k < 6 ? (r() - 0.5) * 6 : 0), V.z + Math.sin(an) * R);
+      const lit = 0.5 + 0.5 * Math.cos(an - Math.atan2(0.514, -0.857)); // the low sun lights the west-south-west slopes a little
+      const base = k < 2 ? 0x6e6a56 : k < 4 ? 0x5e4c5c : k < 6 ? 0x4a3a4c : 0x3c2e3c, c = hz(base, 0.42 - lit * 0.1); c.multiplyScalar(0.9 + lit * 0.25);
+      if (k >= 6) c.lerp(col(0xff6a2a), k === 7 ? 0.85 : 0.35); cl.push(c.r, c.g, c.b); } });
+  for (let k = 0; k < prof.length - 1; k++) for (let a = 0; a < NA; a++) { const i0 = k * NA + a, i1 = k * NA + (a + 1) % NA, j0 = i0 + NA, j1 = i1 + NA; idx.push(i0, j0, i1, i1, j0, j1); }
+  { const o = pos.length / 3; pos.push(V.x, by + V.H * 0.9, V.z); const lc = col(0xffb040); cl.push(lc.r, lc.g, lc.b); for (let a = 0; a < NA; a++) idx.push(o, (prof.length - 1) * NA + (a + 1) % NA, (prof.length - 1) * NA + a); } // the crater floor glows
+  const vg = new THREE.BufferGeometry(); vg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); vg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); vg.setIndex(idx); vg.computeVertexNormals();
+  const parts = [vg.toNonIndexed ? vg.toNonIndexed() : vg];
+  // lava rivers down the side that faces the course, 2 m proud of the slope
+  for (const da of [-0.32, 0.05, 0.36]) { const pts = [], an0 = toTrack + da; for (let q = 0; q <= 10; q++) { const u = q / 10, hh = 0.98 - u * (0.55 + Math.abs(da) * 0.4), rr = 0.16 + (1 - hh) * 0.95, an = an0 + 0.07 * Math.sin(u * 9 + da * 7);
+      pts.push([V.x + Math.cos(an) * (V.R * rr + 3), by + V.H * hh + 2, V.z + Math.sin(an) * (V.R * rr + 3)]); }
+    const g = P54.ribbon(pts, u => 9 + u * 16, [-Math.sin(an0), 0, Math.cos(an0)], 0, true); parts.push(part(g, 0xffffff)); const ca = g.attributes.color || null;
+    const pc = parts[parts.length - 1].attributes.color, pp = parts[parts.length - 1].attributes.position; for (let v = 0; v < pc.count; v++) { const hh = (pp.getY(v) - by) / V.H, c = col(0xffd060).lerp(col(0xe8401a), Math.min(1, (0.98 - hh) * 1.7)); pc.setXYZ(v, c.r, c.g, c.b); } }
+  // the plume: stacked puffs drifting south with the wind, lit orange from below
+  for (let k = 0; k < 9; k++) { const u = k / 8, R = 46 + u * 120, c = col(0x46424e).lerp(col(0xa8a2b6), 0.2 + u * 0.45).lerp(col(0xff7a3a), Math.max(0, 0.5 - u * 1.6));
+    parts.push(part(new THREE.IcosahedronGeometry(1, 1), 0xffffff, MX(V.x + u * u * 260 + (r() - 0.5) * 30, by + V.H + 30 + u * 520, V.z + u * u * 140, r() * 6, R * (1.1 + r() * 0.3), R * 0.8, R)));
+    const pc = parts[parts.length - 1].attributes.color; for (let v = 0; v < pc.count; v++) pc.setXYZ(v, c.r, c.g, c.b); }
+  // a herd of long-necks grazing on the lower slope (silhouettes, hazed like the slope)
+  const herd = (x, z, s, ry) => { const y = by + V.H * (1 - Math.hypot(x - V.x, z - V.z) / V.R) - 2, c = hz(0x4a3c50, 0.3), M = (gx, gy, gz) => { const ca = Math.cos(ry), sa = Math.sin(ry); return [x + (gx * ca + gz * sa) * s, y + gy * s, z + (-gx * sa + gz * ca) * s]; };
+    const body = M(0, 4.2, 0); parts.push(part(new THREE.SphereGeometry(1, 7, 5), c.getHex(), MX(body[0], body[1], body[2], ry, 4.6 * s, 2.4 * s, 2.1 * s)));
+    parts.push(part(P54.tube([M(3.6, 4.8, 0), M(6.2, 8.5, 0), M(7.6, 11.8, 0)], 0.9 * s, 5), c.getHex()), part(new THREE.SphereGeometry(1, 6, 4), c.getHex(), MX(...M(8.3, 12.0, 0), ry, 1.3 * s, 0.7 * s, 0.7 * s)));
+    parts.push(part(P54.tube([M(-3.8, 4.4, 0), M(-7.5, 3.0, 0), M(-10.5, 1.8, 0)], u => (0.9 - u * 0.75) * s, 5), c.getHex()));
+    for (const [lx, lz] of [[2.3, 1.1], [2.3, -1.1], [-2.3, 1.1], [-2.3, -1.1]]) parts.push(part(new THREE.CylinderGeometry(0.55 * s, 0.6 * s, 3.4 * s, 5), c.getHex(), MX(...M(lx, 1.6, lz), ry))); };
+  [[-0.16, 330, 3.1], [-0.1, 300, 2.8], [-0.04, 345, 3.3], [0.03, 312, 2.9], [0.12, 336, 3.0], [0.19, 300, 2.6], [0.25, 352, 3.2]].forEach(([da, rr, sc], k) => { const an = toTrack + da; herd(V.x + Math.cos(an) * rr, V.z + Math.sin(an) * rr, sc, k % 3 === 1 ? an + 1.6 : an - 1.6); });
+  const vm = new THREE.Mesh(merge(parts), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); scene.add(vm);
+  // the glow over the crater (additive, fog off) and the embers: a few slow sparks rising and falling back (animated in worldUpdate)
+  const gt = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,190,90,.9)'); gr.addColorStop(0.35, 'rgba(255,110,40,.45)'); gr.addColorStop(1, 'rgba(255,80,30,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: gt, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); glow.position.set(V.x, by + V.H + 18, V.z); glow.scale.set(320, 220, 1); scene.add(glow);
+  const em = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xffa040, fog: false }), 18); em.frustumCulled = false; scene.add(em);
+  W54.embers = { im: em, x: V.x, y: by + V.H, z: V.z, ph: Array.from({ length: 18 }, (_, k) => [r() * 9, (r() - 0.5) * 2, (r() - 0.5) * 2, 0.7 + r() * 0.6]) }; }
 
 // ---------------- the road: surface per zone, kerbs, edge lines ----------------
 const roadY = (i, lat) => track.groundAt(i, lat, S[i].s) - track.rampAt(S[i].s, lat);
@@ -404,6 +551,22 @@ strip(i => [Math.min(-S[i].rl - kerbW(i) - 0.01, -S[i].wl), -S[i].rl - kerbW(i)]
     const len = (j - i) * track.step; if (len > 35) { const sg = Math.sign(k0); for (const off of [-0.7, 0.7]) { const pts = []; for (let q = i; q <= j; q += 4) { const u = (q - i) / (j - i), p = S[q], inside = sg > 0 ? p.rr : -p.rl, outside = sg > 0 ? -p.rl : p.rr;
           const lat = outside * 0.55 * (1 - Math.sin(Math.PI * u)) + inside * 0.72 * Math.sin(Math.PI * u) + off; const a = 0.55 * Math.sin(Math.PI * Math.min(1, u * 1.4)) ; pts.push([p.x + p.nx * lat, roadY(q, lat) + 0.025, p.z + p.nz * lat, a]); } quadStrip(pts, 0.28); } }
     i = Math.max(j, i + 1); }
+  // round 54: dinosaur footprints pressed into the road and the sand, in the same darkening decal (flat, 2.5 cm up, nothing to hit):
+  // a three-toed trail crossing the promenade after the start, one across an old-town street, one along the clifftop slabs, and
+  // round long-neck prints in the sand beside the boardwalk. Placed clear of the contrast probes' sample spots and of the coin lines.
+  { const tri = (a, b, c) => { const o = skid.pos.length / 3; skid.pos.push(...a, ...b, ...c); for (let k = 0; k < 3; k++) { skid.col.push(1, 1, 1); skid.uv.push(0, 0); } skid.idx.push(o, o + 1, o + 2, o, o + 1, o + 2); }; // each print drawn twice: 56 % dark (a skid mark is 34 %)
+    const poly = (cx, y, cz, pts) => { for (let k = 0; k < pts.length; k++) { const a = pts[k], b = pts[(k + 1) % pts.length]; tri([cx, y, cz], [b[0], y, b[1]], [a[0], y, a[1]]); } };
+    const three = (x, y, z, hd, sc) => { const ca = Math.cos(hd), sa = Math.sin(hd), L = (u, v) => [x + (ca * u - sa * v) * sc, z + (sa * u + ca * v) * sc];
+      poly(x, y, z, Array.from({ length: 9 }, (_, k) => { const a = k / 9 * Math.PI * 2; return L(Math.cos(a) * 0.36, Math.sin(a) * 0.3); }));
+      for (const [an, len, w] of [[0, 0.98, 0.15], [0.62, 0.78, 0.13], [-0.62, 0.78, 0.13]]) { const c = Math.cos(an), sn = Math.sin(an), b0 = L(c * 0.2 - sn * w, sn * 0.2 + c * w), b1 = L(c * 0.2 + sn * w, sn * 0.2 - c * w), m0 = L(c * len * 0.8 - sn * w * 0.8, sn * len * 0.8 + c * w * 0.8), m1 = L(c * len * 0.8 + sn * w * 0.8, sn * len * 0.8 - c * w * 0.8), tip = L(c * len, sn * len);
+        tri([b0[0], y, b0[1]], [m0[0], y, m0[1]], [b1[0], y, b1[1]]); tri([b1[0], y, b1[1]], [m0[0], y, m0[1]], [m1[0], y, m1[1]]); tri([m1[0], y, m1[1]], [m0[0], y, m0[1]], [tip[0], y, tip[1]]); } };
+    const round = (x, y, z, hd, sc) => { const ca = Math.cos(hd), sa = Math.sin(hd), L = (u, v) => [x + (ca * u - sa * v) * sc, z + (sa * u + ca * v) * sc];
+      poly(x, y, z, Array.from({ length: 10 }, (_, k) => { const a = k / 10 * Math.PI * 2; return L(Math.cos(a) * 0.55, Math.sin(a) * 0.5); }));
+      for (const v of [-0.36, -0.12, 0.12, 0.36]) { const c = L(0.62, v); poly(c[0], y, c[1], Array.from({ length: 5 }, (_, k) => { const a = k / 5 * Math.PI * 2; return [c[0] + Math.cos(a) * 0.1 * sc, c[1] + Math.sin(a) * 0.1 * sc]; })); } };
+    const trail = (s0, s1, lat0, lat1, step, kind, sc, onSand) => { const n = Math.floor((s1 - s0) / step); for (let k = 0; k <= n; k++) { const u = k / n, ss = s0 + (s1 - s0) * u, i = sIdx(ss), p = S[i], lat = lat0 + (lat1 - lat0) * u + (k % 2 ? 0.55 : -0.55) * sc,
+        hd = p.a + Math.atan2(lat1 - lat0, s1 - s0), x = p.x + p.nx * lat, z = p.z + p.nz * lat, y = (onSand ? terrainH(x, z) : roadY(i, lat)) + 0.03; (kind === 'round' ? round : three)(x, y, z, hd, sc); } };
+    trail(98, 140, -9, 7, 3.6, 'three', 1.45); trail(AT(3, 6), AT(3, 6) + 30, 7, -6, 3.4, 'three', 1.3); trail(1550, 1588, -8.5, -6.0, 3.6, 'three', 1.4); /* clear of the egg row at s 1595 */
+    for (const sd of [-1, 1]) trail(2515, 2585, -(S[sIdx(2550)].wl + 5.5) + sd * 1.4, -(S[sIdx(2550)].wl + 7) + sd * 1.4, 4.4, 'round', 1.4, true); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(skid.pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(skid.col.map(v => v), 3)); g.setIndex(skid.idx); g.computeVertexNormals();
   // vertex colour carries the strength; the material darkens by blending black at that alpha (multiply-style)
   const sm = new THREE.MeshBasicMaterial({ color: 0x1a1a1e, transparent: true, opacity: 0.34, depthWrite: false }); scene.add(new THREE.Mesh(g, sm));
@@ -433,40 +596,41 @@ let W_tram = null;
 // sea wall, and the tram itself (red and cream, a cab at each end, headlights, route board, pantograph). It moves in
 // worldUpdate from the same tramAt() the sim collides with; its materials are named 'moving' so audit.js ignores it.
 {
-  const tm = F.trams[0]; const railM = new THREE.MeshLambertMaterial({ color: 0xa9b2bc }), sk = i => !(S[i].s > tm.s0 - 9 && S[i].s < tm.s1 + 9);
+  const tm = F.trams[0]; const railM = new THREE.MeshLambertMaterial({ color: 0x7a6a58 }) /* round 54: worn stone ruts (were steel rails) */, sk = i => !(S[i].s > tm.s0 - 9 && S[i].s < tm.s1 + 9);
   for (const o of [-0.72, 0.72]) strip(i => [tm.lat + o - 0.07, tm.lat + o + 0.07], 0.018, railM, { skip: sk, tile: 4 });
   const endM = new THREE.MeshBasicMaterial({ map: canvasTex(64, 64, (g, w, h) => { for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#1d2a44' : '#ffd23a'; g.beginPath(); g.moveTo(k * 16 - 64, 0); g.lineTo(k * 16 - 48, 0); g.lineTo(k * 16 + 16, h); g.lineTo(k * 16, h); g.fill(); } }) });
   for (const se of [tm.s0 - 8, tm.s1 + 8]) strip(i => [tm.lat - 1.3, tm.lat + 1.3], 0.022, endM, { skip: i => Math.abs(S[i].s - se) > 1.2, tile: 2 }); // painted end-of-line blocks (flat: nothing to hit)
   const parts = []; for (let s = tm.s0 - 6; s <= tm.s1 + 6; s += 24) { const i = sIdx(s), p = S[i], o = p.wr + 0.7, x = p.x + p.nx * o, z = p.z + p.nz * o, y = roadY(i, p.wr);
-    parts.push(part(new THREE.CylinderGeometry(0.13, 0.16, 7.2, 8), 0x2f6f5e, MX(x, y + 3.6, z)));
-    const ax = p.x + p.nx * (tm.lat + o) / 2, az = p.z + p.nz * (tm.lat + o) / 2; parts.push(part(new THREE.BoxGeometry(0.12, 0.12, o - tm.lat + 0.4), 0x2f6f5e, MX(ax, y + 7.0, az, 0, -p.a + Math.PI / 2 + Math.PI / 2, 0))); }
+    parts.push(part(new THREE.CylinderGeometry(0.15, 0.2, 7.2, 6), 0x7a5634, MX(x, y + 3.6, z))); // round 54: timber poles
+    const ax = p.x + p.nx * (tm.lat + o) / 2, az = p.z + p.nz * (tm.lat + o) / 2; parts.push(part(new THREE.BoxGeometry(0.12, 0.12, o - tm.lat + 0.4), 0x7a5634, MX(ax, y + 7.0, az, 0, -p.a + Math.PI / 2 + Math.PI / 2, 0))); }
   scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, false));
   const wm = MB(); for (let s = tm.s0 - 6; s < tm.s1 + 6; s += 1) { const i = sIdx(s), j = sIdx(s + 1), p = S[i], q = S[j]; const a = [p.x + p.nx * tm.lat, roadY(i, tm.lat) + 6.95, p.z + p.nz * tm.lat], b = [q.x + q.nx * tm.lat, roadY(j, tm.lat) + 6.95, q.z + q.nz * tm.lat];
-    wm.quad(a, b, [b[0], b[1] + 0.05, b[2]], [a[0], a[1] + 0.05, a[2]], null, col(0x333a40)); }
+    wm.quad(a, b, [b[0], b[1] + 0.05, b[2]], [a[0], a[1] + 0.05, a[2]], null, col(0x8a6a48)); } // round 54: a rope (was a wire)
   wm.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
-  // the tram: built along +x, 13 m long, 2.7 m wide
-  const g = new THREE.Group(), L = tm.len, Wd = tm.halfW * 2; const mv = m => { m.name = 'moving'; return m; };
-  const winTex = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#f4ead2'; c.fillRect(0, 0, w, h); for (let k = 0; k < 8; k++) { c.fillStyle = '#3a5a78'; c.fillRect(8 + k * 31, 12, 24, 34); c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(10 + k * 31, 14, 8, 30); } c.fillStyle = '#d8343a'; c.fillRect(0, h - 8, w, 8); });
-  const red = mv(new THREE.MeshLambertMaterial({ color: 0xd8343a })), cream = mv(new THREE.MeshLambertMaterial({ color: 0xf4ead2 })), dark = mv(new THREE.MeshLambertMaterial({ color: 0x2a2f36 })), win = mv(new THREE.MeshLambertMaterial({ map: winTex }));
-  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(SH(o, true)); return o; };
-  add(new THREE.BoxGeometry(L - 1.2, 0.5, Wd - 0.5), dark, 0, 0.35, 0);
-  add(new THREE.BoxGeometry(L, 1.15, Wd), red, 0, 1.15, 0);
-  add(new THREE.BoxGeometry(L - 0.4, 1.4, Wd - 0.1), [cream, cream, cream, cream, win, win], 0, 2.4, 0);
-  add(new THREE.BoxGeometry(L - 0.2, 0.3, Wd - 0.2), red, 0, 3.25, 0);
-  add(new THREE.BoxGeometry(L - 2.5, 0.25, Wd - 0.9), cream, 0, 3.5, 0);
-  for (const e of [-1, 1]) { add(new THREE.BoxGeometry(0.4, 2.4, Wd - 0.3), win, e * (L / 2 + 0.05), 1.95, 0);
-    for (const sd of [-0.85, 0.85]) add(new THREE.SphereGeometry(0.2, 10, 8), mv(new THREE.MeshBasicMaterial({ color: 0xfff3b0 })), e * (L / 2 + 0.22), 1.05, sd);
-    const rb = add(new THREE.BoxGeometry(0.1, 0.45, 1.7), mv(new THREE.MeshBasicMaterial({ map: canvasTex(128, 32, (c, w, h) => { c.fillStyle = '#1d2a44'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd23a'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.fillText('1 KNOCKOUT COVE', w / 2, 21); }) })), e * (L / 2 + 0.15), 3.05, 0); rb.rotation.y = e > 0 ? Math.PI / 2 * 0 : Math.PI; }
-  for (const e of [-1, 1]) add(new THREE.BoxGeometry(2.2, 0.6, Wd - 0.6), dark, e * (L / 2 - 2.4), 0.3, 0);
-  { const pg = add(new THREE.BoxGeometry(0.08, 1.6, 0.08), dark, 0, 4.3, 0); pg.rotation.z = 0.5; const pg2 = add(new THREE.BoxGeometry(0.08, 1.6, 0.08), dark, 0, 4.3, 0); pg2.rotation.z = -0.5; add(new THREE.BoxGeometry(0.3, 0.08, 1.6), dark, 0, 5.0, 0); }
+  // the tram: built along +x, 13 m long, 2.7 m wide. Round 54: a stone-wheeled cart (was a red and cream tram): a timber wagon
+  // bed on log beams, eight stone disc wheels, log rails, a hide canopy on bone posts, torches at both ends and a painted hide
+  // board; the same size and the same path (so the collision box still matches), three draw calls (the tram was 25).
+  const g = new THREE.Group(), L = tm.len, Wd = tm.halfW * 2; const mv = m => { m.name = 'moving'; return m; }, cp = [], fl = [];
+  const P = (geo, c, x, y, z, ry, sx, sy, sz, rx, rz) => cp.push(part(geo, c, MX(x, y, z, ry || 0, sx, sy, sz, rx, rz)));
+  P(new THREE.BoxGeometry(L - 0.6, 0.5, Wd - 0.3), 0x8a5c34, 0, 0.95, 0); for (const z of [-0.9, 0, 0.9]) P(new THREE.CylinderGeometry(0.22, 0.22, L, 7), 0x6a4426, 0, 0.62, z, 0, 1, 1, 1, 0, Math.PI / 2);
+  for (const sd of [-1, 1]) { P(new THREE.CylinderGeometry(0.2, 0.2, L - 0.4, 7), 0x9c6a3e, 0, 1.55, sd * (Wd / 2 - 0.12), 0, 1, 1, 1, 0, Math.PI / 2); P(new THREE.CylinderGeometry(0.18, 0.18, L - 0.4, 7), 0x8a5c34, 0, 1.95, sd * (Wd / 2 - 0.12), 0, 1, 1, 1, 0, Math.PI / 2);
+    for (const x of [-4.8, -1.6, 1.6, 4.8]) { P(new THREE.CylinderGeometry(0.78, 0.78, 0.36, 12), 0x9a9080, x, 0.78, sd * (Wd / 2 + 0.05), 0, 1, 1, 1, Math.PI / 2); P(new THREE.CylinderGeometry(0.22, 0.22, 0.42, 6), 0x5e5446, x, 0.78, sd * (Wd / 2 + 0.07), 0, 1, 1, 1, Math.PI / 2); }
+    for (const x of [-5.8, -2, 2, 5.8]) P(new THREE.CylinderGeometry(0.11, 0.13, 2.6, 5), P54.BONE2, x, 2.5, sd * (Wd / 2 - 0.15)); }
+  P(new THREE.BoxGeometry(L - 1.2, 0.12, Wd + 0.5), 0xd9b48a, 0, 3.85, 0); for (const sd of [-1, 1]) P(new THREE.BoxGeometry(L - 1.2, 0.45, 0.08), 0xc8402c, 0, 3.6, sd * (Wd / 2 + 0.25));
+  for (let k = 0; k < 3; k++) P(new THREE.BoxGeometry(1.6, 0.4, Wd - 0.6), 0x7a4e2c, -4 + k * 4, 1.4, 0);
+  { const dg = P54.dino('A'); const DC = [0x7ccf4a, 0xffc21f, 0x2fb8a8, 0xe0262f]; for (let k = 0; k < 4; k++) { const d = part(dg, 0xffffff, MX(-5 + k * 3.2, 0.95, (k % 2 ? 0.55 : -0.55), Math.PI * (k % 2), 0.8, 0.8, 0.8)); const c0 = col(DC[k]), pc = d.attributes.color; for (let v = 0; v < pc.count; v++) pc.setXYZ(v, pc.getX(v) * c0.r, pc.getY(v) * c0.g, pc.getZ(v) * c0.b); cp.push(d); } } // four little dinosaur passengers
+  for (const e of [-1, 1]) for (const sd of [-0.95, 0.95]) { P(new THREE.CylinderGeometry(0.06, 0.08, 1.3, 5), 0x5a3a20, e * (L / 2 - 0.2), 2.1, sd); fl.push(part(new THREE.ConeGeometry(0.2, 0.55, 6), 0xffa040, MX(e * (L / 2 - 0.2), 2.95, sd)), part(new THREE.ConeGeometry(0.1, 0.35, 5), 0xfff0a0, MX(e * (L / 2 - 0.2), 2.9, sd))); }
+  { const m = new THREE.Mesh(merge(cp), mv(new THREE.MeshLambertMaterial({ vertexColors: true }))); g.add(SH(m, true)); const f = new THREE.Mesh(merge(fl), mv(new THREE.MeshBasicMaterial({ vertexColors: true }))); g.add(f); }
+  { const bt = canvasTex(256, 64, (c, w, h) => { c.fillStyle = '#5a3c24'; c.fillRect(0, 0, w, h); c.fillStyle = '#e2c49a'; c.beginPath(); c.moveTo(6, 8); c.quadraticCurveTo(w / 2, 2, w - 6, 8); c.lineTo(w - 4, h - 8); c.quadraticCurveTo(w / 2, h - 2, 4, h - 8); c.fill(); c.fillStyle = '#b8321e'; c.font = '900 30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; let fs = 30; while (fs > 12 && c.measureText('KNOCKOUT COVE').width > 220) { fs--; c.font = `900 ${fs}px sans-serif`; } c.fillText('KNOCKOUT COVE', w / 2, h / 2 + 1); });
+    const bp = [], bu = []; for (const e of [-1, 1]) { const x = e * (L / 2 - 0.55); for (const [z, y, u, v] of [[-1.2, 3.0, 0, 0], [1.2, 3.0, 1, 0], [1.2, 3.6, 1, 1], [-1.2, 3.0, 0, 0], [1.2, 3.6, 1, 1], [-1.2, 3.6, 0, 1]]) { bp.push(x, y, -e * z); bu.push(u, v); } } const bgeo = new THREE.BufferGeometry(); bgeo.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bgeo.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2)); const m = new THREE.Mesh(bgeo, mv(new THREE.MeshBasicMaterial({ map: bt, side: THREE.DoubleSide }))); g.add(m); }
   scene.add(g); W_tram = { g, tm };
 }
 // promenade: crowd barriers dressed in sponsor banners on the left wall line (the crowd used to stand 1.2 m behind an
 // invisible wall), a white top rail and little feet
 {
-  const bTex = canvasTex(512, 64, (g, w, h) => { const B = [['FIGHT NIGHT', '#e0262f', '#ffffff'], ['TURBO TYRES', '#17131f', '#ffc21f'], ['HAYMAKER', '#ffc21f', '#17131f'], ['SOUTHPAW GYM', '#2a5bd8', '#ffffff']]; /* round 48: fight-night sponsors */
-    B.forEach(([t, bg, fg], k) => { g.fillStyle = bg; g.fillRect(k * 128, 0, 128, h); g.fillStyle = fg; let fs = 21; g.font = `bold ${fs}px sans-serif`; while (fs > 10 && g.measureText(t).width > 118) { fs--; g.font = `bold ${fs}px sans-serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, k * 128 + 64, h / 2 + 1); });
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5); });
+  const bTex = canvasTex(1024, 64, (g, w, h) => { const r = rnd(5408), B = [['FIGHT NIGHT', '#d9b48a', '#b8261e'], ['STONE WHEEL TYRES', '#8e877c', '#1f1a24'], ['JAWBREAKER', '#e8b84a', '#1f1a24'], ['SOUTHPAW GYM', '#4a4452', '#ffc21f']]; /* round 48: fight-night sponsors (round 54: painted on hides and stone; TURBO TYRES renamed STONE WHEEL TYRES) */
+    B.forEach(([t, bg, fg], k) => { g.fillStyle = bg; g.fillRect(k * 256, 0, 256, h); for (let q = 0; q < 260; q++) { g.fillStyle = r() < 0.5 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.09)'; g.fillRect(k * 256 + r() * 256, r() * h, 2, 2); } g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(k * 256, 0, 3, h); g.fillStyle = fg; let fs = 30; g.font = `900 ${fs}px sans-serif`; while (fs > 12 && g.measureText(t).width > 236) { fs--; g.font = `900 ${fs}px sans-serif`; } g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, k * 256 + 128, h / 2 + 1); });
+    g.fillStyle = '#6a5a48'; g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5); });
   const bb = MB(), rl = MB(), feet = []; let u = 0;
   for (let i = 0; i < N; i++) { const i2 = (i + 1) % N, p = S[i], q = S[i2]; if (ZI[i] !== 'prom' || ZI[i2] !== 'prom' || p.air) continue; const o1 = -p.wl - 0.05, o2 = -q.wl - 0.05;
     const P = (pp, ii, o, h) => [pp.x + pp.nx * o, roadY(ii, o) + h, pp.z + pp.nz * o], u1 = u, u2 = u + track.step / 24; u = u2;
@@ -546,7 +710,7 @@ let W_tram = null;
 }
 
 // ---------------- town: buildings at the street edge, shopfronts, balconies, roofs ----------------
-const PAL = [0xfff3de, 0xffe0a8, 0xffcfa0, 0xffb99a, 0xffffff, 0xdff0f6, 0xfff0a8, 0xffd2c4, 0xffe9c8, 0xe2f3d6, 0xf9d77e, 0xf6a986].map(col);
+const PAL = [0xfff2dc, 0xfbe4bc, 0xf6dab2, 0xf4d4c2, 0xfffaf0, 0xeeece2, 0xfeeab8, 0xf8dccc, 0xfcecd2, 0xe8eed8, 0xfbe0a0, 0xf4c8a8].map(col); // round 54: stone (limestone, sandstone, granite, mossy grey) instead of painted render; same count, so the same random picks
 const facadeB = MB(), roofB = MB(), shopB = MB(); const awnings = [[], [], []]; const balc = []; const wbox = [], wboxC = [], hsigns = [[], [], [], []], chim = [];
 const blocked = []; // footprints, to keep buildings off other streets
 // round 46 hill town helpers: the aqueduct line (houses keep clear of its piers) and the hairpin grandstands
@@ -577,9 +741,11 @@ function building(cx, cz, ang, w, d, h, y0, c, shop, r, skirt) {
   quadW(P(w / 2, d, yb), P(-w / 2, d, yb), P(-w / 2, d, yt), P(w / 2, d, yt), w, h + 3, c.clone().multiplyScalar(0.9));
   // roof: pitched terracotta or a flat terrace with a low parapet
   if (r() < 0.65) { const rh = 2 + r() * 1.6; if (r() < 0.6) { const q = P((r() - 0.5) * w * 0.6, d * 0.3, 0); chim.push([q[0], yt + rh * 0.55, q[2], -ang, 1]); } const A = P(-w / 2 - 0.4, -0.5, yt), B2 = P(w / 2 + 0.4, -0.5, yt), C2 = P(w / 2 + 0.4, d / 2, yt + rh), D2 = P(-w / 2 - 0.4, d / 2, yt + rh), E = P(w / 2 + 0.4, d + 0.5, yt), G = P(-w / 2 - 0.4, d + 0.5, yt);
-    roofB.quad(A, B2, C2, D2, [[0, 0], [w / 3, 0], [w / 3, d / 5], [0, d / 5]], col(0xffffff)); roofB.quad(E, G, D2, C2, [[0, 0], [w / 3, 0], [w / 3, d / 5], [0, d / 5]], col(0xffffff));
+    const RT = P54.roofTint(cx, cz); roofB.quad(A, B2, C2, D2, [[0, 0], [w / 3, 0], [w / 3, d / 5], [0, d / 5]], RT); roofB.quad(E, G, D2, C2, [[0, 0], [w / 3, 0], [w / 3, d / 5], [0, d / 5]], RT);
+    { const fr = P(-w / 2 - 0.4, -0.62, yt - 0.62), fr2 = P(w / 2 + 0.4, -0.62, yt - 0.62), bk = P(w / 2 + 0.4, d + 0.62, yt - 0.62), bk2 = P(-w / 2 - 0.4, d + 0.62, yt - 0.62), FT = RT.clone().multiplyScalar(0.8); // round 54: the thatch hangs over the eaves (a thick fringe)
+      roofB.quad(fr, fr2, B2, A, [[0, 0], [w / 3, 0], [w / 3, 0.12], [0, 0.12]], FT); roofB.quad(bk, bk2, G, E, [[0, 0], [w / 3, 0], [w / 3, 0.12], [0, 0.12]], FT); }
     facadeB.quad(P(w / 2, 0, yt), P(w / 2, d, yt), P(w / 2, d / 2, yt + rh), P(w / 2, d / 2, yt + rh), null, c); facadeB.quad(P(-w / 2, d, yt), P(-w / 2, 0, yt), P(-w / 2, d / 2, yt + rh), P(-w / 2, d / 2, yt + rh), null, c); }
-  else { facadeB.quad(P(-w / 2, 0, yt), P(w / 2, 0, yt), P(w / 2, d, yt), P(-w / 2, d, yt), [[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01]], c.clone().multiplyScalar(0.9)); }
+  else { facadeB.quad(P(-w / 2, 0, yt), P(w / 2, 0, yt), P(w / 2, d, yt), P(-w / 2, d, yt), [[0, 0], [0.01, 0], [0.01, 0.01], [0, 0.01]], P54.h(cx, cz, 3) < 0.5 ? col(0x86a456) : col(0xa89a72)); } // round 54: flat roofs are turf or hide-covered
   // awning over the shop and a balcony or two
   if (shop && r() < 0.8) awnings[(r() * 3) | 0].push([P(0, -0.55, 0)[0], y0 + 4.6, P(0, -0.55, 0)[2], -ang, 1, w * 0.8, 1, 1.1]);
   // window boxes under the upper windows (aligned with the facade texture: windows every 2 m, 1.28 m up each 3.4 m floor)
@@ -615,19 +781,19 @@ function building(cx, cz, ang, w, d, h, y0, c, shop, r, skirt) {
   }
   const facadeMat = new THREE.MeshLambertMaterial({ map: facadeTex, vertexColors: true, side: THREE.DoubleSide });
   SH(facadeB.mesh(facadeMat), true, true); SH(shopB.mesh(new THREE.MeshLambertMaterial({ map: shopTex, vertexColors: true, side: THREE.DoubleSide })), true, true);
-  SH(roofB.mesh(new THREE.MeshLambertMaterial({ map: roofTex, side: THREE.DoubleSide })), true, true);
+  SH(roofB.mesh(new THREE.MeshLambertMaterial({ map: roofTex, vertexColors: true, side: THREE.DoubleSide })), true, true); // round 54: vertex colour = straw, leaf or hide
   const awG = new THREE.BoxGeometry(1, 0.15, 1); const awMats = [awnTex, awnTex2, awnTex3].map(t => new THREE.MeshLambertMaterial({ map: t }));
   awnings.forEach((L, k) => { const im = instanced(awG, L, awMats[k]); });
-  instanced(merge([part(new THREE.BoxGeometry(1, 0.2, 1), 0xf0e6d6, MX(0, 0, 0)), part(new THREE.BoxGeometry(1, 0.8, 0.06), 0x3a4a5a, MX(0, 0.5, -0.47)), part(new THREE.BoxGeometry(0.8, 0.5, 0.3), 0xff6a8a, MX(0, 0.35, -0.2))]), balc);
-  const boxG = merge([part(new THREE.BoxGeometry(1.3, 0.32, 0.38), 0xa8643e, MX(0, 0, 0))]), bloomsG = merge([part(new THREE.IcosahedronGeometry(0.2, 0), 0xffffff, MX(-0.4, 0.28, 0)), part(new THREE.IcosahedronGeometry(0.22, 0), 0xffffff, MX(0.05, 0.3, 0.02)), part(new THREE.IcosahedronGeometry(0.2, 0), 0xffffff, MX(0.45, 0.27, -0.02)), part(new THREE.IcosahedronGeometry(0.17, 0), 0x3f9a46, MX(-0.2, 0.22, 0.1)), part(new THREE.IcosahedronGeometry(0.17, 0), 0x3f9a46, MX(0.25, 0.22, 0.1))]);
+  instanced(merge([part(new THREE.BoxGeometry(1, 0.2, 1), 0xcfc3aa, MX(0, 0, 0)), part(new THREE.BoxGeometry(1, 0.12, 0.09), P54.BONE, MX(0, 0.85, -0.47)), part(new THREE.BoxGeometry(1, 0.08, 0.06), P54.BONE2, MX(0, 0.45, -0.47)), part(new THREE.BoxGeometry(0.8, 0.5, 0.3), 0x4f9a3c, MX(0, 0.35, -0.2))]), balc); // round 54: stone ledge, bone rails, a fern box
+  const boxG = merge([part(new THREE.BoxGeometry(1.3, 0.32, 0.38), 0x9c8f7a, MX(0, 0, 0))]), bloomsG = merge([part(new THREE.OctahedronGeometry(0.22, 0), 0xffffff, MX(-0.4, 0.28, 0)), part(new THREE.OctahedronGeometry(0.24, 0), 0xffffff, MX(0.05, 0.31, 0.02)), part(new THREE.OctahedronGeometry(0.22, 0), 0xffffff, MX(0.45, 0.27, -0.02)), part(new THREE.OctahedronGeometry(0.2, 0), 0x3f9a46, MX(-0.2, 0.22, 0.1)), part(new THREE.OctahedronGeometry(0.2, 0), 0x3f9a46, MX(0.25, 0.22, 0.1))]); // round 54: stone troughs; blooms as octahedra (40 triangles a box, was 100)
   instanced(boxG, wbox, null, null, false); instanced(bloomsG, wbox, new THREE.MeshLambertMaterial({ vertexColors: true }), wboxC.map(col), false);
-  instanced(merge([part(new THREE.BoxGeometry(0.9, 1.3, 0.9), 0xd8c8b0, MX(0, 0.65, 0)), part(new THREE.BoxGeometry(1.1, 0.18, 1.1), 0xb05a38, MX(0, 1.35, 0))]), chim);
-  const signIcon = [(g, w, h) => { g.fillStyle = '#1f7fd6'; g.beginPath(); g.moveTo(14, 32); g.quadraticCurveTo(32, 12, 50, 32); g.quadraticCurveTo(32, 52, 14, 32); g.fill(); g.beginPath(); g.moveTo(48, 32); g.lineTo(60, 22); g.lineTo(60, 42); g.fill(); },
-    (g, w, h) => { g.fillStyle = '#8a5a2e'; g.fillRect(18, 22, 24, 24); g.fillRect(42, 28, 8, 4); g.fillRect(46, 28, 4, 14); g.fillStyle = '#fff'; g.fillRect(14, 46, 34, 4); },
-    (g, w, h) => { g.fillStyle = '#f2c28a'; g.beginPath(); g.moveTo(22, 30); g.lineTo(42, 30); g.lineTo(32, 56); g.fill(); g.fillStyle = '#ff7eb0'; g.beginPath(); g.arc(32, 24, 11, 0, 7); g.fill(); },
-    (g, w, h) => { g.fillStyle = '#e8283c'; g.beginPath(); g.moveTo(12, 38); g.lineTo(52, 38); g.lineTo(44, 48); g.lineTo(20, 48); g.fill(); g.fillStyle = '#1d2a44'; g.fillRect(31, 12, 2, 26); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(33, 14); g.lineTo(48, 34); g.lineTo(33, 34); g.fill(); }];
-  hsigns.forEach((L, k) => { const tx = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#fff6e2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#1d2a44'; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6); signIcon[k](g, w, h); });
-    const sg = merge([part(new THREE.BoxGeometry(0.06, 0.06, 1.5), 0x1d2a44, MX(0, 0.62, 0.45))]); instanced(sg, L);
+  instanced(merge([part(new THREE.CylinderGeometry(0.42, 0.52, 1.3, 6), 0xb8ac98, MX(0, 0.65, 0)), part(new THREE.CylinderGeometry(0.5, 0.46, 0.2, 6), 0x6e6052, MX(0, 1.35, 0))]), chim); // round 54: round stone smoke stacks
+  const signIcon = [(g, w, h) => { g.fillStyle = '#4a6a7a'; g.beginPath(); g.moveTo(12, 32); g.quadraticCurveTo(30, 14, 46, 32); g.quadraticCurveTo(30, 50, 12, 32); g.fill(); g.beginPath(); g.moveTo(44, 32); g.lineTo(56, 22); g.lineTo(56, 42); g.fill(); g.fillStyle = '#f3ead0'; g.beginPath(); g.arc(20, 29, 2.5, 0, 7); g.fill(); }, // round 54: stone-age stall signs on hide (fish, bone, egg, fern)
+    (g, w, h) => { g.fillStyle = '#f3ead0'; g.fillRect(19, 28, 26, 8); for (const [x, y] of [[17, 26], [17, 38], [47, 26], [47, 38]]) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } g.strokeStyle = 'rgba(80,60,40,.5)'; g.lineWidth = 1.5; g.strokeRect(19, 28, 26, 8); },
+    (g, w, h) => { g.fillStyle = '#f6efd8'; g.beginPath(); g.ellipse(32, 34, 13, 17, 0, 0, 7); g.fill(); g.fillStyle = '#e0262f'; for (const [x, y, r] of [[27, 27, 2.5], [37, 31, 3], [30, 40, 2.2], [38, 42, 2]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } },
+    (g, w, h) => { g.strokeStyle = '#3f8a36'; g.lineWidth = 3; g.beginPath(); g.moveTo(32, 54); g.quadraticCurveTo(30, 30, 40, 10); g.stroke(); g.fillStyle = '#58a844'; for (let k = 0; k < 7; k++) { const t = 0.15 + k * 0.11, y = 52 - k * 6, x = 31 + k * 1.2; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(x + sd * 7, y - 2, 7 - k * 0.5, 2.4, sd * 0.4, 0, 7); g.fill(); } } }];
+  hsigns.forEach((L, k) => { const tx = canvasTex(64, 64, (g, w, h) => { g.fillStyle = '#5a3c24'; g.fillRect(0, 0, w, h); g.fillStyle = '#e2c49a'; g.beginPath(); g.moveTo(5, 8); g.quadraticCurveTo(32, 2, 59, 8); g.quadraticCurveTo(62, 32, 58, 56); g.quadraticCurveTo(32, 62, 6, 56); g.quadraticCurveTo(2, 32, 5, 8); g.fill(); g.fillStyle = 'rgba(90,60,35,.55)'; for (let a = 0; a < 6.28; a += 0.35) g.fillRect(32 + Math.cos(a) * 25, 32 + Math.sin(a) * 25, 2, 2); signIcon[k](g, w, h); });
+    const sg = merge([part(new THREE.BoxGeometry(0.07, 0.07, 1.5), P54.BONE2, MX(0, 0.62, 0.45))]); instanced(sg, L); // round 54: a bone bracket
     const bd = new THREE.BoxGeometry(0.1, 1.1, 1.1); bd.translate(0, 0, 0.6); instanced(bd, L, new THREE.MeshLambertMaterial({ map: tx })); });
 }
 // bunting strung across the town streets
@@ -796,6 +962,7 @@ const caveRockTex = canvasTex(256, 256, (g, w, h) => { const r = rnd(4949); g.fi
   for (let k = 0; k < 70; k++) { const x = r() * w, yy = r() * h, rr = 1.5 + r() * 4; g.fillStyle = 'rgba(56,40,28,.42)'; g.beginPath(); g.arc(x, yy, rr, 0, 7); g.fill(); g.fillStyle = 'rgba(255,244,222,.3)'; g.beginPath(); g.arc(x - 0.9, yy - 0.9, rr * 0.55, 0, 7); g.fill(); } // pits with a lit lip
   for (let k = 0; k < 1200; k++) { g.fillStyle = r() < 0.5 ? 'rgba(80,60,40,.2)' : 'rgba(255,250,235,.18)'; g.fillRect(r() * w, r() * h, 2, 2); }
   for (let k = 0; k < 90; k++) { g.fillStyle = 'rgba(255,255,240,.85)'; g.fillRect(r() * w, r() * h, 1.5, 1.5); } }); // mica glints
+let CAVE_ROWS54 = null; // round 54: the cave tube's rows (for the fossils set into its walls)
 const CAVE49 = []; // round 49: the cave's new unlit parts (lanterns, crystals, glow strips, the grotto rock), merged into one mesh below
 function TB() { const b = { pos: [], col: [], uv: [] }; b.tri = (a, c, d, ca, cc, cd, ua, uc, ud) => { b.pos.push(a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); for (const q of [ca, cc || ca, cd || ca]) b.col.push(q.r, q.g, q.b); if (ua) b.uv.push(ua[0], ua[1], uc[0], uc[1], ud[0], ud[1]); };
   b.quad = (a, c, d, e, ca, cc, cd, ce, uv) => { b.tri(a, c, d, ca, cc, cd, uv && uv[0], uv && uv[1], uv && uv[2]); b.tri(a, d, e, ca, cd, ce || ca, uv && uv[0], uv && uv[2], uv && uv[3]); };
@@ -826,7 +993,7 @@ const CRY = [];
       let my = H0 + Math.pow(sa, 0.55) * (17 + 2.5 * Math.sin(s * 0.07 + j)); my = (j === 0 || j === segs) ? Math.min(my, th - 1.5) : Math.max(my, th + 0.6);
       mv.push([mx, my, mz]);
     }
-    rows.push({ s, p, tv, mv });
+    rows.push({ s, p, tv, mv }); CAVE_ROWS54 = rows;
     let arc = 0; // round 49: rock texture coordinates (metres round the arch)
     for (let j = 0; j <= segs; j++) {
       if (j) arc += Math.hypot(tv[j][0] - tv[j - 1][0], tv[j][1] - tv[j - 1][1], tv[j][2] - tv[j - 1][2]); tube.uv.push(s / 2.5, arc / 2.5);
@@ -946,6 +1113,39 @@ let W_pool = null;
   const lane = (side) => (i, s) => { const m = mAt(s); if (!m) return null; const c = side < 0 ? (m.a - S[i].rl) / 2 : (m.b + S[i].rr) / 2; return [c - 0.2, c + 0.2]; }; // a lane line down the middle of each lane beside the rock
   ribbon(md.s0 + 4, md.s1 - 4, lane(-1), WS, 3, 6); ribbon(md.s0 + 4, md.s1 - 4, lane(1), WS, 3, 6, s => F.dash.some(d => !d.glide && s > d.s0 - 1 && s < d.s1 + 1)); // not across the ledge's dash pad
   parts.push(paint.geo());
+  // ---- round 54: amber and fossils in Champion's Cave. Big amber blobs with a tiny bug inside in the gaps between the lanterns
+  // and the crystals (2.5-4.1 m up: above the karts, outside the camera's corridor), a fossil skeleton and fossil ammonites set into the rock above the crystals (5.4-7.8 m up,
+  // where the arch leans over the verge, so they face down at the road). All on the rock face (nothing nearer the road than the
+  // rock already is), unlit like the lanterns; the amber is see-through (its own material: one more draw call, inside the cave only).
+  { const RW = CAVE_ROWS54, BNC = 0xf6ead0, SLAB = 0x5a483c;
+    const wallAt = (s, sd, h) => { let rw = RW[0]; for (const q of RW) if (Math.abs(q.s - s) < Math.abs(rw.s - s)) rw = q; const tv = rw.tv, n = tv.length - 1, p = rw.p, base = roadY(sIdx(rw.s), sd > 0 ? p.rr : -p.rl);
+      let prev = sd < 0 ? tv[0] : tv[n]; for (let k = 1; k <= n / 2; k++) { const v = sd < 0 ? tv[k] : tv[n - k]; if (v[1] - base >= h) { const t = (base + h - prev[1]) / ((v[1] - prev[1]) || 1), pt = [prev[0] + (v[0] - prev[0]) * t, base + h, prev[2] + (v[2] - prev[2]) * t];
+          let ux = v[0] - prev[0], uy = v[1] - prev[1], uz = v[2] - prev[2]; const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul; const T = [p.tx, 0, p.tz];
+          let ix = uy * T[2] - uz * T[1], iy = uz * T[0] - ux * T[2], iz = ux * T[1] - uy * T[0]; if (ix * -sd * p.nx + iz * -sd * p.nz < 0) { ix = -ix; iy = -iy; iz = -iz; } const il = Math.hypot(ix, iy, iz) || 1;
+          return { pt, T, U: [ux, uy, uz], I: [ix / il, iy / il, iz / il] }; } prev = v; } return null; };
+    const frame = (w, flip) => (a, b, d) => [w.pt[0] + w.T[0] * a * flip + w.U[0] * b + w.I[0] * d, w.pt[1] + w.T[1] * a * flip + w.U[1] * b + w.I[1] * d, w.pt[2] + w.T[2] * a * flip + w.U[2] * b + w.I[2] * d];
+    const slab = (F, ra, rb, c) => { const pos = [], idx = [], DP = 0.34; pos.push(...F(0, 0, DP)); for (const [m, d] of [[0.86, DP], [1, -0.25]]) for (let k = 0; k < 12; k++) { const an = k / 12 * Math.PI * 2, w = 1 + 0.1 * Math.sin(an * 3 + 1); pos.push(...F(Math.cos(an) * ra * w * m, Math.sin(an) * rb * w * m, d)); } // a slab of darker rock bulging out of the wall (the tube is lumpy, so it stands 34 cm proud)
+      for (let k = 0; k < 12; k++) { const a = 1 + k, b = 1 + (k + 1) % 12, c2 = 13 + k, d2 = 13 + (k + 1) % 12; idx.push(0, a, b, a, c2, b, b, c2, d2); } const g = P54.geo(pos, idx), c0 = col(c), c1 = col(c).lerp(col(0x8a7a68), 0.6); parts.push(part(g, 0xffffff)); const pc = parts[parts.length - 1].attributes.color, gi = g.index.array; for (let v = 0; v < pc.count; v++) { const q = gi[v] >= 13 ? c1 : c0; pc.setXYZ(v, q.r, q.g, q.b); } };
+    const bone2 = (F, pts, r0, r1) => parts.push(part(P54.tube(pts.map(q => F(q[0], q[1], 0.4)), u => r0 + (r1 - r0) * u, 5), BNC));
+    // the fossil skeleton: a little theropod walking along the left wall, above the crystals
+    { const w = wallAt(2100, -1, 6.4); if (w) { const F = frame(w, 1); slab(F, 3.3, 1.65, SLAB);
+        bone2(F, [[-2.6, -0.3], [-1.6, 0.05], [-0.6, 0.3], [0.4, 0.38], [1.25, 0.6], [1.7, 0.98], [2.0, 1.12]], 0.05, 0.11);
+        parts.push(part(new THREE.IcosahedronGeometry(1, 0), BNC, MX(...F(2.35, 1.05, 0.42), 0, 0.42, 0.26, 0.42))); parts.push(part(new THREE.IcosahedronGeometry(0.1, 0), 0x2a2230, MX(...F(2.3, 1.12, 0.66))));
+        bone2(F, [[2.15, 0.84], [2.6, 0.72]], 0.05, 0.05); for (let k = 0; k < 6; k++) { const a = 0.0 + k * 0.22; bone2(F, [[a, 0.36 + k * 0.03], [a + 0.1, -0.05], [a - 0.05, -0.42 + k * 0.03]], 0.05, 0.035); }
+        bone2(F, [[-0.45, 0.3], [-0.1, -0.45], [-0.55, -1.05], [-0.2, -1.2]], 0.09, 0.06); bone2(F, [[-0.2, 0.25], [0.2, -0.5], [-0.15, -1.1], [0.2, -1.22]], 0.08, 0.06); bone2(F, [[1.15, 0.45], [1.45, 0.15], [1.6, 0.25]], 0.05, 0.04); } }
+    // ammonites: a spiral shell with ribs, on the left wall near the start and on the right wall after the sea window
+    for (const [ss, sd, hh, sc] of [[2058, -1, 6.0, 1.0], [2186, 1, 5.8, 1.15], [2140, -1, 5.7, 0.8]]) { const w = wallAt(ss, sd, hh); if (!w) continue; const F = frame(w, 1); slab(F, 1.35 * sc, 1.3 * sc, SLAB);
+      const sp = []; for (let k = 0; k <= 34; k++) { const th = k / 34 * Math.PI * 4.2, r0 = 1.0 * sc * Math.exp(-0.2 * th); sp.push([Math.cos(th) * r0, Math.sin(th) * r0]); } bone2(F, sp, 0.12 * sc, 0.03);
+      for (let k = 0; k < 14; k++) { const th = k / 14 * Math.PI * 2, r0 = 1.0 * sc, r1 = r0 * Math.exp(-0.2 * Math.PI * 2); bone2(F, [[Math.cos(th) * r1 * 1.05, Math.sin(th) * r1 * 1.05], [Math.cos(th) * r0 * 0.97, Math.sin(th) * r0 * 0.97]], 0.035, 0.035); } }
+    // amber: in the 3 m gaps between each lantern and the next crystal cluster on the same wall, every other gap
+    const amber = [], AMB = [col(0xffe890), col(0xffa236), col(0xc8501a)]; let na = 0;
+    for (const L of CAVE_LAMPS) { if ((na++) % 2) continue; const ss = L.s + 1.5; if (ss > CAVE1 - 6 || (L.sd > 0 && ss > GROT.s0 - 3 && ss < GROT.s1 + 3)) continue; const w = wallAt(ss, L.sd, 3.3); if (!w) continue; const F = frame(w, 1), c = F(0, 0, 0.26);
+      const g = new THREE.IcosahedronGeometry(1, 1); g.applyMatrix4(MX(0, 0, 0, P54.h(ss, L.sd, 4) * 6, 0.62, 0.78, 0.62)); const P = g.attributes.position, cs = new Float32Array(P.count * 3);
+      for (let v = 0; v < P.count; v++) { const x = P.getX(v), y = P.getY(v), z = P.getZ(v), q = F(x, y, 0.26 + z * 0.35); P.setXYZ(v, q[0], q[1], q[2]); const k = Math.min(1, Math.hypot(x / 0.62, y / 0.78) * 1.1), c0 = AMB[0].clone().lerp(AMB[1], Math.min(1, k * 1.4)).lerp(AMB[2], Math.max(0, k - 0.7) * 3); cs[v * 3] = c0.r; cs[v * 3 + 1] = c0.g; cs[v * 3 + 2] = c0.b; }
+      g.setAttribute('color', new THREE.BufferAttribute(cs, 3)); if (g.attributes.uv) g.deleteAttribute('uv'); g.computeVertexNormals(); amber.push(g);
+      const bug = (a, b, d) => F(a * 1.6, b * 1.6, 0.26 + d); parts.push(part(new THREE.IcosahedronGeometry(0.09, 0), 0xffffff, MX(...F(-0.24, 0.36, 0.26 + 0.18)))); parts.push(part(new THREE.IcosahedronGeometry(1, 0), 0x2a1a12, MX(...bug(0, 0, 0), 0, 0.15, 0.09, 0.07)), part(new THREE.IcosahedronGeometry(1, 0), 0x2a1a12, MX(...bug(0.16, 0.02, 0), 0, 0.07, 0.06, 0.06)));
+      for (const sdx of [-1, 1]) { parts.push(part(P54.tube([bug(-0.02, 0.02, 0.02), bug(-0.18, 0.16 * sdx, 0.03)], 0.025, 3), 0xe8f0ff)); for (const la of [-0.08, 0, 0.08]) parts.push(part(P54.tube([bug(la, 0, 0), bug(la + 0.04, 0.15 * sdx, -0.01)], 0.012, 3), 0x2a1a12)); } }
+    if (amber.length) { const am = new THREE.Mesh(merge(amber), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.74, depthWrite: false })); am.renderOrder = 2; scene.add(am); } }
   const glow = new THREE.Mesh(merge(parts), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); scene.add(glow);
   // the grotto pool (sunlit water, rippling) and the sea arch at its far side: the bay at golden hour through the rock
   const poolTex = canvasTex(128, 128, (g, w, h) => { const rr = rnd(77); g.fillStyle = '#25c4d2'; g.fillRect(0, 0, w, h); for (let k = 0; k < 18; k++) { g.fillStyle = `rgba(10,120,150,${0.12 + rr() * 0.15})`; g.beginPath(); g.arc(rr() * w, rr() * h, 6 + rr() * 14, 0, 7); g.fill(); }
@@ -995,26 +1195,30 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
 // turn and was never in the chase camera's view there; now it is in frame for ~2 s of the turn and grows on the clifftop approach)
 {
   const gy = terrainH(LH.x, LH.z), toRoad = (() => { const nr = nearRoad(LH.x, LH.z), p = S[nr.i]; return Math.atan2(p.z - LH.z, p.x - LH.x); })();
-  const stripeT = canvasTex(64, 256, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#e8283c' : '#ffffff'; g.fillRect(0, i * h / 8, w, h / 8); } g.fillStyle = 'rgba(40,60,80,.55)'; for (const y of [40, 104, 168]) g.fillRect(28, y, 8, 12); });
+  const stripeT = canvasTex(64, 256, (g, w, h) => { const r = rnd(5406); g.fillStyle = '#a89a86'; g.fillRect(0, 0, w, h); for (let y = 0, row = 0; y < h; y += 12, row++) for (let x = (row % 2) * -8; x < w; x += 16) { const v = 196 + ((r() * 40) | 0); g.fillStyle = `rgb(${v},${v - 8 | 0},${v - 22 | 0})`; g.beginPath(); g.ellipse(x + 8, y + 6, 7.4, 5.2, 0, 0, Math.PI * 2); g.fill(); } g.fillStyle = '#2a211c'; for (const y of [40, 104, 168]) { g.beginPath(); g.moveTo(26, y + 14); g.lineTo(26, y + 4); g.arc(32, y + 4, 6, Math.PI, 0); g.lineTo(38, y + 14); g.fill(); } }); // round 54: rough stone courses (was red and white stripes)
   const tower = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 4.4, 30, 18), new THREE.MeshLambertMaterial({ map: stripeT })); tower.position.set(LH.x, gy + 16, LH.z); scene.add(SH(tower, true));
   const parts = [], dk = 0x2b2b3a;
   parts.push(part(new THREE.CylinderGeometry(5.2, 5.6, 2.2, 18), 0xf3e5cc, MX(LH.x, gy + 0.6, LH.z)));                 // stone plinth
-  parts.push(part(new THREE.CylinderGeometry(4.7, 4.7, 0.6, 18), dk, MX(LH.x, gy + 31.3, LH.z)));                      // gallery floor
-  for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; parts.push(part(new THREE.BoxGeometry(0.1, 1.1, 0.1), dk, MX(LH.x + Math.cos(a) * 4.55, gy + 32.15, LH.z + Math.sin(a) * 4.55))); }
-  parts.push(part(new THREE.TorusGeometry(4.55, 0.07, 4, 24), dk, MX(LH.x, gy + 32.7, LH.z, 0, 1, 1, 1, Math.PI / 2)));
-  parts.push(part(new THREE.CylinderGeometry(2.7, 2.7, 0.5, 14), 0xe8283c, MX(LH.x, gy + 37.2, LH.z)));
-  parts.push(part(new THREE.ConeGeometry(3.2, 2.8, 14), 0xe8283c, MX(LH.x, gy + 38.8, LH.z))); parts.push(part(new THREE.SphereGeometry(0.45, 8, 6), 0xffd23a, MX(LH.x, gy + 40.4, LH.z)));
+  parts.push(part(new THREE.CylinderGeometry(4.7, 4.7, 0.6, 18), 0x5a3e28, MX(LH.x, gy + 31.3, LH.z)));                      // gallery floor (round 54: timber)
+  for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; parts.push(part(new THREE.BoxGeometry(0.14, 1.1, 0.14), P54.BONE2, MX(LH.x + Math.cos(a) * 4.55, gy + 32.15, LH.z + Math.sin(a) * 4.55))); } // bone rail posts
+  parts.push(part(new THREE.TorusGeometry(4.55, 0.09, 4, 24), P54.BONE, MX(LH.x, gy + 32.7, LH.z, 0, 1, 1, 1, Math.PI / 2)));
+  // round 54: the fire basket (was a lamp room under a red roof): a stone drum on the tower, iron bars curving out into a basket
+  parts.push(part(new THREE.CylinderGeometry(2.9, 3.1, 1.6, 14), 0x9a8c78, MX(LH.x, gy + 32.9 + 0.8, LH.z)));
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, P2 = (rr, yy) => [LH.x + Math.cos(a) * rr, gy + yy, LH.z + Math.sin(a) * rr]; parts.push(part(P54.tube([P2(2.4, 34.5), P2(2.9, 35.8), P2(3.4, 37.0), P2(3.5, 37.9)], 0.12, 4), 0x2e2622)); }
+  for (const yy of [35.8, 37.6]) parts.push(part(new THREE.TorusGeometry(yy > 36 ? 3.45 : 2.9, 0.1, 4, 20), 0x2e2622, MX(LH.x, gy + yy, LH.z, 0, 1, 1, 1, Math.PI / 2)));
   // keeper's cottage on the landward side of the tower, a little garden wall and a flagpole
   const cx = LH.x + Math.cos(toRoad) * 8.5, cz = LH.z + Math.sin(toRoad) * 8.5, ry = -toRoad;
-  parts.push(part(new THREE.BoxGeometry(6.5, 4.2, 7.5), 0xffffff, MX(cx, gy + 2.1, cz, ry))); parts.push(part(new THREE.BoxGeometry(6.9, 0.3, 7.9), 0xe9d6b8, MX(cx, gy + 4.3, cz, ry)));
-  parts.push(part(new THREE.BoxGeometry(1.2, 2.2, 0.15), 0x1f6bff, MX(cx + Math.cos(toRoad) * 3.8, gy + 1.1, cz + Math.sin(toRoad) * 3.8, ry + Math.PI / 2)));
-  for (const sd of [-1.8, 1.8]) parts.push(part(new THREE.BoxGeometry(1.0, 1.0, 0.15), 0x9fd3e8, MX(cx + Math.cos(toRoad) * 3.8 + Math.cos(toRoad + Math.PI / 2) * sd, gy + 2.6, cz + Math.sin(toRoad) * 3.8 + Math.sin(toRoad + Math.PI / 2) * sd, ry + Math.PI / 2)));
-  parts.push(part(new THREE.CylinderGeometry(0.08, 0.1, 9, 6), 0xeeeeee, MX(LH.x + Math.cos(toRoad + 1.2) * 7, gy + 4.5, LH.z + Math.sin(toRoad + 1.2) * 7)));
-  parts.push(part(new THREE.BoxGeometry(0.05, 1.3, 2.2), 0x1f7fd6, MX(LH.x + Math.cos(toRoad + 1.2) * 7, gy + 8.2, LH.z + Math.sin(toRoad + 1.2) * 7 + 1.1)));
+  parts.push(part(new THREE.BoxGeometry(6.5, 4.2, 7.5), 0xd8ccb4, MX(cx, gy + 2.1, cz, ry))); parts.push(part(new THREE.ConeGeometry(5.6, 3.0, 4), 0xd4ac62, MX(cx, gy + 5.6, cz, ry + Math.PI / 4, 1, 1, 1.15))); // round 54: a stone keeper's hut with a thatched roof
+  parts.push(part(new THREE.BoxGeometry(1.2, 2.2, 0.15), 0x6a4a2a, MX(cx + Math.cos(toRoad) * 3.8, gy + 1.1, cz + Math.sin(toRoad) * 3.8, ry + Math.PI / 2)));
+  for (const sd of [-1.8, 1.8]) parts.push(part(new THREE.BoxGeometry(1.0, 1.0, 0.15), 0x2a211c, MX(cx + Math.cos(toRoad) * 3.8 + Math.cos(toRoad + Math.PI / 2) * sd, gy + 2.6, cz + Math.sin(toRoad) * 3.8 + Math.sin(toRoad + Math.PI / 2) * sd, ry + Math.PI / 2)));
+  parts.push(part(new THREE.CylinderGeometry(0.1, 0.13, 9, 6), P54.BONE, MX(LH.x + Math.cos(toRoad + 1.2) * 7, gy + 4.5, LH.z + Math.sin(toRoad + 1.2) * 7)));
+  parts.push(part(new THREE.BoxGeometry(0.05, 1.3, 2.2), 0xc8402c, MX(LH.x + Math.cos(toRoad + 1.2) * 7, gy + 8.2, LH.z + Math.sin(toRoad + 1.2) * 7 + 1.1)));
   // rocks heaped round the point, down into the surf
   const r = rnd(161); for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2 + r() * 0.3, R = 12 + r() * 6, x = LH.x + Math.cos(a) * R, z = LH.z + Math.sin(a) * R; if (coastDist(x, z) > 3) continue; const sc = 2.5 + r() * 3; parts.push(part(new THREE.DodecahedronGeometry(1, 0), [0xcdb592, 0xbfa684, 0xd6bf98][k % 3], MX(x, Math.max(-1.5, terrainH(x, z)) * 0.5 - 1, z, r() * 6, sc, sc * (1.4 + r()), sc))); }
   scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, true));
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 4.2, 12), new THREE.MeshBasicMaterial({ color: 0xfff3a0 })); lamp.position.set(LH.x, gy + 34.8, LH.z); scene.add(lamp);
+  // the fire (unlit, it lights nothing): stacked flame cones, gold inside and orange out, flickering in worldUpdate
+  { const fp = []; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, rr = k ? 1.5 : 0; fp.push(part(new THREE.ConeGeometry(k ? 1.0 : 1.7, k ? 3.4 : 5.2, 7), k ? 0xff7a2a : 0xffd24a, MX(Math.cos(a) * rr, (k ? 1.7 : 2.6), Math.sin(a) * rr, 0, 1, 1, 1, Math.cos(a) * 0.25, -Math.sin(a) * 0.25))); } fp.push(part(new THREE.ConeGeometry(0.9, 2.6, 6), 0xfff0a8, MX(0, 1.6, 0)));
+    const lamp = new THREE.Mesh(merge(fp), new THREE.MeshBasicMaterial({ vertexColors: true })); lamp.position.set(LH.x, gy + 35.0, LH.z); scene.add(lamp); W54.fire = lamp; }
   const beam = new THREE.Group(); beam.position.set(LH.x, gy + 34.8, LH.z); scene.add(beam); W.beam = beam; // (no beam planes in daylight: they read as a white streak)
 }
 // glide rings over the bay
@@ -1060,7 +1264,8 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
 }
 // harbour: boats moored off the promenade and out in the bay, piers, crates, a crane
 {
-  const hull = [part(new THREE.BoxGeometry(9, 1.6, 3.4), 0xffffff, MX(0, 0.4, 0)), part(new THREE.ConeGeometry(1.7, 3, 4), 0xffffff, MX(5.8, 0.4, 0, 0, 1, 1, 1, 0, -Math.PI / 2)), part(new THREE.BoxGeometry(9.2, 0.35, 3.5), 0x1f6bff, MX(0, -0.25, 0)), part(new THREE.BoxGeometry(3.4, 1.8, 2.6), 0xffd9a8, MX(-1.2, 2.0, 0)), part(new THREE.CylinderGeometry(0.12, 0.12, 9, 5), 0xd2a46c, MX(1.4, 5.5, 0)), part(new THREE.ConeGeometry(2.2, 7, 3), 0xfff6e0, MX(2.6, 5.6, 0, 0, 0.25, 1, 1, 0, 0))];
+  const hull = []; for (let k = 0; k < 6; k++) { const lg = new THREE.CylinderGeometry(0.32, 0.32, 9 - (k % 2) * 0.8, 7); lg.rotateZ(Math.PI / 2); hull.push(part(lg, k % 2 ? 0x8a5c34 : 0x9c6a3e, MX(0, 0.35, -1.6 + k * 0.64))); } // round 54: log rafts with a hide sail (were motor boats)
+  for (const x of [-3.4, 3.4]) hull.push(part(new THREE.BoxGeometry(0.3, 0.25, 4.0), 0x5a3a20, MX(x, 0.72, 0))); hull.push(part(new THREE.CylinderGeometry(0.13, 0.16, 7, 5), 0x7a5634, MX(0.6, 4.0, 0)), part(new THREE.BoxGeometry(0.1, 4.2, 3.6), 0xe2c49a, MX(0.75, 4.6, 0)), part(new THREE.BoxGeometry(0.12, 0.7, 3.62), 0xc8402c, MX(0.76, 5.6, 0)), part(new THREE.BoxGeometry(1.6, 0.9, 1.4), 0x7a5634, MX(-2.4, 1.0, 0.4)));
   const g = merge(hull); const list = []; const r = rnd(12);
   const spots = [[20, 40, 0.2], [60, 52, -0.1], [100, 38, 0.4], [150, 60, 2.9], [-20, 70, 1.2], [-80, 45, 0.6], [200, 40, -0.4], [-170, -400, 2.2], [-190, -360, 1.8], [80, -880, 0.3], [260, -880, -0.2], [-360, -200, 1.6], [300, 70, 0.9], [-250, 60, 0.3]];
   for (const sp of spots) list.push([sp[0], 0.2, sp[1], sp[2], 0.9 + r() * 0.4]);
@@ -1076,8 +1281,8 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
       if (G0) for (let sg = G0.s0; sg <= G0.s1; sg += 4) { const q = S[sIdx(sg)]; if (track.glideY(sg) < 16 && Math.hypot(q.x - x, q.z - z) < (track.glideHalf ? track.glideHalf(sg) : 30) + 14) { ok = false; break; } } if (!ok) break; } if (ok) return { cx: b[0], cz: b[2], R, w: (2.5 + j % 3) / R * (j % 2 ? 1 : -1), ph: j * 1.7 }; } return null; });
   const plank = new THREE.MeshLambertMaterial({ map: plankTex });
   for (const [x, l] of [[10, 42], [80, 36], [140, 30]]) { const pr = new THREE.Mesh(new THREE.BoxGeometry(5, 0.6, l), plank); pr.position.set(x, 1.5, 12 + l / 2); scene.add(SH(pr, true)); for (let z = 16; z < 12 + l; z += 7) for (const sx of [-2.2, 2.2]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 4, 6), plank); post.position.set(x + sx, -0.3, z); scene.add(post); } }
-  const crM = new THREE.MeshLambertMaterial({ color: 0xffb21a }); const cr = new THREE.Group();
-  const mast = new THREE.Mesh(new THREE.BoxGeometry(2, 26, 2), crM); mast.position.y = 13; cr.add(SH(mast, true)); const jib = new THREE.Mesh(new THREE.BoxGeometry(30, 1.6, 1.6), crM); jib.position.set(8, 26, 0); cr.add(SH(jib, true)); const cab = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 3), new THREE.MeshLambertMaterial({ color: 0x2b7bff })); cab.position.set(0, 24, 0); cr.add(cab);
+  const crM = new THREE.MeshLambertMaterial({ color: 0x8a5a30 }); /* round 54: a timber crane (was yellow steel) */ const cr = new THREE.Group();
+  const mast = new THREE.Mesh(new THREE.BoxGeometry(2, 26, 2), crM); mast.position.y = 13; cr.add(SH(mast, true)); const jib = new THREE.Mesh(new THREE.BoxGeometry(30, 1.6, 1.6), crM); jib.position.set(8, 26, 0); cr.add(SH(jib, true)); const cab = new THREE.Mesh(new THREE.BoxGeometry(4, 3, 3), new THREE.MeshLambertMaterial({ color: 0xd4ac62 })); cab.position.set(0, 24, 0); cr.add(cab);
   cr.position.set(230, 1, 30); cr.rotation.y = 0.6; scene.add(cr);
   // the harbour wheel: a big Ferris wheel on its own pier, the landmark you see from the start, the causeway and across the bay
   { const P0 = [96, 78], ry = Math.atan2(-40 - P0[0], 0 - P0[1]), base = [], R = 22, HY = 28;
@@ -1115,7 +1320,7 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
   for (let i = 0; i < N; i += 9) { const p = S[i]; if (ZI[i] !== 'hill' && ZI[i] !== 'cliff') continue; for (const side of [1, -1]) if (r() < 0.25) { const o = side * ((side > 0 ? p.wr : p.wl) + 2.5 + r() * 3); const x = p.x + p.nx * o, z = p.z + p.nz * o; if (!freeAt(x, z, p.s, 1) || coastDist(x, z) < 4 || inHillHouse(x, z, 1)) continue; cyp.push([x, terrainH(x, z) - 0.2, z, r() * 6, 0.9 + r() * 0.4]); } }
   for (let s = FM.land; s < AT(26, 0); s += 10) { const i = sIdx(s), p = S[i]; for (const side of [1, -1]) { const o = side * ((side > 0 ? p.wr : p.wl) + 3 + r() * 16); const x = p.x + p.nx * o, z = p.z + p.nz * o; const cd = coastDist(x, z); if (cd < 2) continue; if (!freeAt(x, z, s, 2)) continue; const h = terrainH(x, z); const v = r(); if (v < 0.45) palms.push([x, h - 0.2, z, r() * 6, 0.9 + r() * 0.5]); else if (v < 0.8) umb.push([x, h, z, r() * 6, 1]); else if (side > 0 || true) { huts.push([x, h, z, -p.a, 1]); hutC.push(col([0xe8283c, 0x1f7fd6, 0xffd23a, 0x21a05a][(r() * 4) | 0])); } } }
   for (let i = 0; i < N; i += 32) { const p = S[i]; if (ZI[i] !== 'prom' && ZI[i] !== 'canal' && ZI[i] !== 'causeway') continue; if (ZI[i] === 'canal') { const mm = track.medianAt(p.s); if (!mm || mm.b - mm.a < 1.2) continue; } const o = ZI[i] === 'prom' ? p.wr + 0.3 : (ZI[i] === 'canal' ? -0.3 : p.wr + 0.4); lamps.push([p.x + p.nx * o, roadY(i, o) + (ZI[i] === 'canal' ? 0.5 : 0), p.z + p.nz * o, -p.a + Math.PI / 2, 1]); }
-  instanced(pineG, pines); instanced(cypG, cyp); instanced(palmG, palms); instanced(lampG, lamps);
+  instanced(P54.treeFern(), pines, P54.plantMat); instanced(P54.horsetail(), cyp, P54.plantMat); instanced(P54.cycad(6.6), palms, P54.plantMat); instanced(lampG, lamps); // round 54: tree ferns, giant horsetails and cycads (were umbrella pines, cypresses and palms): same places, same counts
   const umC = umb.map(() => col([0xe0262f, 0xffc21f, 0xf6f3ec, 0xe0262f, 0x17131f][(r() * 5) | 0])); /* round 48: fight-night colours */ instanced(umbG, umb, new THREE.MeshLambertMaterial({ vertexColors: true }), umC);
   instanced(hutG, huts, new THREE.MeshLambertMaterial({ vertexColors: true }), hutC);
 }
@@ -1159,7 +1364,7 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
   box(0, Lq, YT - 0.6, YT, 0.5, col(0xe9d6b0)); // channel walls (the water sits between them)
   { const h0 = T / 2 - 0.35; for (const v of [h0, -h0]) mb.quad(P3(0, v - 0.25, YT - 0.6), P3(Lq, v - 0.25, YT - 0.6), P3(Lq, v - 0.25, YT), P3(0, v - 0.25, YT), null, col(0xe9d6b0)); }
   SH(mb.mesh(new THREE.MeshLambertMaterial({ map: stoneTex, vertexColors: true, side: THREE.DoubleSide })), true, true);
-  Object.assign(FN_AQ, { cross, P3, nx, nz, T }); // round 48: the champion's belt goes round one of the road crossings
+  Object.assign(FN_AQ, { cross, P3, nx, nz, T, Lq, YT, nU }); // round 48: the champion's belt goes round one of the road crossings (round 54: and the bone ribs over the channel)
   const wq = MB(); wq.quad(P3(0, -1.0, YT - 0.25), P3(Lq, -1.0, YT - 0.25), P3(Lq, 1.0, YT - 0.25), P3(0, 1.0, YT - 0.25), [[0, 0], [Lq / 6, 0], [Lq / 6, 0.4], [0, 0.4]], col(0xffffff)); wq.mesh(new THREE.MeshPhongMaterial({ map: waterTex, color: 0xcff6ff, shininess: 80, side: THREE.DoubleSide }));
 }
 // flower bushes along the walls of the hill, the clifftop, the piazza and the headland (the old sparse hillside village is now
@@ -1167,19 +1372,19 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
 {
   const r = rnd(91);
   const fl = [], flc = []; const FLC = [0xff5fa2, 0xe8283c, 0xb45cff, 0xffd23a, 0xff8a1e, 0xffffff].map(col);
-  const bushG = merge([part(new THREE.IcosahedronGeometry(0.9, 0), 0x3f9a46, MX(0, 0.6, 0, 0, 1.2, 0.7, 1))]);
+  const bushG = P54.fernClump(); // round 54: a fern clump (was a round bush); the flowers stay
   const bloomG = merge([part(new THREE.IcosahedronGeometry(0.32, 0), 0xffffff, MX(0.4, 1.05, 0.2)), part(new THREE.IcosahedronGeometry(0.28, 0), 0xffffff, MX(-0.45, 0.98, -0.2)), part(new THREE.IcosahedronGeometry(0.26, 0), 0xffffff, MX(0.05, 1.15, -0.45)), part(new THREE.IcosahedronGeometry(0.24, 0), 0xffffff, MX(-0.1, 1.1, 0.5))]);
   for (let i = 0; i < N; i += 7) { const p = S[i]; const z = ZI[i]; if (!(z === 'hill' || z === 'cliff' || z === 'piazza' || z === 'headland')) continue; for (const side of [1, -1]) { if (r() < 0.55) continue; const o = side * ((side > 0 ? p.wr : p.wl) + 1.1); if (Math.abs(o) > 25) continue; const x = p.x + p.nx * o, zz = p.z + p.nz * o; fl.push([x, Math.min(roadY(i, o), terrainH(x, zz)) - 0.15, zz, r() * 6, 0.8 + r() * 0.5]); /* sit on the ground behind the wall (they floated 0.35 m) */ flc.push(FLC[(r() * FLC.length) | 0]); } }
-  instanced(bushG, fl, null, null, false); instanced(bloomG, fl, new THREE.MeshLambertMaterial({ vertexColors: true }), flc, false);
+  instanced(bushG, fl, P54.plantMat, null, false); instanced(bloomG, fl, new THREE.MeshLambertMaterial({ vertexColors: true }), flc, false);
 }
 // ---------------- hill climb dressing (MK8 courses fill the outside of corners with stands, flags and sponsor boards) ----------------
 {
   const r = rnd(133);
   const turnAt = s => SIM.angDiff(S[sIdx(s + 15)].a, S[sIdx(s - 15)].a); // > 0: centre of the turn on the +lat side
-  const fanG = merge([part(new THREE.CylinderGeometry(0.32, 0.4, 1.0, 8), 0xffffff, MX(0, 0.9, 0)), part(new THREE.SphereGeometry(0.34, 10, 8), 0xffd9b0, MX(0, 1.65, 0)), part(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 5), 0xffd9b0, MX(0.3, 1.6, 0, 0, 1, 1, 1, 0, -0.5))]);
+  const fanG = P54.dino('B'); // round 54: the crowd are little dinosaurs (was a fan in a shirt)
   const FAN = FN_FANS;
-  const brandTex = (bg, fg, txt, stripe) => canvasTex(256, 64, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); if (stripe) { g.fillStyle = stripe; g.fillRect(0, h - 10, w, 10); g.fillRect(0, 0, w, 6); } g.fillStyle = fg; let fs = 34; g.font = `900 ${fs}px sans-serif`; while (fs > 14 && g.measureText(txt).width > 238) { fs--; g.font = `900 ${fs}px sans-serif`; } g.textAlign = 'center'; g.fillText(txt, w / 2, 33 + fs * 0.33); });
-  const BRANDS = [brandTex('#e0262f', '#fff', 'FIGHT NIGHT', '#ffc21f'), brandTex('#17131f', '#ffc21f', 'HAYMAKER', '#e0262f'), brandTex('#ffc21f', '#17131f', 'GLOVES UP!', '#e0262f'), brandTex('#2a5bd8', '#fff', 'CORNER CAFE', '#ffffff'), brandTex('#ffffff', '#e0262f', 'TURBO TYRES', '#17131f'), brandTex('#e0262f', '#ffc21f', 'TITLE FIGHT', '#17131f')]; /* round 48: fight-night boards (fictional) */
+  const brandTex = (bg, fg, txt, stripe) => canvasTex(256, 64, (g, w, h) => { const rq = rnd(txt.length * 31); g.fillStyle = bg; g.fillRect(0, 0, w, h); for (let q = 0; q < 300; q++) { g.fillStyle = rq() < 0.5 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.09)'; g.fillRect(rq() * w, rq() * h, 2, 2); } if (stripe) { g.fillStyle = stripe; g.fillRect(0, h - 8, w, 8); g.fillRect(0, 0, w, 5); } /* round 54: painted on stone and hide */ g.fillStyle = fg; let fs = 34; g.font = `900 ${fs}px sans-serif`; while (fs > 14 && g.measureText(txt).width > 238) { fs--; g.font = `900 ${fs}px sans-serif`; } g.textAlign = 'center'; g.fillText(txt, w / 2, 33 + fs * 0.33); });
+  const BRANDS = [brandTex('#b8322a', '#fff4dc', 'FIGHT NIGHT', '#e8b84a'), brandTex('#4a4452', '#ffc21f', 'JAWBREAKER', '#b8322a'), brandTex('#e8b84a', '#1f1a24', 'GLOVES UP!', '#b8322a'), brandTex('#d9b48a', '#5a3a20', 'CORNER CAFE', '#7a5634'), brandTex('#8e877c', '#1f1a24', 'STONE WHEEL TYRES', '#b8322a'), brandTex('#b8322a', '#ffc21f', 'TITLE FIGHT', '#4a4452')]; /* round 54: stone and hide colours; TURBO TYRES renamed */ /* round 48: fight-night boards (fictional) */
   const BM = BRANDS.map(t => new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
   const boardGeos = BM.map(() => []);
   const board = (i, lat, y, w, h, mi) => { const p = S[i], side = Math.sign(lat); const g = new THREE.PlaneGeometry(w, h); g.applyMatrix4(MX(p.x + p.nx * lat, y, p.z + p.nz * lat, Math.atan2(-side * p.nx, -side * p.nz))); boardGeos[mi % BM.length].push(g); };
@@ -1194,7 +1399,7 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
     const ry = Math.atan2(-out * p.nx, -out * p.nz); // stand faces the road
     for (let j = 0; j < 5; j++) { const d = w0 + 0.65 + j * 1.3, hh = 0.6 + j * 0.55, cx = p.x + p.nx * out * d, cz = p.z + p.nz * out * d;
       parts.push(part(new THREE.BoxGeometry(24, hh, 1.3), j % 2 ? 0xdfe8f5 : 0xffffff, MX(cx, base + hh / 2, cz, ry)));
-      for (let a = -11; a <= 11; a += 1.05) { if (r() < 0.12) continue; const x = cx + p.tx * a + (r() - 0.5) * 0.2, z = cz + p.tz * a; fans.push([x, base + hh - 0.05, z, ry + Math.PI / 2 * 0 + (r() - 0.5) * 0.4, 0.95 + r() * 0.15]); fanC.push(FAN[(r() * FAN.length) | 0]); } }
+      for (let a = -11; a <= 11; a += 1.05) { if (r() < 0.12) continue; const x = cx + p.tx * a + (r() - 0.5) * 0.2, z = cz + p.tz * a; fans.push([x, base + hh - 0.05, z, Math.atan2(out * p.nz, -out * p.nx) + (r() - 0.5) * 0.4, 0.95 + r() * 0.15]); /* round 54: the dinosaur's front (+x) faces the road */ fanC.push(FAN[(r() * FAN.length) | 0]); } }
     const dB = w0 + 0.65 + 5 * 1.3, bx = p.x + p.nx * out * dB, bz = p.z + p.nz * out * dB;
     parts.push(part(new THREE.BoxGeometry(24.4, 5.2, 0.4), 0x1d2a44, MX(bx, base + 2.6, bz, ry)));
     for (const a of [-12, 0, 12]) parts.push(part(new THREE.BoxGeometry(0.3, 6.4, 0.3), 0xdfe8f5, MX(bx + p.tx * a, base + 3.2, bz + p.tz * a, ry)));
@@ -1221,18 +1426,18 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
     if (coastDist(xx, z) < 14) continue; const h = terrainH(xx, z); if (h < 7) continue; const hn = terrainH(xx + 2, z), hm = terrainH(xx, z + 2); if (Math.hypot(hn - h, hm - h) > 1.3) continue;
     if (Math.sin(xx * 0.021 + z * 0.017) < -0.35 || inHillHouse(xx, z, 1.5)) continue; // patches, not a carpet (and never inside a hill house)
     groves.push([xx, h - 0.15, z, r() * 6, 0.8 + r() * 0.35]); gc.push(LEM[(r() * 3) | 0]); }
-  const lemonG = merge([part(new THREE.CylinderGeometry(0.1, 0.14, 0.8, 4, 1, true), 0x7a5230, MX(0, 0.4, 0)), part(new THREE.IcosahedronGeometry(1.0, 0), 0xffffff, MX(0, 1.35, 0, 0, 1, 0.85, 1))]);
-  const fruitG = merge([part(new THREE.OctahedronGeometry(0.2, 0), 0xffd23a, MX(0.55, 1.5, 0.45)), part(new THREE.OctahedronGeometry(0.18, 0), 0xffd23a, MX(-0.6, 1.25, 0.2)), part(new THREE.OctahedronGeometry(0.18, 0), 0xffd23a, MX(0.1, 1.7, -0.6))]);
-  instanced(lemonG, groves, new THREE.MeshLambertMaterial({ vertexColors: true }), gc, false); instanced(fruitG, groves, null, null, false);
+  const lemonG = P54.smallCycad(); // round 54: little cycads in the terraces (were lemon trees); the instance colour is their green
+  const fruitG = merge([part(new THREE.ConeGeometry(0.17, 0.42, 5), 0xe07a2a, MX(0, 0.92, 0))]); // round 54: a cycad seed cone (was three lemons)
+  instanced(lemonG, groves, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), gc, false); instanced(fruitG, groves, null, null, false);
   // the chapel on the hilltop: a landmark you see from the harbour and from both hairpins
   { let best = null; for (let k = 0; k < 1500; k++) { const x = hx0 - 60 + r() * (hx1 - hx0 + 120), z = hz0 - 60 + r() * (hz1 - hz0 + 120); const nr = nearRoad(x, z); if (!nr || nr.d < 34 || nr.d > 110 || coastDist(x, z) < 20) continue; const h = terrainH(x, z); if (!best || h > best.h) best = { x, z, h, i: nr.i }; }
-    if (best) { const p = S[best.i], ang = Math.atan2(p.x - best.x, p.z - best.z), y = best.h - 0.5, W = 0xfbf6ec, T = 0xc85a36; const cp = [];
+    if (best) { const p = S[best.i], ang = Math.atan2(p.x - best.x, p.z - best.z), y = best.h - 0.5, W = 0xe2d6c0, T = 0xc9a25a; const cp = []; // round 54: stone and thatch (was white render and terracotta)
       const at = (u, v) => [best.x + Math.cos(ang) * u + Math.sin(ang) * v, best.z - Math.sin(ang) * u + Math.cos(ang) * v];
       const put = (geo, c, u, yy, v, ry, sx, sy, sz) => { const [x, z] = at(u, v); cp.push(part(geo, c, MX(x, y + yy, z, ang + (ry || 0), sx, sy, sz))); };
       put(new THREE.BoxGeometry(9, 8, 15), W, 0, 4, 0); put(new THREE.CylinderGeometry(0.01, 6.6, 3.4, 4, 1), T, 0, 9.7, 0, Math.PI / 4, 1, 1, 1.55);
       put(new THREE.BoxGeometry(4.2, 17, 4.2), W, 0, 8.5, -9.2); put(new THREE.BoxGeometry(4.6, 0.5, 4.6), 0xe9d6b8, 0, 13.4, -9.2); put(new THREE.ConeGeometry(3.2, 3.6, 4), T, 0, 18.8, -9.2, Math.PI / 4);
-      put(new THREE.BoxGeometry(1.6, 2.4, 0.2), 0x3a4a5a, 0, 14.8, -7.05); put(new THREE.BoxGeometry(2.2, 3.4, 0.2), 0x6a4a2a, 0, 1.7, 7.55); put(new THREE.CylinderGeometry(1.1, 1.1, 0.2, 14), 0x9fd3e8, 0, 6.2, 7.56, 0, 1, 1, 1);
-      put(new THREE.BoxGeometry(0.25, 2.6, 0.25), 0xe9d6b8, 0, 21.8, -9.2); put(new THREE.BoxGeometry(1.4, 0.25, 0.25), 0xe9d6b8, 0, 22.4, -9.2);
+      put(new THREE.BoxGeometry(1.6, 2.4, 0.2), 0x3a4a5a, 0, 14.8, -7.05); put(new THREE.BoxGeometry(2.2, 3.4, 0.2), 0x6a4a2a, 0, 1.7, 7.55); put(new THREE.CylinderGeometry(1.1, 1.1, 0.2, 14), 0xffb040, 0, 6.2, 7.56, 0, 1, 1, 1); // an amber window
+      put(new THREE.CylinderGeometry(0.16, 0.2, 2.2, 5), P54.BONE2, 0, 21.6, -9.2); for (const sd of [-1, 1]) put(new THREE.ConeGeometry(0.2, 1.5, 5), P54.BONE, sd * 0.45, 23.0, -9.2, 0, 1, 1, 1); // round 54: a horn totem on the tower
       scene.add(SH(new THREE.Mesh(merge(cp), vcMat), true, true)); } }
 }
 // ---------------- beach life: a welcome arch over the landing deck, lifeguard towers, surfboards, towels, a crowd by the waves ----------------
@@ -1262,10 +1467,10 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
   for (let s = FM.touch + 40; s < AT(25, 20); s += 7) { const i = sIdx(s), p = S[i];
     if (r() < 0.45) { const o = p.wr + 2.2 + r() * 6, x = p.x + p.nx * o, z = p.z + p.nz * o; if (coastDist(x, z) > 2) { towels.push([x, terrainH(x, z) + 0.03, z, -p.a + r() * 0.6, 1]); tc.push(FAN[(r() * FAN.length) | 0]); } }
     if (r() < 0.3) { const o = p.wr + 4 + r() * 8, x = p.x + p.nx * o, z = p.z + p.nz * o; if (coastDist(x, z) > 3) for (let k = 0; k < 3; k++) { boards.push([x + k * 0.9 * p.tx, terrainH(x, z) - 0.3, z + k * 0.9 * p.tz, -p.a + (r() - 0.5) * 0.5, 1]); bc.push(FAN[(r() * FAN.length) | 0]); } }
-    if (F.waves.some(w => Math.abs(w.s - s) < 40)) for (let k = 0; k < 2; k++) { const o = -(p.wl + 1.5 + r() * 3), x = p.x + p.nx * o + (r() - 0.5) * 2, z = p.z + p.nz * o; fans.push([x, terrainH(x, z) - 0.1, z, -p.a - Math.PI / 2 * 0 + Math.PI, 0.95 + r() * 0.15]); fc.push(FAN[(r() * FAN.length) | 0]); } }
+    if (F.waves.some(w => Math.abs(w.s - s) < 40)) for (let k = 0; k < 2; k++) { const o = -(p.wl + 1.5 + r() * 3), x = p.x + p.nx * o + (r() - 0.5) * 2, z = p.z + p.nz * o; fans.push([x, terrainH(x, z) - 0.1, z, Math.atan2(-p.nz, p.nx), 0.95 + r() * 0.15]); /* round 54: facing the waves */ fc.push(FAN[(r() * FAN.length) | 0]); } }
   const boardG = merge([part(new THREE.SphereGeometry(0.5, 8, 6), 0xffffff, MX(0, 1.3, 0, 0, 0.9, 2.8, 0.18))]); instanced(boardG, boards, new THREE.MeshLambertMaterial({ vertexColors: true }), bc);
   instanced(new THREE.BoxGeometry(1.0, 0.04, 2.0), towels, new THREE.MeshLambertMaterial({ vertexColors: true }), tc);
-  const fanG = merge([part(new THREE.CylinderGeometry(0.32, 0.4, 1.0, 8), 0xffffff, MX(0, 0.9, 0)), part(new THREE.SphereGeometry(0.34, 10, 8), 0xffd9b0, MX(0, 1.65, 0)), part(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 5), 0xffd9b0, MX(0.3, 1.6, 0, 0, 1, 1, 1, 0, -0.5))]);
+  const fanG = P54.dino('A'); // round 54: the crowd are little dinosaurs (was a fan in a shirt)
   W.crowds.push({ im: instanced(fanG, fans, new THREE.MeshLambertMaterial({ vertexColors: true }), fc, false, true), list: fans });
   if (parts.length) scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, true));
 }
@@ -1273,18 +1478,19 @@ const W = { boats: null, boatList: [], gulls: [], rings: [], buoys: [], waves: [
 W.crowd = null; W.crowdList = [];
 {
   const r = rnd(61); const pots = [], potC = [], crates = [], fans = [], fanC = [];
-  const potG = merge([part(new THREE.CylinderGeometry(0.45, 0.32, 0.7, 10), 0xc0643e, MX(0, 0.35, 0)), part(new THREE.IcosahedronGeometry(0.55, 0), 0x3f9a46, MX(0, 0.95, 0))]);
+  const potG = (() => { const p = [part(new THREE.CylinderGeometry(0.45, 0.32, 0.7, 8), 0x9c8f7a, MX(0, 0.35, 0))]; P54.fronds(p, [0, 0.65, 0], 5, 0.85, 0.65, 0.55, 0.2, 0x3f9a40, 0x58b04a); return merge(p); })(); // round 54: stone pots of ferns
   const bloomG2 = merge([part(new THREE.IcosahedronGeometry(0.22, 0), 0xffffff, MX(0.25, 1.25, 0.1)), part(new THREE.IcosahedronGeometry(0.2, 0), 0xffffff, MX(-0.25, 1.2, -0.1)), part(new THREE.IcosahedronGeometry(0.2, 0), 0xffffff, MX(0, 1.35, 0.25))]);
   const crateG = merge([part(new THREE.BoxGeometry(1.1, 1.1, 1.1), 0xc58a4c, MX(0, 0.55, 0)), part(new THREE.BoxGeometry(1.15, 0.12, 1.15), 0x8a5a2e, MX(0, 0.9, 0)), part(new THREE.CylinderGeometry(0.45, 0.45, 1.0, 10), 0x9a6a3a, MX(1.1, 0.5, 0.2)), part(new THREE.CylinderGeometry(0.47, 0.47, 0.08, 10), 0x555566, MX(1.1, 0.75, 0.2))]);
-  const fanG = merge([part(new THREE.CylinderGeometry(0.32, 0.4, 1.0, 8), 0xffffff, MX(0, 0.9, 0)), part(new THREE.SphereGeometry(0.34, 10, 8), 0xffd9b0, MX(0, 1.65, 0)), part(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 5), 0xffd9b0, MX(0.3, 1.6, 0, 0, 1, 1, 1, 0, -0.5)), part(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 5), 0x333344, MX(0, 0.25, 0))]);
+  const fanG = P54.dino('C'); // round 54: frilled little dinosaurs behind the promenade barrier, round the piazza and on the bridges
   const FAN = FN_FANS, FLC = [0xff5fa2, 0xe8283c, 0xb45cff, 0xffd23a, 0xff8a1e].map(col);
   for (let i = 0; i < N; i += 14) { const p = S[i], z = ZI[i]; if (!(z === 'town' || z === 'canal' || z === 'prom')) continue; for (const side of [1, -1]) { if (z === 'canal' && side < 0) continue; if (z === 'prom' && side > 0) continue; const o = side * ((side > 0 ? p.wr : p.wl) + 0.4); const x = p.x + p.nx * o, zz = p.z + p.nz * o; const v = r(); if (v < 0.5) { pots.push([x, roadY(i, o), zz, r() * 6, 0.9 + r() * 0.3]); potC.push(FLC[(r() * FLC.length) | 0]); } else if (v < 0.62) crates.push([x + p.nx * side * 0.25, roadY(i, o), zz + p.nz * side * 0.25, -p.a, 0.8]); } }
   // spectators: behind the harbour rail on the promenade, round the piazza, on the canal bridges
   const addFans = (s0, s1, offFn, every) => { for (let s = s0; s < s1; s += every) { const i = sIdx(s), p = S[i]; for (const o of offFn(p)) { const x = p.x + p.nx * o + (r() - 0.5), zz = p.z + p.nz * o + (r() - 0.5); fans.push([x, roadY(i, Math.max(-p.wl, Math.min(p.wr, o))) + (Math.abs(o) > p.wr + 3 ? 0.0 : 0), zz, -p.a + (o > 0 ? Math.PI / 2 : -Math.PI / 2), 0.95 + r() * 0.2]); fanC.push(FAN[(r() * FAN.length) | 0]); } } };
   addFans(-140, 110, p => [-(p.wl + 1.2), -(p.wl + 2.2)], 3.2);
   addFans(F.medians[0].s0 - 10, F.medians[0].s1 + 10, p => [-(p.wl + 1.5), p.wr + 1.5], 4);
+  for (let j = fans.length - 1; j >= 0; j--) if (!ARCH54.clear(fans[j][0], fans[j][2], 1.5)) { fans.splice(j, 1); fanC.splice(j, 1); } // round 54: nobody stands in the fossil arch's feet
   W.crowdList = fans; W.crowd = instanced(fanG, fans, new THREE.MeshLambertMaterial({ vertexColors: true }), fanC, false, true); W.crowds.push({ im: W.crowd, list: fans });
-  instanced(potG, pots, null, null, false); instanced(bloomG2, pots, new THREE.MeshLambertMaterial({ vertexColors: true }), potC, false); instanced(crateG, crates, null, null, false);
+  instanced(potG, pots, P54.plantMat, null, false); instanced(bloomG2, pots, new THREE.MeshLambertMaterial({ vertexColors: true }), potC, false); instanced(crateG, crates, null, null, false);
 }
 // rock outcrops along the cliffs and the shoreline
 {
@@ -1316,6 +1522,32 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   { const [x, z] = Q(0); parts.push(part(new THREE.BoxGeometry(0.22, 0.7, 0.22), 0xffc21f, MX(x, H0 + 8.7, z)));
     parts.push(part(new THREE.CylinderGeometry(0.9, 1.5, 1.6, 22), 0xd9a520, MX(x, H0 + 7.4, z))); parts.push(part(new THREE.SphereGeometry(0.9, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xd9a520, MX(x, H0 + 8.2, z)));
     parts.push(part(new THREE.TorusGeometry(1.5, 0.14, 6, 24), 0xf0c040, MX(x, H0 + 6.62, z, 0, 1, 1, 1, Math.PI / 2))); parts.push(part(new THREE.SphereGeometry(0.28, 10, 8), 0x8a6a20, MX(x, H0 + 6.55, z))); }
+  // ---- round 54: the fossil arch. A cartoon long-neck skeleton standing across the road just before the line: hind legs on the
+  // left, front legs on the right (both outside the walls), the spine arching 16-17 m over the road, ribs hanging no lower than
+  // 12 m (the camera flies at 3.35 m; the gantry sign stays 7 m further on), the neck rising on the right with the skull looking
+  // down the grid, the tail curling up over the crowd on the left, festoon bulbs along the spine. Original cartoon fossil.
+  { const A = ARCH54, PT = (lat, y, ds) => { const [x, z] = A.at(lat, ds || 0); return [x, H0 + y, z]; }, BN = P54.BONE, BN2 = P54.BONE2, HY = 11.0, push = L => { for (const g of L) parts.push(g); };
+    const gY = (lat, ds) => { const [x, z] = A.at(lat, ds); return Math.min(terrainH(x, z), H0) - H0 - 0.6; };
+    const spine = []; for (let k = 0; k <= 22; k++) { const u = k / 22, lat = A.hipL + (A.shR - A.hipL) * u; spine.push(PT(lat, HY + 4.4 * Math.sin(Math.PI * u) + 0.5 * u)); }
+    parts.push(part(P54.tube(spine, 0.5, 6), BN));
+    spine.forEach((q, k) => { if (k % 2) return; parts.push(part(new THREE.IcosahedronGeometry(0.85, 0), k % 4 ? BN2 : BN, MX(q[0], q[1], q[2], 0, 1, 0.8, 1))); const c = new THREE.ConeGeometry(0.28, 1.5 - Math.abs(k - 11) * 0.05, 4); parts.push(part(c, BN, MX(q[0], q[1] + 1.15, q[2]))); FN_BULBS.start.push([q[0], q[1] + 2.05 - Math.abs(k - 11) * 0.05, q[2], 0, 1]); });
+    for (let k = 5; k <= 17; k++) { const q = spine[k], lat = A.hipL + (A.shR - A.hipL) * k / 22, y = q[1] - H0, len = 3.3 - Math.abs(k - 11) * 0.14;
+      for (const sd of [-1, 1]) { const pts = []; for (let m = 0; m <= 6; m++) { const u = m / 6; pts.push(PT(lat, y - len * u, sd * (0.4 + 2.4 * Math.sin(Math.PI * (0.15 + 0.7 * u))))); } parts.push(part(P54.tube(pts, u => 0.24 - u * 0.1, 5), BN)); } }
+    parts.push(part(new THREE.IcosahedronGeometry(1, 1), BN2, MX(...spine[1], 0, 1.5, 1.2, 2.6)), part(new THREE.IcosahedronGeometry(1, 1), BN2, MX(...spine[21], 0, 1.3, 1.4, 2.3))); // pelvis, shoulder blades
+    for (const [lat, top, sx] of [[A.hipL, spine[1][1] - H0 - 0.6, -1], [A.shR, spine[21][1] - H0 - 0.6, 1]]) for (const ds of [-2.6, 2.6]) { const foot = gY(lat, ds), knee = PT(lat + sx * 0.5, (top + foot) * 0.52, ds * 1.05);
+      push(P54.bone(PT(lat, top, ds * 0.7), knee, 0.46)); push(P54.bone(knee, PT(lat, foot + 0.8, ds), 0.38));
+      for (const t of [-0.5, 0, 0.5]) parts.push(part(P54.tube([PT(lat, foot + 0.8, ds), PT(lat + t * 1.0, foot + 0.3, ds - 1.0)], 0.18, 4), BN2)); }
+    // the neck rises from the shoulders on the right, then bends forward and down so the skull looks at the grid from 13 m up
+    const neck = [PT(A.shR - 0.3, HY + 0.9), PT(A.shR + 0.7, HY + 4.2, -0.4), PT(A.shR + 0.4, HY + 7.6, -1.4), PT(A.shR - 0.9, HY + 8.9, -3.2), PT(A.shR - 2.6, HY + 7.6, -5.4), PT(A.shR - 3.7, HY + 3.4, -6.8)];
+    { const nk = []; for (let k = 0; k < neck.length - 1; k++) for (let m = 0; m < 4; m++) { const u = m / 4, a = neck[k], b = neck[k + 1], c0 = neck[Math.max(0, k - 1)], d0 = neck[Math.min(neck.length - 1, k + 2)];
+        const cr = (q) => 0.5 * ((2 * a[q]) + (-c0[q] + b[q]) * u + (2 * c0[q] - 5 * a[q] + 4 * b[q] - d0[q]) * u * u + (-c0[q] + 3 * a[q] - 3 * b[q] + d0[q]) * u * u * u); nk.push([cr(0), cr(1), cr(2)]); } nk.push(neck[neck.length - 1]);
+      parts.push(part(P54.tube(nk, u => 0.46 - u * 0.14, 6), BN)); nk.forEach((q, k) => { if (k % 2 || k > nk.length - 3) return; parts.push(part(new THREE.IcosahedronGeometry(0.62 - k * 0.012, 0), BN2, MX(q[0], q[1], q[2]))); FN_BULBS.start.push([q[0], q[1] + 0.8, q[2], 0, 1]); }); }
+    { const hd = neck[neck.length - 1], fx = -p0.tx, fz = -p0.tz, ry = Math.atan2(-fz, fx), sk = (geo, c, f, up, sd, sx, sy, sz, rz) => parts.push(part(geo, c, MX(hd[0] + fx * f + p0.nx * sd, hd[1] + up, hd[2] + fz * f + p0.nz * sd, ry, sx, sy, sz, 0, rz || 0)));
+      sk(new THREE.IcosahedronGeometry(1, 1), BN, 0.5, -0.5, 0, 1.45, 0.85, 0.95, -0.75); sk(new THREE.IcosahedronGeometry(1, 1), BN, 1.25, -1.55, 0, 0.95, 0.5, 0.72, -0.85); sk(new THREE.BoxGeometry(1.6, 0.2, 0.8), BN2, 0.95, -2.05, 0, 1, 1, 1, -0.95);
+      for (const sd of [-0.66, 0.66]) { sk(new THREE.IcosahedronGeometry(0.34, 0), P54.DARK, 0.62, -0.1, sd, 1, 1, 0.45); sk(new THREE.IcosahedronGeometry(0.2, 0), P54.DARK, 1.6, -1.42, sd * 0.62, 1, 0.8, 0.5); }
+      for (let k = 0; k < 5; k++) for (const sd of [-0.34, 0.34]) sk(new THREE.ConeGeometry(0.09, 0.32, 4), 0xfffaf0, 0.75 + k * 0.2, -1.75 - k * 0.2, sd, 1, 1, 1, Math.PI); }
+    const tail = []; for (let k = 0; k <= 14; k++) { const u = k / 14; tail.push(PT(A.hipL - 0.4 - 0.5 * Math.sin(Math.PI * u), HY + 0.4 + 5.6 * Math.sin(Math.PI * 0.62 * u) - 1.2 * u * u, -1.2 - 14 * u)); }
+    parts.push(part(P54.tube(tail, u => 0.48 * (1 - u) + 0.06, 6), BN)); tail.forEach((q, k) => { if (k % 2 || k > 12) return; parts.push(part(new THREE.IcosahedronGeometry(0.68 * (1 - k / 16), 0), BN2, MX(q[0], q[1], q[2]))); }); }
   scene.add(SH(new THREE.Mesh(merge(parts), vcMat), false, true));
   // the marquee sign (both faces glow) and its bulbs, and bulbs along the truss
   for (const sd of [-1, 1]) { const [x, z] = Q(cL, sd * 0.47); fnQuad(fnGlow, [x, H0 + 12.5, z], sd * tx, sd * tz, 12.4, 3.1, FNS.gantry);
@@ -1323,7 +1555,7 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
     for (let u = -span / 2 + 0.6; u <= span / 2 - 0.6; u += 0.9) { const [x2, z2] = Q(cL + u, sd * 0.6); FN_BULBS.start.push([x2, H0 + 9.0, z2, 0, 1]); } }
 }
 // start-line party: a seaside grandstand facing the grid, flags along the sea wall, balloon bunches on the gate
-// (round 48: the stand in Haymaker's gold and red with GO HAYMAKER! along its roof, fans holding up signs, balloons beside the ring-walk posts)
+// (round 48: the stand in the champ's gold and red with GO JAWBREAKER! along its roof, fans holding up signs, balloons beside the ring-walk posts)
 {
   const r = rnd(211), p0 = S[0], parts = [], fans = [], fc = [], bal = [], bc = [], sfans = [], sfc = [];
   const FAN = FN_FANS;
@@ -1331,20 +1563,20 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   const s0 = -6, s1 = 40, d0 = p0.wr + 2.2, ry = Math.atan2(-p0.nx, -p0.nz);
   for (let j = 0; j < 5; j++) { const d = d0 + 0.65 + j * 1.3, hh = 0.7 + j * 0.6; const mid = (s0 + s1) / 2, i = sIdx(mid), p = S[i];
     parts.push(part(new THREE.BoxGeometry(s1 - s0, hh, 1.3), j % 2 ? 0xffc21f : 0xf6f3ec, MX(p.x + p.nx * d, p.h - 0.6 + hh / 2, p.z + p.nz * d, ry)));
-    for (let s = s0 + 0.6; s < s1 - 0.5; s += 1.05) { if (r() < 0.1) continue; const q = S[sIdx(s)]; fans.push([q.x + q.nx * d + (r() - 0.5) * 0.15, q.h - 0.6 + hh - 0.05, q.z + q.nz * d, ry + (r() - 0.5) * 0.4, 0.95 + r() * 0.15]); fc.push(FAN[(r() * FAN.length) | 0]); } }
+    for (let s = s0 + 0.6; s < s1 - 0.5; s += 1.05) { if (r() < 0.1) continue; const q = S[sIdx(s)]; fans.push([q.x + q.nx * d + (r() - 0.5) * 0.15, q.h - 0.6 + hh - 0.05, q.z + q.nz * d, Math.atan2(p0.nz, -p0.nx) + (r() - 0.5) * 0.4, 0.95 + r() * 0.15]); /* round 54: facing the grid */ fc.push(FAN[(r() * FAN.length) | 0]); } }
   { const mid = (s0 + s1) / 2, p = S[sIdx(mid)], dB = d0 + 0.65 + 5 * 1.3; parts.push(part(new THREE.BoxGeometry(s1 - s0 + 0.4, 5.6, 0.4), 0x17131f, MX(p.x + p.nx * dB, p.h + 2.2, p.z + p.nz * dB, ry)));
     for (const a of [s0, mid, s1]) { const q = S[sIdx(a)]; parts.push(part(new THREE.BoxGeometry(0.3, 7, 0.3), 0xffc21f, MX(q.x + q.nx * dB, p.h + 2.9, q.z + q.nz * dB))); }
     parts.push(part(new THREE.BoxGeometry(s1 - s0 + 1, 0.35, 7.4), 0xe0262f, MX(p.x + p.nx * (dB - 3.3), p.h + 6.4, p.z + p.nz * (dB - 3.3), ry)));
-    for (let k = 0; k < 6; k++) { const q = S[sIdx(s0 + 3.9 + k * 7.6)], dd = dB - 7.05; fnQuad(fnLit, [q.x + q.nx * dd, p.h + 5.75, q.z + q.nz * dd], -q.nx, -q.nz, 7.2, 0.9, FNS.cheer); } }
+    for (let k = 0; k < 3; k++) { const q = S[sIdx(s0 + 7.5 + k * 15.5)], dd = dB - 7.05; fnQuad(fnLit, [q.x + q.nx * dd, p.h + 5.45, q.z + q.nz * dd], -q.nx, -q.nz, 12.8, 1.6, FNS.cheer); } } // round 54: three wide GO JAWBREAKER! hides (six short ones in a row read as broken words)
   // flags on the sea wall either side of the stand
   const flags = [], flc = []; for (let s = -60; s < 120; s += 8) { if (s > s0 - 2 && s < s1 + 2) continue; const i = sIdx(s), p = S[i], o = p.wr + 0.4; flags.push([p.x + p.nx * o, roadY(i, p.rr) + 0.9, p.z + p.nz * o, -p.a + Math.PI / 2, 1]); flc.push(FAN[(((s / 8) | 0) + 20) % FAN.length]); }
   // balloon bunches tied to the gate pillars
   for (const side of [1, -1]) { const o = side > 0 ? GATE.oR + 1.6 : GATE.oL - 1.6, bx = p0.x + p0.nx * o, bz = p0.z + p0.nz * o; for (let k = 0; k < 9; k++) { const a = k * 2.4, rr = 0.5 + (k % 3) * 0.45; bal.push([bx + Math.cos(a) * rr, p0.h + 8.6 + (k % 4) * 0.55, bz + Math.sin(a) * rr, 0, 0.9 + r() * 0.3]); bc.push(FAN[k % FAN.length]); } }
   scene.add(SH(new THREE.Mesh(merge(parts), vcMat), true, true));
-  const fanG = merge([part(new THREE.CylinderGeometry(0.32, 0.4, 1.0, 8), 0xffffff, MX(0, 0.9, 0)), part(new THREE.SphereGeometry(0.34, 10, 8), 0xffd9b0, MX(0, 1.65, 0)), part(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 5), 0xffd9b0, MX(0.3, 1.6, 0, 0, 1, 1, 1, 0, -0.5))]);
+  const fanG = P54.dino('A'); // round 54: the crowd are little dinosaurs (was a fan in a shirt)
   for (let j = fans.length - 1; j >= 0; j -= 5) { const f = fans[j]; f[3] = Math.atan2(p0.nz, -p0.nx) + (r() - 0.5) * 0.3; sfans.push(f); sfc.push(fc[j]); fans.splice(j, 1); fc.splice(j, 1); } // every fifth fan holds up a sign (FN_SIGNFAN faces its local +x: turned to face the road)
   W.crowds.push({ im: instanced(fanG, fans, new THREE.MeshLambertMaterial({ vertexColors: true }), fc, false, true), list: fans });
-  W.crowds.push({ im: instanced(FN_SIGNFAN(fanG), sfans, new THREE.MeshLambertMaterial({ vertexColors: true }), sfc, false, true), list: sfans });
+  W.crowds.push({ im: instanced(FN_SIGNFAN(P54.dino('B')), sfans, new THREE.MeshLambertMaterial({ vertexColors: true }), sfc, false, true), list: sfans });
   instanced(merge([part(new THREE.CylinderGeometry(0.06, 0.08, 4.2, 6), 0xeeeeee, MX(0, 2.1, 0)), part(new THREE.BoxGeometry(0.05, 0.9, 1.5), 0xffffff, MX(0, 3.7, 0.78))]), flags, new THREE.MeshLambertMaterial({ vertexColors: true }), flc);
   instanced(merge([part(new THREE.SphereGeometry(0.55, 10, 8), 0xffffff, MX(0, 0, 0, 0, 1, 1.15, 1)), part(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 3), 0xffffff, MX(0, -1.4, 0))]), bal, new THREE.MeshLambertMaterial({ vertexColors: true }), bc, false);
 }
@@ -1353,7 +1585,7 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   // dashed centre line, painted turn arrows before the lighthouse turn, and the course name across the clifftop straight
   strip(i => [-0.14, 0.14], 0.02, lineMat, { skip: i => notIn('cliff', 'headland')(i) || (S[i].s % 9) > 3.2 || inCaveS(S[i].s) });
   const arrowT = canvasTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.moveTo(98, 18); g.lineTo(98, 70); g.lineTo(46, 70); g.lineTo(46, 96); g.lineTo(8, 56); g.lineTo(46, 16); g.lineTo(46, 42); g.lineTo(70, 42); g.lineTo(70, 18); g.closePath(); g.fill(); });
-  // round 49: the clifftop's one road decal is now a fight-night print in Haymaker's gold and red (it was the course name in plain
+  // round 49: the clifftop's one road decal is now a fight-night print in Jawbreaker's gold and red (it was the course name in plain
   // white): KNOCKOUT COVE between two boxing gloves, FIGHT NIGHT under it, a little worn like real road paint (original art)
   const nameT = canvasTex(512, 160, (g, w, h) => { g.clearRect(0, 0, w, h); const r = rnd(4912);
     const glove = (cx, cy, s, sd) => { g.save(); g.translate(cx, cy); g.scale(s * sd, s); g.fillStyle = '#e0262f'; g.beginPath(); g.ellipse(0, -0.2, 1, 1.15, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.ellipse(-0.98, 0.18, 0.42, 0.64, -0.5, 0, Math.PI * 2); g.fill();
@@ -1447,14 +1679,21 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   for (const [hs, sd] of [[AT(12, 0), 1], [AT(14, 0), -1]]) for (const d of [58, 40, 22]) paint(hs - d - 10, hs - d, () => sd > 0 ? [-8.6, -2.4] : [2.4, 8.6], R_CHEV, 0, 1, sd < 0);
   const mk = mb.mesh(new THREE.MeshLambertMaterial({ map: MK, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); mk.receiveShadow = true;
 }
-// gulls circling over the water and the cliffs
+// round 54: pterodactyls gliding in slow loops high over the sea and the cliffs (they replace the gulls: 10 instead of 30, one
+// instanced draw call instead of one per gull). 45-80 m up, so they never read as a hazard; dusky mauve with a dark crest, so they
+// can't be mistaken for the Ptero-Punch item (teal with an orange crest, wearing gloves). Animated in worldUpdate, nothing allocated.
 {
-  const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.6, 0.1, 1.6, 0.5, 0, 0, 0, 0, 0, 0.5, 0, 0, -0.6, 0.1, -1.6], 3)); gg.computeVertexNormals();
-  const gm = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }); const r = rnd(8);
-  const centres = [[60, 50], [-160, -380], [100, -880], [-280, -150], [300, -860], [-60, 60], [LH.x - 30, LH.z - 50], [200, -880]];
-  for (let k = 0; k < 30; k++) { const c = centres[k % centres.length]; const m = new THREE.Mesh(gg, gm); m.scale.setScalar(1.4); scene.add(m); W.gulls.push({ m, cx: c[0] + (r() - 0.5) * 60, cz: c[1] + (r() - 0.5) * 60, R: 20 + r() * 45, y: 22 + r() * 30, a: r() * 6, w: (0.25 + r() * 0.25) * (r() < 0.5 ? 1 : -1), f: r() * 6 }); }
+  const p = [], BODY = 0x7a5a6a, WING = 0xb08a8c, DK = 0x3e3040;
+  p.push(part(new THREE.SphereGeometry(1, 6, 4), BODY, MX(0, 0, 0, 0, 1.1, 0.42, 0.42)), part(new THREE.SphereGeometry(1, 6, 4), BODY, MX(1.25, 0.25, 0, 0, 0.48, 0.34, 0.3)));
+  { const g = new THREE.ConeGeometry(0.16, 1.3, 4); g.rotateZ(-Math.PI / 2 - 0.12); p.push(part(g, 0xd8b070, MX(2.15, 0.14, 0))); const c = new THREE.ConeGeometry(0.14, 1.2, 4); c.rotateZ(Math.PI / 2 + 0.5); p.push(part(c, DK, MX(0.75, 0.62, 0))); const t = new THREE.ConeGeometry(0.12, 1.2, 4); t.rotateZ(Math.PI / 2); p.push(part(t, BODY, MX(-1.55, 0, 0))); }
+  for (const sd of [-1, 1]) { const W2 = [[0.55, 0.08, 0.3], [0.15, 0.36, 2.1], [-0.25, 0.42, 3.8], [-0.95, 0.12, 1.8], [-0.85, 0.0, 0.3]].map(v => [v[0], v[1], v[2] * sd]), pos = [], idx = [];
+    for (const v of W2) pos.push(...v); for (const v of W2) pos.push(...v); for (const [a, b, c] of [[0, 1, 4], [1, 3, 4], [1, 2, 3]]) idx.push(a, b, c, 5 + a, 5 + c, 5 + b); p.push(part(P54.geo(pos, idx), WING)); }
+  const centres = [[60, 70, 58], [-60, 90, 70], [-180, -390, 62], [110, -930, 66], [300, -900, 74], [LH.x - 40, LH.z - 60, 58], [-300, -160, 70], [-250, -60, 52], [200, -930, 50], [440, -900, 80]], r = rnd(5405);
+  const im = new THREE.InstancedMesh(merge(p), new THREE.MeshLambertMaterial({ vertexColors: true }), centres.length); im.frustumCulled = false; scene.add(im);
+  W54.ptero = { im, list: centres.map(([x, z, y], k) => ({ cx: x, cz: z, y, R: 55 + r() * 40, a: r() * 6.3, w: (0.06 + r() * 0.04) * (k % 2 ? 1 : -1), sc: 1.15 + r() * 0.35 })), d: new THREE.Object3D() };
+  for (const q of W54.ptero.list) { W54.ptero.d.position.set(q.cx + Math.cos(q.a) * q.R, q.y, q.cz + Math.sin(q.a) * q.R); W54.ptero.d.scale.setScalar(q.sc); W54.ptero.d.updateMatrix(); im.setMatrixAt(W54.ptero.list.indexOf(q), W54.ptero.d.matrix); }
 }
-// ================= round 48: KNOCKOUT COVE, Haymaker's fight night =================
+// ================= round 48: KNOCKOUT COVE, Jawbreaker's fight night =================
 // Everything here sits outside the walls or high above the road (street banners from 7.4 m up, festoon bulbs from about 7 m), so
 // nothing new is in the drivable area or the camera's corridor. Static parts are merged per region (one draw call each), prints go
 // into the two atlas meshes, bulbs into one baked set per region, crowds are instanced.
@@ -1462,8 +1701,7 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   const r = rnd(4801), RED = 0xe0262f, GOLD = 0xffc21f, INK = 0x17131f, BLUE = 0x2a5bd8, WHITE = 0xf6f3ec, BRASS = 0xd9a520;
   const fnVC = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const startP = [], piazzaP = [], glowP = [], beltP = [];
-  const fanG = merge([part(new THREE.CylinderGeometry(0.32, 0.4, 1.0, 7, 1, true), 0xffffff, MX(0, 0.9, 0)), part(new THREE.SphereGeometry(0.34, 8, 6), 0xffd9b0, MX(0, 1.65, 0)), part(new THREE.CylinderGeometry(0.1, 0.1, 0.7, 4, 1, true), 0xffd9b0, MX(0.3, 1.6, 0, 0, 1, 1, 1, 0, -0.5)), part(new THREE.CylinderGeometry(0.12, 0.12, 0.5, 4, 1, true), 0x333344, MX(0, 0.25, 0))]); // a lighter fan (about 130 triangles)
-  const signG = FN_SIGNFAN(fanG), FAN = FN_FANS;
+  const fanG = P54.dino('A'), signG = FN_SIGNFAN(P54.dino('B')), FAN = FN_FANS; // round 54: little dinosaurs (round theropods; crested duck-bills hold up the signs)
   // the new crowds get a bounding sphere round all their fans, so three.js culls them like the static chunks (r128 never culls an
   // InstancedMesh on its own, so a crowd would otherwise be drawn in every view of the lap); spherecheck.js proves every fan is inside
   const crowd = (list, colors, sign) => { if (!list.length) return; const g = (sign ? signG : fanG).clone(); let cx = 0, cy = 0, cz = 0; for (const f of list) { cx += f[0]; cy += f[1]; cz += f[2]; } cx /= list.length; cy /= list.length; cz /= list.length;
@@ -1475,6 +1713,19 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   for (const f of FRONTS) { const ca = Math.cos(f.ang), sa = Math.sin(f.ang), Pt = (u, v, y) => [f.cx + ca * u - sa * v, y, f.cz + sa * u + ca * v], fx = sa, fz = -ca;
     if (!f.shop) { const n = f.w > 11 ? 2 : 1; for (let k = 0; k < n; k++) { if (r() < 0.3) continue; const u = n === 1 ? (r() - 0.5) * (f.w - 3) : (k ? 1 : -1) * f.w * 0.25; fnQuad(fnLit, Pt(u, -0.05, f.y0 + 2.5), fx, fz, 1.05, 2.1, FNS.poster[(r() * 8) | 0]); } }
     const nr = nearRoad(f.cx, f.cz), prom = nr && ZI[nr.i] === 'prom'; if (f.h > (prom ? 7.5 : 9) && r() < (prom ? 0.9 : 0.3)) fnQuad(fnLit, Pt((r() - 0.5) * (f.w - 4), -0.08, f.y0 + f.h - 3.2), fx, fz, prom ? 2.6 : 2.1, prom ? 5.2 : 4.2, FNS.drop); }
+
+  // ---- round 54: bones and horns on the house fronts (big cartoon fossils, never gory): a rib-bone arch round some ground-floor doors
+  // and stalls (in the wall plane, 11 cm proud at most, so nothing reaches into the street at kart height), a pair of horns on a
+  // round plaque above others (over 5 m up), crossed tusks under the eaves of some tall houses. Chosen by a stable hash of the house
+  // (the town's random sequence is untouched), merged per 300 m cell so each cell is one draw call, culled like the other chunks.
+  { const cells = new Map(), add = (x, z, g) => { const key = Math.floor(x / 300) + ',' + Math.floor(z / 300); let L = cells.get(key); if (!L) cells.set(key, L = []); L.push(g); };
+    for (const f of FRONTS) { const hv = P54.h(f.cx, f.cz, 11); if (hv > 0.74) continue; const ca = Math.cos(f.ang), sa = Math.sin(f.ang), Pt = (u, v, y) => [f.cx + ca * u - sa * v, y, f.cz + sa * u + ca * v], u0 = (P54.h(f.cx, f.cz, 12) - 0.5) * Math.max(0, f.w - 5.5);
+      if (hv < 0.36) { for (const sd of [-1, 1]) { const pts = []; for (let m = 0; m <= 7; m++) { const a = m / 7 * Math.PI / 2; pts.push(Pt(u0 + sd * (0.18 + 1.62 * Math.cos(a)), 0.0, f.y0 - 0.1 + 4.3 * Math.sin(a))); } add(f.cx, f.cz, part(P54.tube(pts, u => 0.13 - u * 0.03, 5), P54.BONE)); }
+        add(f.cx, f.cz, part(new THREE.IcosahedronGeometry(0.32, 0), P54.BONE2, MX(...Pt(u0, -0.1, f.y0 + 4.42), 0, 1, 1.1, 0.7))); }
+      else if (hv < 0.58) { const y = f.y0 + (f.shop ? 5.6 : 4.9), c = Pt(u0, -0.08, y); const dk = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 8); dk.rotateX(Math.PI / 2); add(f.cx, f.cz, part(dk, 0x6a4a30, MX(c[0], c[1], c[2], -f.ang)));
+        for (const sd of [-1, 1]) { const pts = []; for (let m = 0; m <= 5; m++) { const u = m / 5; pts.push(Pt(u0 + sd * (0.3 + 1.0 * u), -0.2 - 0.35 * Math.sin(u * 2.2), y + 0.05 + 0.95 * u * u)); } add(f.cx, f.cz, part(P54.tube(pts, u => 0.15 * (1 - u) + 0.025, 5), P54.BONE)); } }
+      else if (f.h > 8) { const y = f.y0 + Math.min(f.h - 1.2, 8.2); for (const sd of [-1, 1]) { const pts = []; for (let m = 0; m <= 5; m++) { const u = m / 5; pts.push(Pt(u0 + sd * (-0.9 + 1.8 * u), -0.15 - 0.3 * Math.sin(Math.PI * u), y - 0.6 + 1.2 * u - 0.35 * Math.sin(Math.PI * u))); } add(f.cx, f.cz, part(P54.tube(pts, u => 0.16 * (1 - u) + 0.03, 5), P54.BONE)); } } }
+    for (const L of cells.values()) scene.add(SH(new THREE.Mesh(merge(L), vcMat), false, true)); }
 
   // ---- street banner gantries over the promenade (the first thing in front of the grid) and banners on the town and canal arches
   const gantry = (s, slotF, slotB) => { const i = sIdx(s), p = S[i], oL = -(p.wl + 1.7), oR = p.wr + 1.0, y = roadY(i, 0), ry = -p.a;
@@ -1514,6 +1765,7 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
     for (let s = -150; s < 126; s += 1.55) { if (s > -10 && s < 44) continue; const i = sIdx(s), p = S[i]; if (ZI[i] !== 'prom') continue; const y = roadY(i, p.wr);
       for (const [d, hh] of [[1.4, 0.0], [2.4, 0.55]]) { if (r() < 0.18) continue; const o = p.wr + d + (r() - 0.5) * 0.2, e = [p.x + p.nx * o, y + hh, p.z + p.nz * o, face(-p.nx, -p.nz) + (r() - 0.5) * 0.5, 0.95 + r() * 0.15];
         if (r() < 0.2) { sf.push(e); sfc.push(FAN[(r() * FAN.length) | 0]); } else { fans.push(e); fc.push(FAN[(r() * FAN.length) | 0]); } } }
+    for (const [L, C] of [[fans, fc], [sf, sfc]]) for (let j = L.length - 1; j >= 0; j--) if (!ARCH54.clear(L[j][0], L[j][2], 1.6)) { L.splice(j, 1); C.splice(j, 1); } // round 54: the arch's front feet
     crowd(fans, fc); crowd(sf, sfc, true); }
 
   // ---- the Southpaw Gym on the promenade (left): open bays with punching bags inside, its name in lights, a blade sign
@@ -1533,8 +1785,8 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
 
   // ---- the harbour billboard facing the grid, and the giant inflatable glove on a barge (it sways a little)
   { const s = 118, i = sIdx(s), p = S[i], o = p.wr + 9, x = p.x + p.nx * o, z = p.z + p.nz * o, y = roadY(i, p.wr) - 0.5;
-    for (const du of [-5.5, 5.5]) startP.push(part(new THREE.BoxGeometry(0.5, 17.5, 0.5), INK, MX(x + p.nx * du + p.tx * 0.4, y + 6.75, z + p.nz * du + p.tz * 0.4, -p.a)));
-    startP.push(part(new THREE.BoxGeometry(0.3, 8.4, 16.4), INK, MX(x + p.tx * 0.2, y + 11, z + p.tz * 0.2, -p.a)));
+    for (const du of [-5.5, 5.5]) startP.push(part(new THREE.BoxGeometry(1.2, 17.5, 1.2), 0x9a8e7a, /* round 54: stone pillars */ MX(x + p.nx * du + p.tx * 0.4, y + 6.75, z + p.nz * du + p.tz * 0.4, -p.a)));
+    startP.push(part(new THREE.BoxGeometry(0.5, 7.4, 15.2), 0x6a6258, MX(x + p.tx * 0.35, y + 11, z + p.tz * 0.35, -p.a)));
     fnQuad(fnLit, [x - p.tx * 0.02, y + 11, z - p.tz * 0.02], -p.tx, -p.tz, 16, 8, FNS.billboard);
     for (let u = -8; u <= 8.01; u += 0.8) for (const yy of [6.6, 15.4]) FN_BULBS.start.push([x - p.tx * 0.1 + p.nx * u, y + yy, z - p.tz * 0.1 + p.nz * u, 0, 1]); }
   const SY = SIM.SEA_Y || 0, BX = 200, BZ = 95;
@@ -1578,6 +1830,10 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
     for (const sv of [1, -1]) { beltP.push(part(new THREE.BoxGeometry(30, 2.2, 0.25), 0xb81e28, MX(...P3(uc, sv * (T / 2 + 0.32), 36.5), ry)));
       for (const du of [-6.4, 6.4]) beltP.push(part(new THREE.BoxGeometry(2.6, 2.6, 0.3), GOLD, MX(...P3(uc + du, sv * (T / 2 + 0.45), 36.5), ry)));
       fnQuad(fnLit, P3(uc, sv * (T / 2 + 0.5), 36.4), sv * nx, sv * nz, 8.6, 8.6, FNS.plate); }
+    // round 54: a pair of bone ribs arching over the water channel at every upper pier, and vertebra knobs along the lower string course
+    { const { Lq, YT, nU } = FN_AQ; for (let k = 0; k <= nU; k++) { const u = Lq * k / nU; const pts = []; for (let m = 0; m <= 8; m++) { const a = m / 8 * Math.PI; pts.push(P3(u, -Math.cos(a) * (T / 2 + 0.25), YT - 0.2 + Math.sin(a) * 2.3)); } beltP.push(part(P54.tube(pts, 0.2, 5), P54.BONE));
+        beltP.push(part(new THREE.IcosahedronGeometry(0.42, 0), P54.BONE2, MX(...P3(u, 0, YT + 2.15)))); }
+      for (let u = 4; u < Lq - 2; u += 8) for (const sv of [1, -1]) beltP.push(part(new THREE.IcosahedronGeometry(0.5, 0), P54.BONE, MX(...P3(u, sv * (T / 2 + 0.55), 34.6), 0, 1, 0.75, 0.8))); }
     scene.add(SH(new THREE.Mesh(merge(beltP), vcMat), false, false)); } // no shadow: the strap would block the sun through the upper arches onto the road
 
   // ---- searchlights sweeping the evening sky: two on the glove's barge, one behind the piazza ring, one on the hill
@@ -1598,7 +1854,7 @@ const GATE = { oL: -(S[0].wl + 1.5), oR: S[0].wr + 1.2 };
   if (glowP.length) scene.add(new THREE.Mesh(merge(glowP), new THREE.MeshBasicMaterial({ vertexColors: true })));
   const bulbG = new THREE.OctahedronGeometry(0.24, 0), bulbM = new THREE.MeshBasicMaterial({ vertexColors: true });
   for (const [k, L] of Object.entries(FN_BULBS)) if (L.length) bakeSet(bulbG, L, bulbM, L.map((_, j) => FN_BC[(j * 7 + k.length) % FN_BC.length]));
-  SH(fnLit.mesh(new THREE.MeshLambertMaterial({ map: FNA, vertexColors: true, side: THREE.DoubleSide })), false, true);
+  SH(fnLit.mesh(new THREE.MeshLambertMaterial({ map: FNA, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.5 })), false, true); // round 54: cut-out stone slabs and hides
   fnGlow.mesh(new THREE.MeshBasicMaterial({ map: FNA, vertexColors: true, side: THREE.DoubleSide }));
 }
 function caveK(s) { if (s < CAVE0 || s > CAVE1) return 0; return smoothstep(0, 28, Math.min(s - CAVE0, CAVE1 - s)); }
@@ -1606,12 +1862,16 @@ function worldUpdate(dt, t, k) {
   seaTex.offset.x = (seaTex.offset.x + dt * 0.004) % 1; seaTex.offset.y = (seaTex.offset.y + dt * 0.0025) % 1;
   waterTex.offset.y = (waterTex.offset.y - dt * 0.08) % 1; waterTex.offset.x = (waterTex.offset.x + dt * 0.02) % 1;
   if (W.beam) W.beam.rotation.y += dt * 1.1;
+  if (W54.fire) { W54.fire.scale.set(1 + 0.05 * Math.sin(t * 7.3), 1 + 0.12 * Math.sin(t * 9.1) + 0.06 * Math.sin(t * 15.7), 1 + 0.05 * Math.cos(t * 6.1)); W54.fire.rotation.y = t * 0.6; } // round 54: the lighthouse fire flickers
   if (W.mill) W.mill.rotation.x += dt * 0.9;
   if (W_pool) { W_pool.offset.x = (W_pool.offset.x + dt * 0.05) % 1; W_pool.offset.y = (W_pool.offset.y + dt * 0.03) % 1; } // round 49: the grotto pool ripples
   if (W.search) for (const L of W.search) { L.yaw.rotation.y = L.ph + t * L.w; L.tilt.rotation.z = 0.42 + 0.16 * Math.sin(t * 0.31 + L.ph * 2); } // round 48: searchlights sweep the sky
   if (W.glove) { W.glove.rotation.z = 0.035 * Math.sin(t * 0.8); W.glove.rotation.x = 0.03 * Math.sin(t * 0.57 + 1.3); } // the inflatable glove sways
   if (W.wheel) { W.wheel.rotation.z += dt * 0.1; for (const g of W.gond) g.rotation.z = -W.wheel.rotation.z; }
   if (W.boats) { const d = new THREE.Object3D(); W.boatList.forEach((b, j) => { const sl = W.sail && W.sail[j]; if (sl) { const a = sl.ph + t * sl.w; b[0] = sl.cx + sl.R * Math.cos(a); b[2] = sl.cz + sl.R * Math.sin(a); b[3] = -Math.atan2(Math.cos(a) * sl.w, -Math.sin(a) * sl.w); } d.position.set(b[0], b[1] + Math.sin(t * 1.3 + j) * 0.25, b[2]); d.rotation.set(Math.sin(t * 0.9 + j * 2) * 0.04, b[3], Math.sin(t * 1.1 + j) * 0.05); d.scale.setScalar(b[4]); d.updateMatrix(); W.boats.setMatrixAt(j, d.matrix); }); W.boats.instanceMatrix.needsUpdate = true; }
+  if (W54.ptero) { const P = W54.ptero, d = P.d; P.list.forEach((q, j) => { q.a += q.w * dt; const x = q.cx + Math.cos(q.a) * q.R, z = q.cz + Math.sin(q.a) * q.R, hd = Math.atan2(Math.cos(q.a) * q.w, -Math.sin(q.a) * q.w);
+    d.position.set(x, q.y + Math.sin(t * 0.4 + j) * 1.5, z); d.rotation.order = 'YXZ'; d.rotation.set(-Math.sign(q.w) * 0.38, -hd, 0.06 * Math.sin(t * 0.7 + j)); d.scale.setScalar(q.sc); d.updateMatrix(); P.im.setMatrixAt(j, d.matrix); }); P.im.instanceMatrix.needsUpdate = true; } // round 54: pterodactyls bank round their loops
+  if (W54.embers) { const E = W54.embers, d = W._ed || (W._ed = new THREE.Object3D()); E.ph.forEach((e, j) => { const u = ((t * 0.09 * e[3] + e[0]) % 1), up = u * (1 - u) * 4; d.position.set(E.x + e[1] * 70 * u, E.y + 10 + up * 120, E.z + e[2] * 70 * u); d.scale.setScalar(9 * (1 - u * 0.6)); d.updateMatrix(); E.im.setMatrixAt(j, d.matrix); }); E.im.instanceMatrix.needsUpdate = true; } // round 54: embers rise and fall back, slowly
   for (const g of W.gulls) { g.a += g.w * dt; g.f += dt * 7; g.m.position.set(g.cx + Math.cos(g.a) * g.R, g.y + Math.sin(g.a * 2) * 2, g.cz + Math.sin(g.a) * g.R); g.m.rotation.set(0, -g.a - (g.w > 0 ? 0 : Math.PI), Math.sin(g.f) * 0.3); g.m.scale.y = 1 + Math.sin(g.f) * 0.5; }
   for (const r of W.rings) { r.t += dt; r.m.rotation.z += dt * 0.8; r.glow.material.opacity = 0.6 + 0.4 * Math.sin(r.t * 4); r.flash = Math.max(0, (r.flash || 0) - dt); r.m.material.color.setHex(r.flash > 0 ? 0xffffff : 0xffd23a); }
   if (W.crowds.length) { const d = W._cd || (W._cd = new THREE.Object3D()); const kx = k ? k.x : 0, kz = k ? k.z : 0;

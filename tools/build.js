@@ -2,13 +2,14 @@
 //   node tools/build.js
 // game.html holds placeholders that are replaced, in this order, by the file contents:
 //   /*SIM*/ sim.js   /*WORLD*/ world.js   /*RACERS*/ racers.js   /*LINE*/ racingline.js   /*COINS*/ coins.js
+//   /*ITEMS*/ items.js (round 50: item logic, no three.js)   /*ITEMART*/ itemart.js (item models and HUD icons)
 // Custom racer models in racers/*.glb are copied to dist/racers/ (the game fetches them next to index.html).
 // Every inline <script> is syntax-checked; the build fails if one does not parse.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ROOT = path.join(__dirname, '..');
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const PARTS = [['/*SIM*/', 'sim.js'], ['/*WORLD*/', 'world.js'], ['/*RACERS*/', 'racers.js'], ['/*LINE*/', 'racingline.js'], ['/*COINS*/', 'coins.js']];
+const PARTS = [['/*SIM*/', 'sim.js'], ['/*WORLD*/', 'world.js'], ['/*RACERS*/', 'racers.js'], ['/*LINE*/', 'racingline.js'], ['/*COINS*/', 'coins.js'], ['/*ITEMS*/', 'items.js'], ['/*ITEMART*/', 'itemart.js']];
 
 let html = read('game.html');
 for (const [mark, file] of PARTS) {

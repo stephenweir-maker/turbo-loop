@@ -734,7 +734,7 @@ function formationMul(gap, target) { let m = 1; const th = Math.max(50 + (target
 // kart-to-kart contact: push overlaps apart by mass; the kart behind loses speed, the one ahead gets a half shove
 function bumpKarts(list) { const hits = [];
   for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const A = list[i], B = list[j], a = A.k, b = B.k;
-    if (a.respawnT > 0 || b.respawnT > 0 || Math.abs(a.y - b.y) > 1.2) continue;
+    if (a.respawnT > 0 || b.respawnT > 0 || a.ghost || b.ghost || Math.abs(a.y - b.y) > 1.2) continue; // a cloaked kart (items.js Spy Cloak) passes through
     const dx = b.x - a.x, dz = b.z - a.z, R = A.r + B.r, d2 = dx * dx + dz * dz; if (d2 >= R * R || d2 < 1e-6) continue;
     const d = Math.sqrt(d2), nx = dx / d, nz = dz / d, ov = R - d, wa = B.m / (A.m + B.m), wb = A.m / (A.m + B.m);
     a.x -= nx * ov * wa; a.z -= nz * ov * wa; b.x += nx * ov * wb; b.z += nz * ov * wb;

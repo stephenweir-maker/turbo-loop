@@ -123,4 +123,107 @@ function driftRun(steerIn,sec){const k=fresh();k.speed=T.vmax;const log=[];run(k
  const far = SIM.createKart(tr2); Object.assign(far, { x: c0.x + S2[c0.i].nx * 4, z: c0.z + S2[c0.i].nz * 4, y: c0.y - 1.1, idx: c0.i, lat: 4 }); for (let f = 0; f < 60 * 10.1; f++) C.coinStep(cs, [], tr2, T.dt);
  check('coins: 4 m to the side misses', C.coinStep(cs, [{ k: far }], tr2, T.dt).length, 0, 0);
  const crs = (SIM.buildCourse().feat.coins || []).reduce((a, c) => a + (c.n || 1), 0); check('coins on Knockout Cove per lap (course data)', crs, 25, 60); }
+// ---- items (round 50): odds rules, every item's effect, two slots, shields, immunity, coins, CPU use, a full race with items
+{const ITEMS = require('./items.js'), C = require('./coins.js'), IT = ITEMS.IT, S = tr.S, N = S.length, dt = T.dt;
+ const place = (s0, lat, v) => { const k = SIM.createKart(tr), i = Math.round((((s0 % tr.L) + tr.L) % tr.L) / tr.step) % N, p = S[i]; Object.assign(k, { x: p.x + p.nx * lat, z: p.z + p.nz * lat, y: tr.groundAt(i, lat, p.s), heading: p.a, travel: p.a, idx: i, prevS: p.s, safeS: p.s, lat, speed: v == null ? 40 : v, vmaxMul: 1, coins: 0, halfway: true }); return k; };
+ const drive = (k, lat) => { const j = (k.idx + Math.round(15 / tr.step)) % N, P = S[j], tx = P.x + P.nx * lat, tz = P.z + P.nz * lat; return { accel: true, analog: true, steer: Math.max(-1, Math.min(1, SIM.angDiff(Math.atan2(tz - k.z, tx - k.x), k.travel) * 2.5)) }; };
+ // a small race: karts on given lap metres / lanes at 40 m/s (vmaxMul keeps them there), no boxes unless asked, past the 20 s lock
+ const scen = (defs, opts = {}) => { const K = defs.map(d => { const k = place(d.s, d.lat, d.v); k.vmaxMul = d.vm || 40 / 60; return k; }); const st = ITEMS.create(tr, K.length, { laps: 3, cpu: defs.map(d => !!d.cpu) });
+   if (!opts.boxes) { st.boxes.length = 0; st.rows.length = 0; } st.t = opts.t == null ? 30 : opts.t; const R = ITEMS.rng(opts.seed || 11), inp = K.map(() => false), ev = [];
+   const tick = () => { K.forEach((k, i) => SIM.stepKart(k, drive(k, defs[i].lat), tr, dt)); for (const e of ITEMS.step(st, K, tr, dt, R, inp)) ev.push(e); K.forEach(k => k.events.length = 0); };
+   const run = (sec, f) => { for (let q = 0; q < Math.round(sec * 60); q++) { tick(); if (f && f(q)) return q; } return -1; };
+   const tap = j => { inp[j] = true; tick(); inp[j] = false; tick(); };
+   return { K, st, R, inp, ev, tick, run, tap }; };
+ const sum = w => Object.values(w).reduce((a, b) => a + b, 0);
+ // odds table
+ let bad = 0; for (const t of ['player', 'cpu']) for (const r of ITEMS.ODDS[t]) { for (const [id, w] of Object.entries(r.w)) if (!ITEMS.IDS.includes(id) || !Number.isInteger(w) || w < 0) bad++; if (sum(r.w) !== 100) bad++; }
+ check('items: odds rows are integer weights of real items, each row sums to 100 (player + CPU tables)', bad, 0, 0);
+ const lead = ITEMS.ODDS.player[0].w, leadC = ITEMS.ODDS.cpu[0].w; check('items: the leader mostly gets Tar Pit, Boulder or Crest Call (share of the lead row)', Math.min((lead.donut + lead.tumble + lead.gong) / sum(lead), (leadC.donut + leadC.tumble + leadC.gong) / sum(leadC)), 0.75, 1);
+ check('items: nothing strong for the leader', ['title', 'charge', 'nitro3', 'supply'].reduce((a, id) => a + (lead[id] || 0) + (leadC[id] || 0), 0), 0, 0);
+ { let outside = 0, rarest = 1; for (const t of ['player', 'cpu']) ITEMS.ODDS[t].forEach(r => { const tw = r.w.title || 0; if (tw && !(r.max === 1711)) outside++; if (tw && Object.values(r.w).some(w => w > 0 && w < tw)) rarest = 0; });
+   const tot = id => ITEMS.ODDS.player.reduce((a, r) => a + (r.w[id] || 0), 0); check('items: Meteor only in the 724-1711 m band (MK8 5,500-13,000 units x 0.1316 m)', outside, 0, 0);
+   check('items: Meteor is the rarest item (its row and the whole table)', rarest && ITEMS.IDS.every(id => id === 'title' || tot(id) > tot('title')) ? 1 : 0, 1, 1); }
+ { const P = ITEMS.ODDS.player, r = (g, pl) => P[ITEMS.oddsRow(P, g, pl, 8)].row;
+   check('items: odds rows by gap (lead / front / title band / catch-all)', [r(0, 1), r(10, 3), r(900, 8), r(2000, 8)].join() === 'lead,front,title band,catch-all' ? 1 : 0, 1, 1);
+   check('items: race position breaks ties at a row edge (24 m: back half -> middle; 27 m: front half -> front)', r(24, 7) === 'middle' && r(27, 2) === 'front' && r(24, 2) === 'front' && r(27, 7) === 'middle' ? 1 : 0, 1, 1); }
+ { const st = ITEMS.create(tr, 2, {}), R = ITEMS.rng(5); st.prog = [5000, 4000]; st.place = [1, 2]; st.lead = 0; let strong = 0, title = 0, weakBad = 0;
+   st.t = 5; for (let q = 0; q < 1500; q++) if (ITEMS.STRONG[ITEMS.rollFor(st, 1, R, -1, false)]) strong++; check('items: no Meteor, Stampede, Triple Lava Nitro or Nest Drop in the first 20 s (1500 rolls 1000 m back)', strong, 0, 0);
+   st.t = 30; strong = 0; for (let q = 0; q < 1500; q++) { const id = ITEMS.rollFor(st, 1, R, -1, false); if (ITEMS.STRONG[id]) strong++; if (id === 'title') title++; } check('items: after 20 s a racer 1000 m back gets strong items, Meteors now and then', strong > 300 && title > 10 && title < 150 ? 1 : 0, 1, 1);
+   st.proj.push({ kind: 'title', x: 0, y: 0, z: 0, dead: false }); title = 0; for (let q = 0; q < 1500; q++) if (ITEMS.rollFor(st, 1, R, -1, false) === 'title') title++; st.proj.length = 0; check('items: at most one Meteor at a time', title, 0, 0);
+   st.prog = [5000, 4500]; title = 0; for (let q = 0; q < 1500; q++) if (ITEMS.rollFor(st, 1, R, -1, false) === 'title') title++; st.prog = [5000, 2900]; for (let q = 0; q < 1500; q++) if (ITEMS.rollFor(st, 1, R, -1, false) === 'title') title++; check('items: no Meteor 500 m or 2100 m behind the leader', title, 0, 0);
+   st.prog = [5000, 4000]; st.rows[0].strong = [st.t - 1, st.t - 2]; strong = 0; for (let q = 0; q < 800; q++) { st.rows[0].strong.length = 2; if (ITEMS.STRONG[ITEMS.rollFor(st, 1, R, 0, false)]) strong++; } check('items: per-row strong cap (2 strong taken at this row in the last 6 s: no more)', strong, 0, 0);
+   st.rows[0].strong = [st.t - 7, st.t - 8]; strong = 0; for (let q = 0; q < 200; q++) { if (ITEMS.STRONG[ITEMS.rollFor(st, 1, R, 0, false)]) strong++; st.rows[0].strong.length = 0; } check('items: ...and the cap clears after 6 s', strong > 0 ? 1 : 0, 1, 1);
+   for (let q = 0; q < 1500; q++) if (!ITEMS.WEAK[ITEMS.rollFor(st, 1, R, -1, true)]) weakBad++; check('items: a sandbagger gets only Tar Pit, Boulder or Lava Nitro (1500 rolls 1000 m back)', weakBad, 0, 0); }
+ // anti-sandbag at a real box: slowed hard, stopped, reversing, the same box again
+ { const row = ITEMS.create(tr, 1, {}).rows[1], b0 = row.boxes[2]; const pick = (setup, seed) => { const st = ITEMS.create(tr, 2, { laps: 3 }), k = place(b0.s - 1.2, b0.lat, 30), ahead = place(b0.s + 400, 0, 30); st.t = 40; setup(st, k);
+     const R = ITEMS.rng(seed); ITEMS.step(st, [k, ahead], tr, dt, R, [false, false]); return st.ks[0].slots[0] && st.ks[0].slots[0].id; };
+   const ids = cond => { const out = []; for (let q = 0; q < 40; q++) out.push(pick(cond, 100 + q)); return out; };
+   const normal = ids((st, k) => { st.ks[0].hist.fill(30); }), slowed = ids((st, k) => { st.ks[0].hist.fill(50); }), stopped = ids((st, k) => { k.speed = 3; st.ks[0].hist.fill(3); }), rev = ids((st, k) => { k.travel += Math.PI; k.heading += Math.PI; st.ks[0].hist.fill(30); }),
+     same = ids((st, k) => { st.ks[0].hist.fill(30); st.ks[0].lastBox = b0.uid; st.ks[0].lastBoxT = 35; });
+   const allWeak = a => a.every(id => id && ITEMS.WEAK[id]); check('items: a normal pass at 400 m back gets strong items sometimes (control)', normal.filter(id => !ITEMS.WEAK[id]).length, 5, 40);
+   check('items: anti-sandbag: slowing hard (50 -> 30 m/s in 0.6 s), stopping, reversing, the same box again: weak items only', [slowed, stopped, rev, same].every(allWeak) ? 1 : 0, 1, 1); }
+ // two slots: pickup fills slot 1 then slot 2, roulette 1.1 s, using fires slot 1 and slot 2 moves up, full slots get nothing (the box still breaks)
+ { const sc = scen([{ s: 240, lat: -5.4 }], { boxes: true, t: 40 }); const k = sc.K[0]; let pickT = null, readyT = null; sc.run(2, q => { for (const e of sc.ev) { if (e.type === 'pickup' && pickT == null) pickT = q; if (e.type === 'ready' && readyT == null) readyT = q; } sc.ev.length = 0; return readyT != null; });
+   check('items: a box fills slot 1, roulette (s)', pickT != null && readyT != null ? (readyT - pickT) / 60 : 0, 1.0, 1.2, 's'); const s1 = sc.st.ks[0].slots[0];
+   ITEMS.give(sc.st, 0, 'nitro'); check('items: a second item goes to slot 2', sc.st.ks[0].slots[1] && sc.st.ks[0].slots[1].id === 'nitro' && sc.st.ks[0].slots[0] === s1 ? 1 : 0, 1, 1);
+   sc.st.ks[0].slots[0] = { id: 'glove', n: 1, roll: 0, uid: 999 }; sc.tap(0); check('items: using fires slot 1, slot 2 moves up', sc.st.proj.some(P => P.kind === 'glove') && sc.st.ks[0].slots[0].id === 'nitro' && !sc.st.ks[0].slots[1] ? 1 : 0, 1, 1);
+   ITEMS.give(sc.st, 0, 'donut'); const before = JSON.stringify(sc.st.ks[0].slots.map(q => q.id)), row = sc.st.rows[1]; Object.assign(k, place(row.s - 30, row.boxes[1].lat, 40)); let broke = false;
+   sc.run(1.5, () => { if (sc.ev.some(e => e.type === 'box' && !e.got)) broke = true; sc.ev.length = 0; }); check('items: both slots full: a box gives nothing but still breaks', broke && JSON.stringify(sc.st.ks[0].slots.map(q => q.id)) === before && sc.st.stats.full >= 1 ? 1 : 0, 1, 1); }
+ // Supply Drop fills both slots with two rolls from the back-of-pack table, never another Supply Drop
+ { let ok = 1; for (let q = 0; q < 30; q++) { const sc = scen([{ s: 2430, lat: -3 }, { s: 2700, lat: -3 }], { seed: 40 + q }); ITEMS.give(sc.st, 0, 'supply'); sc.tap(0); const sl = sc.st.ks[0].slots; if (!sl[0] || !sl[1] || sl[0].id === 'supply' || sl[1].id === 'supply') ok = 0; }
+   check('items: Nest Drop fills both slots (two rolls, never another Nest Drop; 30 tries)', ok, 1, 1); }
+ // Nitro / Triple Nitro
+ { const sc = scen([{ s: 2430, lat: -3, vm: 1 }]), k = sc.K[0]; ITEMS.give(sc.st, 0, 'nitro'); sc.tap(0); check('items: Lava Nitro = one big boost (1.2 s at x1.25)', Math.abs(k.boostT + 2 * dt - IT.nitro.t) < 0.05 && k.boostMul === 1.25 ? 1 : 0, 1, 1);
+   ITEMS.give(sc.st, 0, 'nitro3'); let n = 0; for (let q = 0; q < 3; q++) { sc.run(1.3); const had = sc.st.ks[0].slots[0]; sc.tap(0); if (had && had.id === 'nitro3') n++; } check('items: Triple Lava Nitro = three Lava Nitros from one slot, one tap each', n === 3 && !sc.st.ks[0].slots[0] && sc.st.stats.uses.nitro3 === 3 ? 1 : 0, 1, 1); }
+ // Homing Glove: chases the racer just ahead, spins them out (stopped ~1.5 s, ~1.5 s invincible), 3 coins drop
+ { const sc = scen([{ s: 2425, lat: -4 }, { s: 2470, lat: -1.5 }]), A = sc.K[1]; A.coins = 5; ITEMS.give(sc.st, 0, 'glove'); sc.tap(0); const P = sc.st.proj.find(q => q.kind === 'glove'); const target = P && P.target;
+   const hitAt = sc.run(4, () => A.spinT > 0); check('items: Ptero-Punch targets the racer just ahead and hits them (s)', target === 1 && hitAt >= 0 ? hitAt / 60 : 99, 0.3, 3, 's');
+   check('items: a hit drops 3 coins', A.coins, 2, 2); const s0 = SIM.createKart(tr); void s0; const p0 = A.lap * tr.L + S[A.idx].s; sc.run(1.4); const p1 = A.lap * tr.L + S[A.idx].s;
+   check('items: a hit stops the kart\'s progress (m moved in the next 1.4 s)', p1 - p0, 0, 8, 'm'); sc.run(0.5, () => !(A.spinT > 0)); check('items: hit = 1.5 s spin then 1.5 s invincible (s of invincibility left when the spin ends)', sc.st.ks[1].inv, 1.4, 1.55, 's'); }
+ // Title Shot: flies to the leader and flattens them, spinning karts right next to them; Gong Blast destroys it
+ { const sc = scen([{ s: 2300, lat: 0, v: 71, vm: 40 / 60 }, { s: 2480, lat: -2 }, { s: 2477, lat: -5.5 }, { s: 2455, lat: -2 }]); sc.K[0].glide = true; sc.K[0].jump = true; sc.K[0].y = tr.glideY(2300);
+   ITEMS.give(sc.st, 0, 'title'); sc.tap(0); const tgt = sc.st.proj.length && sc.st.proj[0].target; sc.run(5, () => sc.st.stats.titleHits > 0);
+   check('items: Meteor goes to 1st and flattens them, spins the kart next to them, not one 25 m back', tgt === 1 && sc.K[1].spinT > 0 && sc.K[2].spinT > 0 && !(sc.K[3].spinT > 0) ? 1 : 0, 1, 1); }
+ { const sc = scen([{ s: 2300, lat: 0, v: 71 }, { s: 2480, lat: -2 }]); sc.K[0].glide = true; sc.K[0].jump = true; sc.K[0].y = tr.glideY(2300); ITEMS.give(sc.st, 0, 'title'); ITEMS.give(sc.st, 1, 'gong'); sc.tap(0);
+   sc.run(5, () => sc.st.proj.some(P => P.phase === 'hover')); sc.tap(1); sc.run(2);
+   check('items: Crest Call destroys a Meteor hovering over the leader (no hit)', sc.st.proj.length === 0 && sc.st.stats.titleHits === 0 && !(sc.K[1].spinT > 0) && sc.ev.some(e => e.type === 'pop' && e.what === 'title') ? 1 : 0, 1, 1); }
+ // Gong Blast radius 12 m; Donut dropped behind spins whoever hits it
+ { const sc = scen([{ s: 2430, lat: -3 }, { s: 2440, lat: -3 }, { s: 2447, lat: -3 }]); ITEMS.give(sc.st, 0, 'gong'); sc.tap(0); check('items: Crest Call spins a kart 10 m away, not one 17 m away', sc.K[1].spinT > 0 && !(sc.K[2].spinT > 0) ? 1 : 0, 1, 1); }
+ { const sc = scen([{ s: 2440, lat: -3, vm: 0.5 }, { s: 2425, lat: -3, vm: 0.9 }]); ITEMS.give(sc.st, 0, 'donut'); sc.tap(0); const D = sc.st.traps[0]; const behind = D && ((D.x - sc.K[0].x) * Math.cos(sc.K[0].heading) + (D.z - sc.K[0].z) * Math.sin(sc.K[0].heading));
+   const hitAt = sc.run(4, () => sc.K[1].spinT > 0); check('items: a Tar Pit drops behind (m) and the kart behind skids into a spin', D && hitAt >= 0 ? -behind : 0, 1.5, 3.5, 'm'); }
+ // Tumbleweed: rolled ahead, bounces off a wall, hits a kart; times out after 8 s
+ { const sc = scen([{ s: 2425, lat: -3 }]); sc.K[0].heading += 0.35; ITEMS.give(sc.st, 0, 'tumble'); sc.tap(0); let bounced = false, life = 0; sc.run(9, q => { if (sc.ev.some(e => e.type === 'bounce')) bounced = true; sc.ev.length = 0; if (sc.st.proj.length) life = q / 60; return !sc.st.proj.length; });
+   check('items: Boulder bounces off walls and times out (s)', bounced ? life : 0, 7.8, 8.1, 's'); }
+ { const sc = scen([{ s: 2425, lat: -3 }, { s: 2465, lat: -3, vm: 0.4 }]); ITEMS.give(sc.st, 0, 'tumble'); sc.tap(0); check('items: Boulder hits a kart ahead in line', sc.run(3, () => sc.K[1].spinT > 0) >= 0 ? 1 : 0, 1, 1); }
+ // held shields: a Donut held behind blocks one glove from behind; the next one hits
+ { const sc = scen([{ s: 2470, lat: -2 }, { s: 2425, lat: -2 }]); ITEMS.give(sc.st, 0, 'donut'); ITEMS.give(sc.st, 1, 'glove'); ITEMS.give(sc.st, 1, 'glove'); sc.inp[0] = true; sc.tick(); const held = sc.st.ks[0].held;
+   sc.tap(1); sc.run(3, () => sc.ev.some(e => e.type === 'block')); const blocked = sc.ev.some(e => e.type === 'block') && !(sc.K[0].spinT > 0) && !sc.st.ks[0].slots[0];
+   sc.tap(1); const hit2 = sc.run(4, () => sc.K[0].spinT > 0) >= 0; check('items: a held Tar Pit blocks one Ptero-Punch from behind; the next Ptero-Punch hits', held && blocked && hit2 ? 1 : 0, 1, 1); }
+ { const sc = scen([{ s: 2470, lat: -2 }, { s: 2425, lat: -2 }]); ITEMS.give(sc.st, 0, 'tumble'); ITEMS.give(sc.st, 1, 'glove'); sc.inp[0] = true; sc.tick(); sc.tap(1); sc.run(3);
+   check('items: a held Boulder blocks a Ptero-Punch from behind too', sc.st.stats.blocks === 1 && !(sc.K[0].spinT > 0) ? 1 : 0, 1, 1); }
+ // Spy Cloak: 4 s invisible, items / traps / bumps pass through, steals from a racer ahead (a Nitro if nobody ahead has one)
+ { const sc = scen([{ s: 2425, lat: -2 }, { s: 2470, lat: -2 }]); ITEMS.give(sc.st, 0, 'cloak'); ITEMS.give(sc.st, 1, 'gong'); sc.tap(0); sc.run(0.8);
+   check('items: Camo Scales steals an item from a racer ahead', sc.st.ks[0].slots[0] && sc.st.ks[0].slots[0].id === 'gong' && !sc.st.ks[1].slots[0] ? 1 : 0, 1, 1);
+   const k = sc.K[0]; sc.st.traps.push({ kind: 'donut', uid: 77, owner: 1, x: k.x + Math.cos(k.heading) * 3, y: k.y, z: k.z + Math.sin(k.heading) * 3, t: 5, spin: 0 }); sc.run(0.5);
+   const b = SIM.createKart(tr); Object.assign(b, { x: k.x + 0.5, z: k.z, y: k.y, speed: 10, travel: k.travel, respawnT: 0 }); const x0 = k.x, hits = SIM.bumpKarts([{ k, m: 1, r: 0.9 }, { k: b, m: 1, r: 0.9 }]);
+   check('items: camouflaged, a tar pit and a bump pass through', !(k.spinT > 0) && sc.st.traps.length === 1 && hits.length === 0 && k.x === x0 && k.ghost ? 1 : 0, 1, 1); sc.run(3.5); check('items: Camo Scales lasts 4 s', k.ghost ? 0 : 1, 1, 1);
+   const sc2 = scen([{ s: 2425, lat: -2 }, { s: 2470, lat: -2 }]); ITEMS.give(sc2.st, 0, 'cloak'); sc2.tap(0); sc2.run(0.8); check('items: nobody ahead holds anything: Camo Scales gives a Lava Nitro', sc2.st.ks[0].slots[0] && sc2.st.ks[0].slots[0].id === 'nitro' ? 1 : 0, 1, 1);
+   const sc3 = scen([{ s: 2470, lat: -2 }, { s: 2425, lat: -2 }]); ITEMS.give(sc3.st, 0, 'cloak'); ITEMS.give(sc3.st, 1, 'glove'); sc3.tap(0); sc3.tap(1); sc3.run(3); check('items: a camouflaged racer is not hit by a Ptero-Punch', !(sc3.K[0].spinT > 0) ? 1 : 0, 1, 1); }
+ // Full Charge: 6 s armour at x1.15, immune to items and hazards, ignores grass, karts it hits spin out
+ { const sc = scen([{ s: 2425, lat: -2, vm: 1, v: 58 }, { s: 2380, lat: -2 }]); ITEMS.give(sc.st, 0, 'charge'); ITEMS.give(sc.st, 1, 'glove'); sc.tap(0); let vmax = 0; sc.run(2.5, () => { vmax = Math.max(vmax, sc.K[0].speed); });
+   check('items: Stampede top speed (x vmax)', vmax / T.vmax, 1.13, 1.16); sc.tap(1); sc.run(2); check('items: Stampede is immune to a Ptero-Punch', !(sc.K[0].spinT > 0) ? 1 : 0, 1, 1); sc.run(2); check('items: Stampede ends after 6 s', sc.st.ks[0].armor, 0, 0);
+   const g = [scen([{ s: 1860, lat: 28, vm: 1, v: 60 }]), scen([{ s: 1860, lat: 28, vm: 1, v: 60 }])]; /* the headland's open grass, wide of its dash pads */ ITEMS.give(g[0].st, 0, 'charge'); g[0].tap(0); g[1].tick(); g[1].tick(); g.forEach(q => q.run(1.2));
+   check('items: Stampede ignores grass (speed after 1.2 s on grass vs without)', g[0].K[0].surface === 'grass' && g[0].K[0].speed > 62 && g[1].K[0].speed < 40 ? 1 : 0, 1, 1);
+   const r = scen([{ s: 2425, lat: -2, vm: 1, v: 60 }, { s: 2440, lat: -2, vm: 0.5, v: 30 }]); ITEMS.give(r.st, 0, 'charge'); r.tap(0); check('items: a kart Stampede runs into spins out', r.run(3, () => r.K[1].spinT > 0) >= 0 && !(r.K[0].spinT > 0) ? 1 : 0, 1, 1); }
+ // CPUs pick up and use items; an 8-kart, 3-lap race with items (design/r50_race.js, the game's race loop)
+ { const { race } = require('./design/r50_race.js'); const rs = [1, 2, 3, 4].map(q => race(q * 7919, 'line', true)); const m = rs.reduce((a, r) => a + r.hitsMean, 0) / rs.length;
+   const cpuUse = rs.every(r => r.allFinished) && rs[0].hits.length === 8; let cpuItems = true; { const st = ITEMS.create(tr, 8, { cpu: [0, 1, 1, 1, 1, 1, 1, 1].map(Boolean) }); void st; }
+   check('items race: no errors, every racer finishes (4 races)', rs.every(r => r.errors === 0 && r.allFinished) ? 1 : 0, 1, 1);
+   check('items race: hits per racer per race (mean of 4 races)', m, 2, 5); check('items race: Meteors per race (max of 4)', Math.max(...rs.map(r => r.titles)), 0, 2);
+   check('items race: no stuck karts, no respawn storms (respawns per race, max)', rs.every(r => r.stuck === 0) ? Math.max(...rs.map(r => r.resp)) : 99, 0, 2);
+   check('items race: CPUs pick up and use items (boxes broken, items used per race, min)', Math.min(...rs.map(r => Object.values(r.uses).reduce((a, b) => a + b, 0))), 25, 200); void cpuUse; void cpuItems;
+   R.push(`info: items race hits/racer ${rs.map(r => r.hitsMean.toFixed(2)).join(' ')}, titles ${rs.map(r => r.titles).join(' ')}, rival in view % ${rs.map(r => r.inView).join(' ')}`); }
+}
+require('./test_anim.js')(check, R); // round 51: kart and driver animation
+require('./test_items53.js')(check, R); // round 53: the dinosaur re-skin of the items (names, callouts, art; rules unchanged)
 console.log(R.join('\n'));console.log(`SCORE ${score}/${max}`);

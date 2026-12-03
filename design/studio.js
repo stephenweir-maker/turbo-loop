@@ -8,7 +8,7 @@ const studio = new THREE.Group(); studio.position.set(...O); R.scene.add(studio)
 const WALL = +(process.env.WALL || 0xc9c9cd);
 const back = new THREE.Mesh(new THREE.BoxGeometry(80, 50, 80), new THREE.MeshBasicMaterial({ color: WALL, side: THREE.BackSide })); back.position.y = 24.9; studio.add(back);
 const floor = new THREE.Mesh(new THREE.BoxGeometry(80, 0.2, 80), new THREE.MeshLambertMaterial({ color: 0xb4b4b8 })); floor.position.y = -0.1; studio.add(floor);
-const ids = (process.argv[2] || 'haymaker') === 'all' ? RACER_IDS : (process.argv[2] || 'haymaker').split(',');
+const ids = (process.argv[2] || 'jawbreaker') === 'all' ? RACER_IDS : (process.argv[2] || 'jawbreaker').split(',');
 const vnames = (process.argv[3] || 'front,back,side,side2,persp').split(',');
 const W = +(process.argv[4] || 640), H = +(process.argv[5] || 420), d = 6.4;
 const VIEWS = { front: [d, 0.9, 0], back: [-d, 1.4, 0], side: [0, 0.9, d], side2: [0, 0.9, -d], persp: [d * 0.72, 2.2, d * 0.62], rear34: [-d * 0.7, 2.0, d * 0.65], chase: [-5.2, 2.3, 0] };

@@ -4,7 +4,7 @@
 // NODE_PATH=$(npm root -g) node design/selectshot.js <out.jpg> [racer id]
 // Fonts: Google Fonts is blocked in this sandbox, so the page falls back to the system font (wider than Baloo 2: a conservative fit check).
 const { chromium } = require('playwright'); const fs = require('fs'); const { execFileSync } = require('child_process');
-const OUT = process.argv[2] || '/tmp/racer_select.jpg', PICK = process.argv[3] || 'haymaker';
+const OUT = process.argv[2] || '/tmp/racer_select.jpg', PICK = process.argv[3] || 'jawbreaker';
 const STUB = `(function(){function deep(n){const f=function(){};return new Proxy(f,{get(t,p){if(p===Symbol.toPrimitive)return()=>1;if(p==='toString')return()=>n;if(p==='then')return undefined;if(p==='length')return 4;if(!(p in t))t[p]=deep(n+'.'+String(p));return t[p];},set(t,p,v){t[p]=v;return true},apply(){return deep(n+'()')},construct(){return deep('new '+n)}});}window.THREE=deep('THREE');})();`;
 const html = fs.readFileSync(__dirname + '/../dist/index.html', 'utf8');
 function keyed(id, w, h) { // soft render -> PNG with the magenta background keyed out
@@ -36,7 +36,7 @@ im.save('/tmp/selprev.png')`]);
     // also the title and results screens with the CHANGE RACER button (layout check)
     await p.evaluate(() => window.__game.select.back()); await p.screenshot({ path: `/tmp/title_${w}x${h}.png` });
     await p.evaluate(() => { const G = window.__game, t = G.el('resTable'); G.el('title').style.display = 'none'; G.el('resTitle').textContent = '3rd PLACE';
-      t.innerHTML = ['Major Moss', 'Nova', 'Haymaker', 'Sarge Dunkley', 'Agent Fennec', 'Bristle', 'Master Thistle', 'Dusty'].map((n, i) => `<tr><td>${i + 1}</td><td>${n}</td><td>2:1${i}.345</td></tr>`).join('') + [1, 2, 3].map(i => `<tr><td>Lap ${i}</td><td></td><td>0:44.123</td></tr>`).join('') + '<tr><td>Best lap ever</td><td></td><td>0:43.210</td></tr>';
+      t.innerHTML = ['Major Ridge', 'Clutch', 'Jawbreaker', 'Sarge Noggin', 'Agent Talon', 'Bulwark', 'Master Reed', 'Tri-Horn Tex'].map((n, i) => `<tr><td>${i + 1}</td><td>${n}</td><td>2:1${i}.345</td></tr>`).join('') + [1, 2, 3].map(i => `<tr><td>Lap ${i}</td><td></td><td>0:44.123</td></tr>`).join('') + '<tr><td>Best lap ever</td><td></td><td>0:43.210</td></tr>';
       G.el('results').style.display = 'flex'; }); await p.screenshot({ path: `/tmp/results_${w}x${h}.png` });
     await p.close(); }
   await b.close();

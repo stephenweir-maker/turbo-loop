@@ -1,12 +1,14 @@
 # Turbo Loop
 
 An original kart racer that plays in the browser on phones and computers. Drift through the corners for mini-turbo
-boosts, race seven CPU rivals and collect coins for extra speed. The cast is eight original animal action heroes, and you pick
-who you drive: Haymaker the bobcat kickboxing champ, Major Moss the gorilla commando, Nova the cheetah getaway driver,
-Sarge Dunkley the bulldog cop, Agent Fennec the fennec fox spy, Bristle the wild boar mercenary, Master Thistle the goat
-kung-fu master and Dusty the bison gunslinger. Each has their own kart and one-liners. There's one course so far, **Knockout
-Cove**, Haymaker's track: a seaside town dressed for his big fight night, with a canal, a hill town, a clifftop road past
-the lighthouse, Champion's Cave, a glide down to the beach and a causeway home. Each hero gets a track of their own later.
+boosts, grab prize eggs for dinosaur items, collect coins for extra speed and race seven CPU rivals. The cast is eight
+original cartoon dinosaur action heroes, and you pick who you drive: Jawbreaker the T-rex kickboxing champ, Major Ridge the
+Stegosaurus commando, Clutch the Velociraptor getaway driver, Sarge Noggin the Pachycephalosaurus cop, Agent Talon the
+Troodon spy, Bulwark the Ankylosaurus mercenary, Master Reed the Parasaurolophus kung-fu master and Tri-Horn Tex the
+Triceratops gunslinger. Each has their own kart, signature item, moves and one-liners. There's one course so far,
+**Knockout Cove**, Jawbreaker's prehistoric fight-night town: a stone-and-bone seaside town under a giant fossil arch, a
+canal, a hill town, a clifftop road past the lighthouse, Champion's Cave, a glide down to the beach and a causeway home,
+with a volcano on the horizon. Each hero gets a track of their own later.
 
 **Play: https://stephenweir-maker.github.io/turbo-loop/**
 
@@ -23,7 +25,8 @@ the lighthouse, Champion's Cave, a glide down to the beach and a causeway home. 
 | Steer | drag on the left side | left stick / d-pad | arrows or A / D |
 | Accelerate | automatic | A | Up or W |
 | Brake / reverse | BRAKE button | B | Down or S |
-| Hop and drift | hold DRIFT | R / ZR (any shoulder) | Space, Shift or C |
+| Hop and drift | hold DRIFT | R / ZR | Space, Shift or C |
+| Use item | ITEM (hold to keep a tar barrel or boulder behind you) | L / ZL | X |
 | Pause | pause button | Start | Esc or P |
 
 Start boost: hold accelerate (on a phone, hold DRIFT) just after "2" in the countdown.
@@ -50,6 +53,7 @@ Requires Node.js 18 or newer, and works on Windows, macOS and Linux.
 | `racers.js` | the eight racers built from simple shapes, their one-liners, plus `swapModel` for custom GLB models (see RACERS.md) |
 | `racingline.js` | the baked CPU racing line (`design/bakeline.js` regenerates it) |
 | `coins.js` | coin pickups and speed |
+| `items.js`, `itemart.js` | item rules decided by the race host (ITEMS.md), and the item models |
 | `game.html` | rendering, camera, HUD, audio, music, input, racer select, CPU rivals and race flow |
 | `test.js`, `stub*.js`, `design/` | tests, headless checks and design tools |
 | `RESEARCH.md` | the dated log of every measurement and change |

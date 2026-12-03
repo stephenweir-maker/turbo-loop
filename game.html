@@ -46,6 +46,11 @@ table.res td{padding:2px 14px;text-align:right;white-space:nowrap}
 table.res td.lab{text-align:left}
 table.res tr.lap1 td{border-top:2px solid rgba(255,255,255,.28);padding-top:4px}
 @media (orientation:portrait){ table.res{font-size:clamp(14px,4.7vw,20px);max-width:calc(100vw - 16px)} table.res td{padding:1px clamp(5px,2vw,10px)} table.res td.nm{text-align:left} }
+/* round 51: the results sit beside the hero (landscape: right side) or under it (upright phone), so the podium moment shows */
+#results{align-items:flex-end;background:linear-gradient(90deg,rgba(30,12,60,0) 0%,rgba(30,12,60,.05) 30%,rgba(30,12,60,.72) 46%,rgba(30,12,60,.86) 100%)}
+#resBox{width:min(58vw,660px);display:flex;flex-direction:column;align-items:center;margin-right:max(1vw,env(safe-area-inset-right))}
+#resBox h1{font-size:clamp(34px,6.4vw,72px)}
+@media (orientation:portrait){ #results{align-items:center;justify-content:flex-end;padding-bottom:max(8px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(30,12,60,0) 0%,rgba(30,12,60,.04) 28%,rgba(30,12,60,.74) 40%,rgba(30,12,60,.88) 100%)} #resBox{width:100%;margin:0} #resBox h1{font-size:clamp(34px,10vw,56px)} }
 /* touch controls */
 #touch{position:fixed;inset:0;display:none;z-index:3}
 #steerZone{position:absolute;left:0;bottom:0;width:58%;height:70%}
@@ -56,9 +61,25 @@ table.res tr.lap1 td{border-top:2px solid rgba(255,255,255,.28);padding-top:4px}
 #bDrift{right:22px;bottom:24px;width:118px;height:118px;background:rgba(255,120,40,.55);font-size:22px}
 #bBrake{right:150px;bottom:30px;width:70px;height:70px;background:rgba(80,80,120,.5);font-size:15px}
 .tb.on{background:rgba(255,210,60,.8);color:#1b1030}
+/* items (round 50): two slots top-left under the place (slot 1 big: it fires; slot 2 small: it moves up), the ITEM button above
+   BRAKE and left of DRIFT for the right thumb, the white-gold flash of a Meteor or Stampede hit (the sim never slows) */
+#islots{left:14px;top:96px;display:none;align-items:flex-start;gap:6px}
+#islots .sl{position:relative;width:58px;height:58px;border-radius:14px;background:rgba(20,10,48,.5);box-shadow:inset 0 0 0 3px rgba(255,194,31,.9),0 3px 0 rgba(0,0,0,.35);transition:transform .12s}
+#islots .sl.s2{width:40px;height:40px;border-radius:10px;margin-top:3px;box-shadow:inset 0 0 0 2px rgba(255,194,31,.7),0 2px 0 rgba(0,0,0,.35)}
+#islots canvas{position:absolute;left:4px;top:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
+#islots .sl b{position:absolute;right:-5px;bottom:-8px;font-size:19px;line-height:1}
+#islots .sl.held{box-shadow:inset 0 0 0 3px #fff,0 0 14px 4px rgba(255,210,60,.9)}
+#bItem{right:150px;bottom:120px;width:74px;height:74px;background:rgba(255,194,31,.3);font-size:13px;flex-direction:column;line-height:1}
+#bItem canvas{width:36px;height:36px;margin-bottom:1px}
+#bItem.ready{background:rgba(255,194,31,.75);color:#1b1030;text-shadow:none}
+#bItem.on{background:rgba(255,240,170,.95)}
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2;background:radial-gradient(ellipse at 50% 58%,rgba(255,255,255,.9),rgba(255,214,90,.7) 42%,rgba(224,38,47,.45))}
 #pauseBtn{position:fixed;right:12px;top:66px;z-index:4;width:44px;height:44px;border-radius:12px;border:0;background:rgba(0,0,0,.35);color:#fff;font:800 18px system-ui;display:none}
 /* one-liners: smaller than the race callouts, same outline, wrap between the place and the pause button */
 #call.line{font-size:clamp(16px,2.9vw,25px);line-height:1.15;padding:0 13%;font-weight:800}
+/* round 53: on an upright phone the callout sits between the place (left) and the pause button (right), a little smaller, so the longer
+   dinosaur lines (PTERO-PUNCH INCOMING!, Hot stuff, coming through!) wrap there instead of running over the place */
+@media (orientation:portrait){ #call{left:100px;right:100px;font-size:clamp(19px,6vw,34px);line-height:1} #call.line{padding:0;line-height:1.1} }
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center}
 #racerChip{font-size:16px;font-weight:800;opacity:.95;margin:2px 0 0}
 #racerChip b{padding:1px 10px;border-radius:10px;text-shadow:none}
@@ -66,6 +87,8 @@ table.res tr.lap1 td{border-top:2px solid rgba(255,255,255,.28);padding-top:4px}
 /* racer select: big cards in each racer's colours, a live 3D preview of the highlighted racer */
 #select{justify-content:flex-start;padding:8px 10px 6px;box-sizing:border-box;background:linear-gradient(180deg,rgba(30,12,60,.9),rgba(24,10,48,.96))}
 body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
+/* round 53: nothing of the race HUD shows behind the results panel (it is see-through beside the hero) */
+body.res .hud,body.res #mini,body.res #pauseBtn,body.res #touch{visibility:hidden}
 #selWrap{width:100%;max-width:1180px;height:100%;display:flex;flex-direction:column;gap:6px;min-height:0}
 #select h2{margin:0;font-size:clamp(22px,4.4vmin,36px);line-height:1.1;text-shadow:0 3px 0 #ff5a36,0 5px 0 #1b1030}
 #selBody{flex:1;min-height:0;display:flex;gap:10px}
@@ -97,22 +120,25 @@ body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
 <div class="hud" id="coins"><b></b><span id="coinN">0</span></div>
 <div class="hud" id="speed"></div>
 <div class="hud" id="course">KNOCKOUT COVE<small>FIGHT NIGHT</small></div>
+<div class="hud" id="islots"><div class="sl" id="isl1"><canvas id="ic1" width="100" height="100"></canvas><b id="in1"></b></div><div class="sl s2" id="isl2"><canvas id="ic2" width="72" height="72"></canvas></div></div>
 <canvas id="mini"></canvas>
 <div id="dbg"></div>
+<div id="flash"></div>
 <div id="fade" style="position:fixed;inset:0;background:#dff6ff;opacity:0;transition:opacity .35s;pointer-events:none;z-index:2"></div>
 <button id="pauseBtn" aria-label="Pause">II</button>
 <div id="touch">
   <div id="steerZone"><div id="knob"><i></i></div><div id="steerHint">◀ drag to steer ▶</div></div>
   <div class="tb" id="bBrake">BRAKE</div>
   <div class="tb" id="bDrift">DRIFT</div>
+  <div class="tb" id="bItem"><canvas id="icB" width="72" height="72"></canvas>ITEM</div>
 </div>
 <div class="panel" id="title">
   <h1>KNOCKOUT COVE</h1>
-  <p class="sub">Haymaker's fight night</p>
+  <p class="sub">Jawbreaker's fight night</p>
   <p>Three rounds through the harbour town on fight night: up the cliffs to the lighthouse, through the sea cave and gliding back down to the beach. Hop and hold to drift, steer into the turn to charge sparks (blue, orange, purple) and let go for a mini-turbo. Pick your lane at the splits, fly through the rings, and watch the waves on the boardwalk.</p>
   <div class="row"><button class="btn" id="go">RACE</button><button class="btn alt" id="change">CHANGE RACER</button></div>
   <p id="racerChip"></p>
-  <p class="keys">Rocket start: press gas (phone: hold DRIFT) just after the 2 appears.<br>Keys: ↑ / W gas · ← → / A D steer · Space or Shift = hop &amp; drift · ↓ / S brake<br>Pad: A gas · B brake · R / ZR drift · Phone: drag left side to steer, hold DRIFT (auto-gas)</p>
+  <p class="keys">Rocket start: press gas (phone: hold DRIFT) just after the 2 appears.<br>Keys: ↑ / W gas · ← → / A D steer · Space or Shift = hop &amp; drift · ↓ / S brake · X item<br>Pad: A gas · B brake · R / ZR drift · L / ZL item · Phone: drag left side to steer, hold DRIFT (auto-gas), tap ITEM (hold it to keep a tar barrel or boulder behind you)</p>
 </div>
 <div class="panel" id="pause" style="display:none">
   <h1>PAUSED</h1>
@@ -120,12 +146,12 @@ body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
   <button class="btn alt" id="restart">RESTART</button>
   <button class="btn alt" id="autoGas">AUTO-GAS: OFF</button>
 </div>
-<div class="panel" id="results" style="display:none">
+<div class="panel" id="results" style="display:none"><div id="resBox">
   <h1 id="resTitle">FINISH!</h1>
   <p class="sub" id="resCourse">Knockout Cove · Fight Night</p>
   <table class="res" id="resTable"></table>
   <div class="row"><button class="btn" id="again">RACE AGAIN</button><button class="btn alt" id="change2">CHANGE RACER</button></div>
-</div>
+</div></div>
 <div class="panel" id="select" style="display:none">
   <div id="selWrap">
     <h2>PICK YOUR RACER</h2>
@@ -146,7 +172,7 @@ body.sel .hud,body.sel #mini,body.sel #pauseBtn{visibility:hidden}
 const {T, DEG} = SIM;
 const track = SIM.buildCourse();
 const hash = location.hash.replace('#', '');
-let DEMO = hash.includes('demo'), DEBUG = hash.includes('debug') || DEMO;
+let DEMO = hash.includes('demo'), DEBUG = hash.includes('debug'); // round 52: the demo no longer turns the debug overlay on (#demo-debug or #debug shows it)
 const LAPS = 3;
 
 // ---------------- renderer ----------------
@@ -170,27 +196,33 @@ function canvasTex(w, h, draw, rep) {
 function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
 /*WORLD*/
 
-// ---------------- racer model: the player's racer from racers.js (picked on the racer select, Haymaker the bobcat by default) ----------------
+// ---------------- racer model: the player's racer from racers.js (picked on the racer select, Jawbreaker the T-rex by default) ----------------
 /*RACERS*/
 /*LINE*/
 /*COINS*/
+/*ITEMS*/
+/*ITEMART*/
 const kartRoot = new THREE.Group(); scene.add(kartRoot);
 const kartBody = new THREE.Group(); kartRoot.add(kartBody); // hop/lean/squash go here
-const DEFAULT_RACER = 'haymaker', PICK_KEY = 'turboloop.racer';
-const GRID = ['moss', 'nova', 'dunkley', 'fennec', 'bristle', 'thistle', 'dusty']; // rival grid order (front row first) when Haymaker is the player; the player starts at the back
-function rivalIds(pid) { return GRID.map(id => id === pid ? DEFAULT_RACER : id); }  // the player's pick leaves the grid and Haymaker takes the freed slot
-function savedPick() { try { const v = localStorage.getItem(PICK_KEY); return RACER_IDS.indexOf(v) >= 0 ? v : null; } catch (e) { return null; } }
+const DEFAULT_RACER = 'jawbreaker', PICK_KEY = 'turboloop.racer';
+const GRID = ['ridge', 'clutch', 'noggin', 'talon', 'bulwark', 'reed', 'tex']; // rival grid order (front row first) when Jawbreaker is the player; the player starts at the back
+function rivalIds(pid) { return GRID.map(id => id === pid ? DEFAULT_RACER : id); }  // the player's pick leaves the grid and Jawbreaker takes the freed slot
+// a pick saved before round 52 (an animal id: haymaker, moss, nova, dunkley, fennec, bristle, thistle, dusty) becomes its dinosaur (racerId in racers.js) and is saved again under the new id
+function savedPick() { try { const v = localStorage.getItem(PICK_KEY), id = v == null ? null : racerId(v); if (id && id !== v) localStorage.setItem(PICK_KEY, id); return id; } catch (e) { return null; } }
 function savePick(id) { try { localStorage.setItem(PICK_KEY, id); } catch (e) {} }
 const cssHex = c => '#' + ((c >>> 0) & 0xffffff).toString(16).padStart(6, '0');
 let PLAYER_ID = savedPick() || DEFAULT_RACER, picked = savedPick() != null; // picked: a racer was confirmed on the select before (else RACE opens the select first)
 let RACER = buildRacer(PLAYER_ID, THREE); kartBody.add(RACER);
 let RU = RACER.userData, driver = RU.driver, headG = RU.head, wheels = RU.wheels, steerWheel = RU.steer; // driver pivots at the seat, leans into corners
 const KC = { trim: RU.colors.trim, suit: RU.colors.main };
+let PA = RACER_ANIM.create(RACER); // round 51: the player's animation state (racers.js RACER_ANIM)
 function M(c, basic) { return basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c }); }
 // ---------------- rival racers: the other seven, CPU-driven (cheap line followers + MK8-style formation governor) ----------------
 // each rival is baked to vertex colours: one mesh for the body (+1 for any unlit parts) and one per spinning wheel, so a rival
 // costs ~6-9 draw calls instead of ~35 (the racers use only flat-coloured Lambert/Basic materials, so nothing is lost)
-const RIVAL_MAT = { lit: new THREE.MeshLambertMaterial({ vertexColors: true }), flat: new THREE.MeshBasicMaterial({ vertexColors: true }) };
+const RIVAL_MAT = { lit: new THREE.MeshLambertMaterial({ vertexColors: true }), flat: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  litS: new THREE.MeshLambertMaterial({ vertexColors: true, skinning: true }), flatS: new THREE.MeshBasicMaterial({ vertexColors: true, skinning: true }) }; // round 51: the rivals' drivers are skinned (r128 needs skinning: true)
+const NOSKIN = /[?&]noskin/.test(location.search || ''); // ?noskin: rivals' drivers merged as before (static), in case a device draws the skinned ones wrongly
 function mergeRacer(root) { try {
   const spins = new Set((root.userData.wheels || []).map(w => w.userData.spin));
   const mergeUnder = (g, skip) => { g.updateMatrixWorld(true); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), buckets = { lit: [], flat: [] }, dead = [];
@@ -204,37 +236,40 @@ function mergeRacer(root) { try {
         for (let v = 0; v < m; v++) { col[(off + v) * 3] = c.r; col[(off + v) * 3 + 1] = c.g; col[(off + v) * 3 + 2] = c.b; } off += m; geo.dispose(); }
       const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); bg.setAttribute('color', new THREE.BufferAttribute(col, 3)); bg.computeBoundingSphere();
       g.add(new THREE.Mesh(bg, RIVAL_MAT[kind])); } };
-  const U = root.userData, own = [U.driver, U.hands].filter(Boolean); // the driver and its hands are merged on their own so a custom driver can replace them later
-  for (const sp of spins) mergeUnder(sp, new Set()); for (const o of own) mergeUnder(o, new Set()); mergeUnder(root, new Set([...spins, ...own]));
+  const U = root.userData; let skin = null; // round 51: the driver (torso, arms, hands, head, face) becomes one skinned mesh per material: its groups are the bones, so RACER_ANIM moves rivals fully
+  if (!NOSKIN) try { skin = skinDriver(root, THREE, { lit: RIVAL_MAT.litS, flat: RIVAL_MAT.flatS }); } catch (e) { skin = null; }
+  const own = skin ? [] : [U.driver].filter(Boolean); // without skinning, the driver is merged on its own so a custom driver can replace it later
+  for (const sp of spins) mergeUnder(sp, new Set()); for (const o of own) mergeUnder(o, new Set()); mergeUnder(root, new Set([...spins, U.driver].filter(Boolean)));
 } catch (e) { /* keep the separate meshes */ } }
 const RIVAL_TARGET = [55, 40, 26, 13, 0, -14, -30];                                     // formation slots: metres ahead of the player
 const RIVAL_LANE = [-3.0, 2.4, -1.1, 3.5, 0.8, -2.2, 1.35];                             // each driver's own line beside the racing line
 const MASS = { light: 1, medium: 1.4, heavy: 2.2 }, RAD = { light: 0.82, medium: 0.9, heavy: 1.05 };
 function makeRival(id, n) { const m = buildRacer(id, THREE); mergeRacer(m); m.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(m);
-  return { id, n, model: m, name: m.userData.name, mass: MASS[m.userData.cls], rad: RAD[m.userData.cls], color: cssHex(m.userData.colors.main), target: RIVAL_TARGET[n], k: null, prev: null, cpu: null, finishT: null, start: 0, ahead: null }; }
+  return { id, n, model: m, anim: RACER_ANIM.create(m), cls: m.scale.x, rootP: 0, name: m.userData.name, mass: MASS[m.userData.cls], rad: RAD[m.userData.cls], color: cssHex(m.userData.colors.main), target: RIVAL_TARGET[n], k: null, prev: null, cpu: null, finishT: null, start: 0, ahead: null }; }
 const rivals = rivalIds(PLAYER_ID).map(makeRival); // kept as one array (changed in place when the player picks another racer)
 // a racer leaves the scene: its geometry and materials are freed (the shared rival materials and the owner's own model are kept)
-const KEEP_MATS = new Set([RIVAL_MAT.lit, RIVAL_MAT.flat]);
+const KEEP_MATS = new Set([RIVAL_MAT.lit, RIVAL_MAT.flat, RIVAL_MAT.litS, RIVAL_MAT.flatS]);
 function disposeRacer(m) { if (!m) return; const U = m.userData || {};
   if (U.customModel && U.customModel.parent) U.customModel.parent.remove(U.customModel); // the owner's model goes to the racer's next build
   if (m.parent) m.parent.remove(m); const geos = new Set(), mats = new Set();
-  m.traverse(o => { if (o.geometry) geos.add(o.geometry); if (o.material) for (const x of [].concat(o.material)) if (!KEEP_MATS.has(x)) mats.add(x); });
+  m.traverse(o => { if (o.skeleton && o.skeleton.dispose) o.skeleton.dispose(); if (o.geometry) geos.add(o.geometry); if (o.material) for (const x of [].concat(o.material)) if (!KEEP_MATS.has(x)) mats.add(x); });
   for (const g of geos) g.dispose(); for (const x of mats) x.dispose(); }
 // rival slots follow the player's pick: a slot whose racer is unchanged keeps its model, the others are freed and rebuilt
 function syncRivals() { const ids = rivalIds(PLAYER_ID); ids.forEach((id, n) => { const r = rivals[n]; if (r && r.id === id) return; if (r) disposeRacer(r.model); rivals[n] = makeRival(id, n); }); rivals.length = ids.length; }
 // ---------------- custom racers (the owner's own models, e.g. made in Tripo) ----------------
 // How to swap one: export the kart + character from Tripo as a GLB (no Draco compression, ~15-30k triangles, 1024
-// textures), add it to the artifact as racers/<racer id>.glb and add a line below. Racer ids: haymaker (the default
-// player), moss, nova, dunkley, fennec, bristle, thistle, dusty. A model goes on that racer whether the player picked it
+// textures), add it to the artifact as racers/<racer id>.glb and add a line below. Racer ids: jawbreaker (the default
+// player), ridge, clutch, noggin, talon, bulwark, reed, tex (the round 47 animal ids still work: haymaker, moss, nova,
+// dunkley, fennec, bristle, thistle, dusty mean the same racers). A model goes on that racer whether the player picked it
 // or it is a CPU rival, and follows it when the player changes racer. Everything except file is optional (see swapModel in racers.js):
-// part 'whole' (default: the model is kart + racer) or 'driver' (only the animal, seated in the built-in kart),
+// part 'whole' (default: the model is kart + racer) or 'driver' (only the dinosaur, seated in the built-in kart),
 // fit 'length' | 'width' | 'height', height in metres, scale, yaw in degrees, x/y/z nudges in metres, head = bone name.
 // Wheels spin and steer if the model has separate wheel meshes (names containing wheel / tire / tyre).
 // If a file is missing or fails to load, that racer keeps the built-in one. Add ?builtin to the page URL to ignore them.
 const CUSTOM_RACERS = {
-  // haymaker: { file: 'racers/haymaker.glb' },
-  // moss: { file: 'racers/moss.glb', yaw: 0, scale: 1, x: 0, y: 0, z: 0, head: 'Head' },
-  // dusty: { file: 'racers/dusty-driver.glb', part: 'driver' },
+  // jawbreaker: { file: 'racers/jawbreaker.glb' },
+  // ridge: { file: 'racers/ridge.glb', yaw: 0, scale: 1, x: 0, y: 0, z: 0, head: 'Head' },
+  // tex: { file: 'racers/tex-driver.glb', part: 'driver' },
 };
 const customLoaded = {}; // racer id -> { scene, cfg } once its GLB has loaded
 function racerModel(id) { return id === PLAYER_ID ? RACER : (rivals.find(r => r.id === id) || {}).model; }
@@ -251,13 +286,13 @@ function glbTexturePlugin(parser) { return { name: 'TL_embedded_textures', loadT
 function loadCustomDrivers() {
   const list = Object.entries(CUSTOM_RACERS).filter(([, c]) => c && c.file); if (!list.length || /[?&]builtin\b/.test(location.search)) return;
   const go = () => { const loader = new THREE.GLTFLoader(); loader.register(glbTexturePlugin);
-    for (const [id, cfg] of list) fetch(cfg.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+    for (const [id0, cfg] of list) { const id = racerId(id0) || id0; fetch(cfg.file).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
       .then(buf => new Promise((res, rej) => loader.parse(buf, '', res, rej)))
       .then(gltf => { if (!racerModel(id)) throw new Error('no racer called ' + id);
         gltf.scene.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.metalness > 0.3) m.metalness = 0.3; }); // un-lit metal looks black without an environment map
         customLoaded[id] = { scene: gltf.scene, cfg }; if (!applyCustom(id)) { delete customLoaded[id]; throw new Error('no geometry'); } const I = racerModel(id).userData.customInfo;
         console.log('custom racer', id, I.part, I.tris + ' triangles', 'scale ' + I.scale.toFixed(3), I.head ? 'head bone ' + I.head : 'no head bone', I.wheels ? I.wheels + ' wheels' : 'wheels part of the body'); if (I.tris > 50000) console.warn('custom racer', id, 'is heavy for phones (' + I.tris + ' triangles; aim for 15-30k)'); })
-      .catch(e => console.warn('custom racer', id, 'kept the built-in one:', e && e.message || e)); };
+      .catch(e => console.warn('custom racer', id, 'kept the built-in one:', e && e.message || e)); } };
   if (THREE.GLTFLoader) go(); else { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'; sc.onload = go; sc.onerror = () => console.warn('custom racers: the GLB loader could not load, kept the built-in racers'); document.head.appendChild(sc); } }
 loadCustomDrivers();
 // ---------------- coins on the track (one instanced mesh; course data in feat.coins) ----------------
@@ -271,6 +306,141 @@ function coinHud(pop) { const n = kart.coins || 0, e = el('coinN'); e.textConten
 function coinBurst(x, y, z, n) { for (let i = 0; i < n; i++) emit(sparks, x, y, z, (Math.random() - 0.5) * 5, 2 + Math.random() * 4, (Math.random() - 0.5) * 5, 0.5, COINC); }
 const COINC = new THREE.Color(0xffd23a);
 const ORD = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'), RANKC = ['#ffd23a', '#e8eef6', '#ffa05a', '#bfe6ff', '#a6d8ff', '#8cc4ff', '#7aaef0', '#6f98e0'];
+// ---------------- items (round 50; dinosaur look round 53): this page is the race host. items.js decides every outcome (ITEMS.step,
+// fixed 60 Hz, seeded RNG); here the state is drawn (pooled instanced meshes, one draw call per item type in view), heard (sounds made
+// in code) and shown (two slots top-left, callouts at the top), and the ITEM button / X / L / ZL become "button held" per tick.
+// Item ids are round 50's: glove = Ptero-Punch, title = Meteor, supply = Nest Drop (state fx 'crate'), nitro = Lava Nitro, donut =
+// Tar Pit, cloak = Camo Scales, charge = Stampede, gong = Crest Call, tumble = Boulder, boxes = prize eggs ----------------
+const IA = buildItemArt(THREE, canvasTex);
+let IST = null, IRNG = null; const IKARTS = [], IINPUT = [false];
+const IO = new THREE.Object3D(); IO.rotation.order = 'YXZ';
+// col: the pool has a colour per instance (made here at full size: r128's setColorAt would size it from count, which starts at 0)
+function imesh(art, max, col) { const m = new THREE.InstancedMesh(art.geo, art.mat, max); if (col) m.instanceColor = new THREE.BufferAttribute(new Float32Array(max * 3).fill(1), 3); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false; m.userData.max = max; scene.add(m); return m; }
+// 12 item types, as round 50 (box, glove, title, flame, donut, tumble, crate, can, gong, ring, aura, shimmer): the rocket flame and the
+// gong are gone (the Meteor carries its own flame tail; Crest Call is rings only), the pterodactyl's wings and the tar barrel took their places
+const IM = { box: null, glove: imesh(IA.glove, 16, true), wing: imesh(IA.wing, 32, true), title: imesh(IA.title, 2), donut: imesh(IA.donut, 18), barrel: imesh(IA.barrel, 8), tumble: imesh(IA.tumble, 16), crate: imesh(IA.crate, 4), can: imesh(IA.can, 6), ring: imesh(IA.ring, 14, true), aura: imesh(IA.aura, 4), leaf: imesh(IA.leaf, 24) };
+const RINGC = new THREE.Color(), CANS = Array.from({ length: 6 }, () => ({ t: 9, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0 }));
+// Camo Scales: see-through copies of the racer materials with the leafy green-and-fern camouflage (itemart.js camoMaterial)
+const camoMat = (M, skin) => camoMaterial(new M(Object.assign({ vertexColors: true, transparent: true, opacity: 0.5, depthWrite: false }, skin ? { skinning: true } : {})));
+const CLOAK_MAT = { lit: camoMat(THREE.MeshLambertMaterial), flat: camoMat(THREE.MeshBasicMaterial), litS: camoMat(THREE.MeshLambertMaterial, true), flatS: camoMat(THREE.MeshBasicMaterial, true) };
+const CLOAK_OF = new Map([[RIVAL_MAT.lit, CLOAK_MAT.lit], [RIVAL_MAT.flat, CLOAK_MAT.flat], [RIVAL_MAT.litS, CLOAK_MAT.litS], [RIVAL_MAT.flatS, CLOAK_MAT.flatS]]);
+const CLOAK_CLONES = new Map(), CLOAK_LIST = [CLOAK_MAT.lit, CLOAK_MAT.flat, CLOAK_MAT.litS, CLOAK_MAT.flatS]; // the player's own racer materials, a camouflaged see-through copy of each made once and reused (the list: every camouflage material, for the shimmer)
+const IFX = { flashT: 0, punch: 0, warnT: 0, warnCallT: 0, titleCallT: 0, shown: ['', ''], rollShown: ['', ''], btnShown: '', icons: {}, lava: new Float32Array(8), nest: new Uint8Array(8), camoN: 0 };
+// the pterodactyl flying off after its bop (or after it was blocked or burst): it is never hurt, it just leaves
+const FLY = Array.from({ length: 4 }, () => ({ t: 9, x: 0, y: 0, z: 0, a: 0, sd: 1 }));
+function flyOff(x, y, z, a) { let f = FLY[0]; for (const q of FLY) if (q.t > f.t) f = q; f.t = 0; f.x = x; f.y = y; f.z = z; f.a = a; f.sd = Math.random() < 0.5 ? -1 : 1; }
+function itemsReset() { IST = ITEMS.create(track, 1 + rivals.length, { cpu: [DEMO, ...rivals.map(() => true)], laps: LAPS }); IRNG = ITEMS.rng((Math.random() * 4294967296) >>> 0);
+  if (!IM.box) IM.box = imesh(IA.box, IST.boxes.length); for (const c of CANS) c.t = 9; for (const f of FLY) f.t = 9; IFX.lava.fill(0); IFX.nest.fill(0); IFX.flashT = 0; IFX.punch = 0; IFX.shown = ['', '']; IFX.btnShown = ''; syncIKarts(); }
+function syncIKarts() { IKARTS[0] = kart; for (let n = 0; n < rivals.length; n++) IKARTS[n + 1] = rivals[n].k; IKARTS.length = rivals.length + 1; }
+function itemTick(inp) { if (!IST || !(state.phase === 'race' || state.phase === 'results')) return; syncIKarts(); IINPUT[0] = !!inp.item;
+  for (const e of ITEMS.step(IST, IKARTS, track, T.dt, IRNG, IINPUT)) itemEvent(e); }
+const nearP = (x, z, d) => (x - kart.x) * (x - kart.x) + (z - kart.z) * (z - kart.z) < d * d;
+function confetti(x, y, z, n, cols) { for (let i = 0; i < n; i++) emit(sparks, x, y, z, (Math.random() - 0.5) * 8, 2 + Math.random() * 5, (Math.random() - 0.5) * 8, 0.5 + Math.random() * 0.3, cols[i % cols.length]); }
+function puffAt(x, y, z, n, c) { for (let i = 0; i < n; i++) emit(smoke, x + (Math.random() - 0.5), y + 0.3, z + (Math.random() - 0.5), (Math.random() - 0.5) * 5, 1 + Math.random() * 3, (Math.random() - 0.5) * 5, 0.45 + Math.random() * 0.3, c || PUFFC); }
+function dustRing(x, y, z, n, v) { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random() * 0.3; emit(smoke, x + Math.cos(a) * 1.2, y + 0.3, z + Math.sin(a) * 1.2, Math.cos(a) * v, 0.6 + Math.random(), Math.sin(a) * v, 0.6 + Math.random() * 0.3, DUSTC); } } // a ring of dust rolling outwards
+const C3 = h => new THREE.Color(h);
+const BOXC = [C3(0xffd23a), C3(0xe0262f), C3(0xffffff)], SHELLC = [C3(0xffe9a8), C3(0xffc21f), C3(0xe0262f), C3(0xfff6e0)], STARC = [C3(0xfff2a0), C3(0xffffff), C3(0xffc21f)], PUFFC = C3(0xf2ece4), GONGC = [C3(0xffd060), C3(0xfff2c0)],
+  DUSTC = C3(0xcdb89a), ROCKC = [C3(0xb4afa8), C3(0x86817a), C3(0xf2e6c8)], TARC = [C3(0x4a3a6a), C3(0x9a78e8), C3(0x241a33)], EMBERC = [C3(0xff8a1e), C3(0xffd23a), C3(0xff5a1a)], LEAFC = [C3(0x7fcf4a), C3(0x2f8f3a), C3(0xcfe86a)],
+  LAVAC = C3(0xff6a1e), PTW = C3(0xffffff), PTD = C3(0x3a3050);
+function slowFlash() { IFX.flashT = 0.36; IFX.punch = 1; AU.flashT = 0.5; AU.engDuckT = Math.max(AU.engDuckT || 0, 0.5); SFX.whoosh(); rumble(1, 0.8, 260); } // visual + audio only: the sim keeps its steady 60 Hz
+function itemEvent(e) {
+  const me = e.j === 0, I = ITEMS.INFO[e.id] || {};
+  if (e.type === 'box') { if (nearP(e.x, e.z, 90)) { confetti(e.x, e.y, e.z, me ? 12 : 6, BOXC); confetti(e.x, e.y + 0.2, e.z, me ? 10 : 5, SHELLC); puffAt(e.x, e.y - 0.4, e.z, 2, SHELLC[0]); } if (me) { SFX.box(); rumble(0.2, 0.4, 60); } } // the egg cracks: shell bits and confetti
+  else if (e.type === 'ready') { if (me) { SFX.ready(); const s = el('isl' + (e.slot + 1)); if (s) { s.style.transform = 'scale(1.25)'; IFX.popT = 0.14; } } }
+  else if (e.type === 'use') { const k = IKARTS[e.j];
+    if (me) { call(I.line, cssHex(RU.colors.main), 1.1, 1); SFX.item(e.id); rumble(0.5, 0.6, 120); if (e.id === 'nitro' || e.id === 'nitro3' || e.id === 'charge') { camS.kick = 1; surge = 1; } }
+    else if (e.id !== 'title' && nearP(k.x, k.z, 45)) SFX.item(e.id, 0.45);
+    if (e.id === 'nitro' || e.id === 'nitro3') { IFX.lava[e.j] = ITEMS.IT.nitro.t; // lava-orange flames and embers for this boost; the empty canister is tossed back
+      if (nearP(k.x, k.z, 120)) { const c = CANS.find(q => q.t >= 0.8) || CANS[0]; c.t = 0; c.x = k.x; c.y = k.y + 1.2; c.z = k.z; c.vx = -Math.cos(k.heading) * 6 + (Math.random() - 0.5) * 3; c.vy = 6; c.vz = -Math.sin(k.heading) * 6 + (Math.random() - 0.5) * 3; c.r = Math.random() * 6; confetti(k.x - Math.cos(k.heading) * 1.4, k.y + 0.6, k.z - Math.sin(k.heading) * 1.4, 8, EMBERC); } }
+    if (e.id === 'supply') IFX.nest[e.j] = 0;
+    if (e.id === 'cloak' && nearP(k.x, k.z, 90)) confetti(k.x, k.y + 1, k.z, 10, LEAFC);
+    if (e.id === 'charge' && nearP(k.x, k.z, 90)) dustRing(k.x, k.y, k.z, 10, 5);
+    if (e.id === 'title') { call(I.line, '#ffb02e', 1.8, 2); SFX.item('title'); IFX.titleCallT = 1.8; } } // METEOR INCOMING!, shown to everyone
+  else if (e.type === 'hit') { const k = IKARTS[e.j];
+    if (e.by != null && e.by !== e.j) RACER_ANIM.celebrate(animOf(e.by)); // round 51: your item hit someone: a short celebration (one every 4 s)
+    if (me) { SFX.hit(); camS.shake = 0.45; rumble(1, 0.9, 260); AU.engDuckT = Math.max(AU.engDuckT || 0, 0.6); if (e.coins) { SFX.coinLose(); coinHud(true); coinBurst(kart.x, kart.y + 1, kart.z, e.coins * 6); } }
+    else if (nearP(k.x, k.z, 70)) SFX.hitFar(); if (nearP(k.x, k.z, 140)) { confetti(k.x, k.y + 1.4, k.z, 14, STARC); puffAt(k.x, k.y, k.z, 6);
+      if (e.item === 'glove') flyOff(k.x, k.y + 1.3, k.z, k.heading); else if (e.item === 'donut') confetti(k.x, k.y + 0.4, k.z, 8, TARC); else if (e.item === 'tumble') { confetti(k.x, k.y + 0.8, k.z, 10, ROCKC); puffAt(k.x, k.y + 0.3, k.z, 4, DUSTC); } } // the bop: the pterodactyl flies off; a tar splat; the boulder crumbles
+    if (e.item === 'charge' && (me || e.by === 0 || nearP(k.x, k.z, 40))) slowFlash(); }
+  else if (e.type === 'block') { if (me) { call('BLOCKED!', '#ffffff', 0.8, 1); SFX.block(); } if (nearP(e.x, e.z, 90)) { puffAt(e.x, e.y + 0.5, e.z, 8); confetti(e.x, e.y + 0.5, e.z, 6, e.shield === 'donut' ? TARC : ROCKC); if (e.item === 'glove') flyOff(e.x, e.y + 1.2, e.z, IKARTS[e.j].heading); } }
+  else if (e.type === 'pop') { if (nearP(e.x, e.z, 110)) { const w = e.what; puffAt(e.x, e.y, e.z, w === 'glove' ? 3 : 7, w === 'tumble' ? DUSTC : PUFFC); confetti(e.x, e.y + 0.3, e.z, 6, w === 'donut' ? TARC : w === 'tumble' ? ROCKC : w === 'title' ? EMBERC : STARC);
+      if (w === 'glove') flyOff(e.x, e.y, e.z, Math.atan2(e.z - kart.z, e.x - kart.x)); if (nearP(e.x, e.z, 50)) SFX.pop(); } }
+  else if (e.type === 'gong') { if (me || nearP(e.x, e.z, 70)) SFX.item('gong', me ? 1 : 0.55); if (nearP(e.x, e.z, 120)) confetti(e.x, e.y + 2.5, e.z, 18, GONGC); if (me) camS.shake = 0.3; }
+  else if (e.type === 'titleHover') { if (me) { call(ITEMS.INFO.title.warn, '#ff6a6a', 1.0, 2); SFX.warn(1900); } }
+  else if (e.type === 'titleHit') { if (e.spun && e.by != null && e.by !== e.j) RACER_ANIM.celebrate(animOf(e.by)); SFX.slam(nearP(e.x, e.z, 90) ? 1 : 0.35); if (me || e.by === 0 || nearP(e.x, e.z, 80)) slowFlash(); if (nearP(e.x, e.z, 140)) { confetti(e.x, e.y + 1.5, e.z, 34, STARC); confetti(e.x, e.y + 0.8, e.z, 10, EMBERC); puffAt(e.x, e.y, e.z, 8, DUSTC); dustRing(e.x, e.y, e.z, 14, 9); } } // the Meteor lands: a dust ring and stars
+  else if (e.type === 'steal') { if (e.from === 0) { call('ITEM STOLEN!', '#c9a6ff', 1.0, 1); SFX.steal(); } if (me) SFX.steal(); }
+  else if (e.type === 'bounce') { if (nearP(e.x, e.z, 40)) { SFX.knock2(nearP(e.x, e.z, 15) ? 1 : 0.6); puffAt(e.x, e.y - 0.4, e.z, 2, DUSTC); } }
+}
+// ---- drawing the item state (pooled: nothing is created or freed per frame)
+function put(m, i, x, y, z, ry, rx, rz, s, sy, sz) { IO.position.set(x, y, z); IO.rotation.set(rx || 0, ry || 0, rz || 0); IO.scale.set(s, sy == null ? s : sy, sz == null ? s : sz); IO.updateMatrix(); m.setMatrixAt(i, IO.matrix); }
+function done(m, n) { m.count = n; m.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
+function ringAt(i, x, y, z, r, col, k) { put(IM.ring, i, x, y, z, 0, 0, 0, r, 1, r); RINGC.setHex(col).multiplyScalar(Math.max(0, k)); IM.ring.setColorAt(i, RINGC); }
+// a prize egg in its nest: stands on the road and rocks gently (a lean that leaves the nest flat on the ground)
+function eggAt(i, x, y, z, yaw, s, lx, lz) { IO.position.set(x, y, z); IO.rotation.set(0, yaw, 0); IO.scale.set(s, s, s); IO.updateMatrix(); const e = IO.matrix.elements; e[4] += lx * e[0] + lz * e[8]; e[5] += lx * e[1] + lz * e[9]; e[6] += lx * e[2] + lz * e[10]; IM.box.setMatrixAt(i, IO.matrix); }
+// a pterodactyl: the body (boxing gloves out in front) and its wing drawn twice, flapping (the right wing is the left one turned half a turn)
+const PT = { n: 0, w: 0 };
+function wingAt(x, y, z, a, bank, sd, flap, s, c, sn, col) { if (PT.w >= 32) return; const ly = 0.1 * Math.cos(bank) - sd * 0.2 * Math.sin(bank), lz = 0.1 * Math.sin(bank) + sd * 0.2 * Math.cos(bank);
+  put(IM.wing, PT.w, x + (0.04 * c - lz * sn) * s, y + ly * s, z + (0.04 * sn + lz * c) * s, -a, sd > 0 ? bank - flap : bank + Math.PI + flap, 0, s); IM.wing.setColorAt(PT.w++, col); }
+function pteroAt(x, y, z, a, bank, pitch, ph, s, col) { if (PT.n >= 16) return; const flap = 0.22 + 0.62 * Math.sin(ph * 15), c = Math.cos(a), sn = Math.sin(a);
+  put(IM.glove, PT.n, x, y, z, -a, bank, pitch, s); IM.glove.setColorAt(PT.n++, col); wingAt(x, y, z, a, bank, 1, flap, s, c, sn, col); wingAt(x, y, z, a, bank, -1, flap, s, c, sn, col); }
+function drawItems(dt, t) { if (!IST) return; const B = IST.boxes, IT = ITEMS.IT;
+  let ne = 0; for (let i = 0; i < B.length; i++) { const b = B[i], dx = b.x - kart.x, dz = b.z - kart.z; if (dx * dx + dz * dz > 48400 || b.t > 0.25) continue; // only the rows within 220 m are drawn (an egg is under 3 px tall beyond); a taken egg is away for a moment, then pops back
+    const sc = b.t > 0 ? 1 - b.t / 0.25 : 1; eggAt(ne++, b.x, b.y - IT.boxH, b.z, i * 2.4, Math.max(0.001, sc + 0.22 * Math.sin(sc * Math.PI)), Math.sin(t * 2.3 + i * 1.3) * 0.09, Math.cos(t * 1.9 + i * 2.1) * 0.07); }
+  done(IM.box, ne);
+  let nt = 0, nb = 0, nd = 0, nr = 0, nc = 0, na = 0, nl = 0, ncan = 0, nbar = 0; PT.n = 0; PT.w = 0;
+  for (const P of IST.proj) {
+    if (P.kind === 'glove') pteroAt(P.x, P.y + 0.45 + Math.sin(t * 18 + P.uid) * 0.05, P.z, P.a, Math.sin(t * 5 + P.uid) * 0.2, 0, t + P.uid, 1.3, PTW); // (drawn a little above its flight line, so it shows over the karts from the chase camera)
+    else if (P.kind === 'title' && nt < 2) { const hov = P.phase === 'hover', u = hov ? P.hoverT / IT.title.hover : 0; // flying: the flame tail streams behind and rolls; hovering: nose down, shaking, then it drops
+      put(IM.title, nt++, P.x, P.y + (hov ? Math.sin(t * 20) * 0.15 - u * u * u * 3.2 : 0), P.z, -P.a + (hov ? t * 6 : 0), hov ? 0 : t * 7, hov ? -Math.PI / 2 * Math.min(1, u * 3) : -0.08, 1.3);
+      if (hov) { const k = IKARTS[P.target]; if (nr < 14) ringAt(nr++, k.x, k.ground != null ? k.ground + 0.15 : k.y + 0.15, k.z, 5.5 - u * 2, 0xff3040, 0.6 + 0.4 * Math.sin(t * 30)); } }
+    else if (P.kind === 'tumble' && nb < 16) { const a = Math.atan2(P.dz, P.dx); put(IM.tumble, nb++, P.x, P.y + Math.abs(Math.sin(P.spin * 0.5)) * 0.14, P.z, -a, 0.42, -P.spin, 1); } }
+  for (const f of FLY) { if (f.t >= 0.9) continue; f.t += dt; const u = f.t / 0.9, c = Math.cos(f.a), sn = Math.sin(f.a), fw = 16 * f.t, sdw = f.sd * 9 * f.t * f.t; // off it goes: up, on and away to one side, none the worse
+    pteroAt(f.x + c * fw - sn * sdw, f.y + 1.5 * f.t + 9 * f.t * f.t, f.z + sn * fw + c * sdw, f.a + f.sd * u * 0.7, f.sd * u * 0.7, 0.35 * u, t * 1.3 + f.x, 1.3 * (u > 0.75 ? Math.max(0.001, (1 - u) / 0.25) : 1), PTW); }
+  for (const D of IST.traps) if (nd < 18) put(IM.donut, nd++, D.x, D.y, D.z, D.spin, 0, 0, 1 + 0.025 * Math.sin(t * 2.6 + D.uid), 1, 1 + 0.025 * Math.cos(t * 2.1 + D.uid)); // the tar glistens: a slow swell
+  let camo = 0;
+  for (let j = 0; j < IST.ks.length; j++) { const ks = IST.ks[j], k = IKARTS[j]; if (!k) continue; const c = Math.cos(k.heading), sn = Math.sin(k.heading);
+    if (ks.held && ks.slots[0]) { const hb = IT.hold.back, hx = k.x - c * hb, hz = k.z - sn * hb, wob = Math.sin(t * 14 + j) * 0.12; if (ks.slots[0].id === 'donut') { if (nbar < 8) put(IM.barrel, nbar++, hx, k.y + 0.02 + Math.abs(wob) * 0.6, hz, -k.heading + wob, wob * 0.8, wob * 0.5, 0.95); } else if (nb < 16) put(IM.tumble, nb++, hx, k.y + 0.7, hz, -k.heading, 0.42, -t * 6, 0.85); }
+    if (ks.armor > 0 && na < 4) { put(IM.aura, na++, k.x, k.y + 0.8, k.z, -k.heading, Math.sin(t * 47 + j) * 0.035, Math.sin(t * 23 + j) * 0.05, 1 + 0.06 * Math.sin(t * 31)); // Stampede: the skull batters ahead, dust at the wheels
+      if (nearP(k.x, k.z, 120) && Math.random() < 0.7) { const sd = Math.random() < 0.5 ? -0.8 : 0.8; emitRGB(smoke, k.x - c * 1.3 - sn * sd, k.y + 0.25, k.z - sn * 1.3 + c * sd, -c * 3 + (Math.random() - 0.5) * 3, 1 + Math.random() * 2, -sn * 3 + (Math.random() - 0.5) * 3, 0.5 + Math.random() * 0.3, DUSTC.r, DUSTC.g, DUSTC.b); } }
+    if (ks.ghost > 0) { camo++; for (let q = 0; q < 6 && nl < 24; q++) { const a = t * 3.4 + q * 1.047 + j, r = 1.3 + 0.25 * Math.sin(t * 2 + q), fade = Math.min(1, ks.ghost / 0.4); // Camo Scales: a few leaves swirl round the kart
+        put(IM.leaf, nl++, k.x + Math.cos(a) * r, k.y + 0.4 + q * 0.27 + 0.15 * Math.sin(t * 4 + q * 2), k.z + Math.sin(a) * r, -a + 1.2, t * 5 + q, Math.sin(t * 3 + q) * 0.8, 1.15 * fade); } }
+    if (IFX.lava[j] > 0) { IFX.lava[j] -= dt; if (nearP(k.x, k.z, 120) && k.boostT > 0) for (let q = 0; q < 2; q++) { const e = EMBERC[(Math.random() * 3) | 0]; emitRGB(sparks, k.x - c * 1.5 + (Math.random() - 0.5) * 0.5, k.y + 0.55, k.z - sn * 1.5 + (Math.random() - 0.5) * 0.5, -c * 5 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 3.5, -sn * 5 + (Math.random() - 0.5) * 4, 0.35 + Math.random() * 0.35, e.r, e.g, e.b); } } } // Lava Nitro: ember sparks
+  if (camo || IFX.camoN) { const op = 0.5 + 0.1 * Math.sin(t * 11); for (let q = 0; q < CLOAK_LIST.length; q++) CLOAK_LIST[q].opacity = op; IFX.camoN = camo; } // the camouflage shimmers
+  for (const f of IST.fx) { const u = Math.min(1, f.t / f.dur);
+    if (f.kind === 'gong') { for (let q = 0; q < 3 && nr < 14; q++) { const v = Math.min(1, Math.max(0, u * 1.45 - q * 0.2)); if (v <= 0) continue; const e = 1 - (1 - v) ** 3; ringAt(nr++, f.x, f.y + 0.5 + q * 0.45, f.z, 0.5 + (IT.gong.r - q * 2.6) * e, q === 0 ? 0xffd060 : q === 1 ? 0xfff0b0 : 0xff9a5a, (1 - v) * (1 - q * 0.2)); } } // Crest Call: sound rings spreading from the kart (the outer one is the 12 m reach)
+    else if (f.kind === 'crate') { const k = IKARTS[f.j], c = Math.cos(k.heading), sn = Math.sin(k.heading); // Nest Drop: a pterodactyl (a dark shape high up) lets the egg go; it floats down on its parachute and cracks open over the kart
+      if (nc < 4) put(IM.crate, nc++, k.x, k.y + 1.3 + 7 * (1 - u) ** 1.6, k.z, -k.heading + u * 1.5, Math.sin(f.t * 8) * 0.12 * (1 - u), 0, Math.max(0.001, u > 0.86 ? (1 - u) / 0.14 : 1));
+      if (u < 0.85 && nearP(k.x, k.z, 150)) pteroAt(k.x + c * (2 + 60 * u), k.y + 7.5 + 3 * u, k.z + sn * (2 + 60 * u), k.heading, 0, 0.12, t + f.j, 1.7, PTD);
+      if (u > 0.84 && !IFX.nest[f.j]) { IFX.nest[f.j] = 1; if (nearP(k.x, k.z, 120)) { confetti(k.x, k.y + 2.2, k.z, 18, SHELLC); confetti(k.x, k.y + 2.2, k.z, 8, BOXC); puffAt(k.x, k.y + 1.8, k.z, 4, SHELLC[0]); if (f.j === 0 || nearP(k.x, k.z, 40)) SFX.crack(f.j === 0 ? 1 : 0.5); } } }
+    else if (f.kind === 'slam') { if (nr < 14) ringAt(nr++, f.x, f.y + 0.3, f.z, 1 + 9 * u, 0xe8c090, 1 - u); if (nr < 14 && u < 0.6) ringAt(nr++, f.x, f.y + 0.5, f.z, 1 + 5 * u / 0.6, 0xffd060, 1 - u / 0.6); } }
+  for (const c of CANS) { if (c.t >= 0.8) continue; c.t += dt; c.vy -= 18 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; if (ncan < 6) put(IM.can, ncan++, c.x, c.y, c.z, c.r, c.t * 9, c.t * 7, c.t > 0.65 ? Math.max(0.001, (0.8 - c.t) / 0.15) : 1.15); }
+  done(IM.glove, PT.n); done(IM.wing, PT.w); done(IM.title, nt); done(IM.tumble, nb); done(IM.donut, nd); done(IM.barrel, nbar); done(IM.ring, nr); done(IM.crate, nc); done(IM.can, ncan); done(IM.aura, na); done(IM.leaf, nl); }
+function itemDrawCalls() { let n = 0; for (const k in IM) if (IM[k] && IM[k].visible && IM[k].count > 0) n++; return n; } // one draw call per item type in use (instanced, no shadows)
+// a racer using Camo Scales turns into see-through leafy camouflage; a racer that was hit flashes while it is invincible
+function setCloak(model, on, own) { if (!model || !!model.userData.cloaked === on) return; model.userData.cloaked = on;
+  model.traverse(o => { if (!o.isMesh || o.userData.keep) return; if (on) { o.userData.mat0 = o.material;
+      if (own) { const one = m => { let c = CLOAK_CLONES.get(m); if (!c) { c = m.clone(); c.transparent = true; c.opacity = 0.5; c.depthWrite = false; camoMaterial(c); CLOAK_CLONES.set(m, c); CLOAK_LIST.push(c); } return c; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }
+      else o.material = CLOAK_OF.get(o.material) || CLOAK_MAT.lit; }
+    else if (o.userData.mat0) { o.material = o.userData.mat0; o.userData.mat0 = null; } }); }
+const LOOK = { ghost: false, flash: false }; // reused every call (nothing allocated per frame)
+function kartItemLook(j) { const ks = IST && IST.ks[j], k = IKARTS[j]; LOOK.ghost = !!ks && ks.ghost > 0; LOOK.flash = !!ks && ks.inv > 0 && !!k && k.spinT <= 0 && Math.floor(worldT * 16) % 2 === 1; return LOOK; }
+function spinAngle(k, legacy) { return k.spinDur ? (1 - Math.max(0, k.spinT) / k.spinDur) * Math.PI * 6 : legacy; } // an item hit: three full turns that end facing forward
+const boostCol = (tier) => IFX.lava[0] > 0 ? LAVAC : TIERC[Math.max(1, tier)]; // the player's boost flames: lava orange-red on a Lava Nitro, the tier colour otherwise
+// ---- HUD: two slots (roulette, then the item; Triple Lava Nitro shows its charges), the ITEM button shows what it will fire, warnings at the top
+function iconOf(id, px) { const key = id + px; let c = IFX.icons[key]; if (!c) { c = document.createElement('canvas'); c.width = px; c.height = px; const g = c.getContext && c.getContext('2d'); if (g) drawItemIcon(g, id, px); IFX.icons[key] = c; } return c; }
+function paintSlot(cv, id, px) { const g = cv && cv.getContext && cv.getContext('2d'); if (!g) return; g.clearRect(0, 0, px, px); if (id) g.drawImage(iconOf(id, px), 0, 0); }
+function itemHud(dt) { const show = !!IST && (state.phase === 'race' || state.phase === 'count') && !SEL.open, box = el('islots'); if (box._on !== show) { box._on = show; box.style.display = show ? 'flex' : 'none'; } if (!show) return;
+  const ks = IST.ks[0];
+  for (let q = 0; q < 2; q++) { const sl = ks.slots[q], rolling = sl && sl.roll > 0, id = !sl ? '' : rolling ? ITEMS.IDS[(Math.floor(worldT * 14) + q * 4) % ITEMS.IDS.length] : sl.id;
+    if (IFX.shown[q] !== id) { if (rolling && q === 0 && IFX.shown[q]) SFX.tick(); IFX.shown[q] = id; paintSlot(el(q ? 'ic2' : 'ic1'), id, q ? 72 : 100); } }
+  const s0 = ks.slots[0], n = s0 && s0.id === 'nitro3' && s0.roll <= 0 ? 'x' + s0.n : ''; if (el('in1').textContent !== n) el('in1').textContent = n;
+  const held = !!ks.held, s1 = el('isl1'); if (s1._held !== held) { s1._held = held; if (s1.classList) s1.classList.toggle('held', held); }
+  if (IFX.popT > 0 && (IFX.popT -= dt) <= 0) { el('isl1').style.transform = 'scale(1)'; el('isl2').style.transform = 'scale(1)'; }
+  const bid = s0 && s0.roll <= 0 ? s0.id : ''; if (IFX.btnShown !== bid) { IFX.btnShown = bid; paintSlot(el('icB'), bid, 72); const b = el('bItem'); if (b.classList) b.classList.toggle('ready', !!bid); }
+  // a Ptero-Punch homing on you: a rising beep (faster and higher as it closes) and PTERO-PUNCH INCOMING! at the top; a Meteor on its way to you, the same, faster: METEOR ON YOU!
+  let gap = 1e9, title = false; for (const P of IST.proj) { if (P.kind === 'glove' && P.target === 0) gap = Math.min(gap, IST.prog[0] - P.prog); if (P.kind === 'title' && P.target === 0 && (P.phase === 'hover' || IST.prog[0] - P.prog < 150)) { title = true; gap = Math.min(gap, P.phase === 'hover' ? 0 : IST.prog[0] - P.prog); } }
+  if (gap < 70 && state.phase === 'race') { const u = Math.max(0, Math.min(1, gap / 70)); IFX.warnT -= dt; if (IFX.warnT <= 0) { SFX.warn(1900 - 900 * u); IFX.warnT = (title ? 0.05 : 0.08) + 0.4 * u; }
+    IFX.warnCallT -= dt; if (IFX.warnCallT <= 0) { call(title ? ITEMS.INFO.title.warn : ITEMS.INFO.glove.warn, '#ff6a6a', 0.6, 1); IFX.warnCallT = 0.5; } } else { IFX.warnT = 0; IFX.warnCallT = 0; } }
 kartRoot.traverse(o => { if (o.isMesh) o.castShadow = true; });
 // glider: an original parafoil wing that pops open over the kart for the glide (in the racer's colours)
 const glider = new THREE.Group(); kartBody.add(glider); glider.position.set(-0.3, 2.9, 0); glider.visible = false;
@@ -286,10 +456,10 @@ function makeFlames() { flames.length = 0;
   for (const e of RU.exhausts) { const f = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.9, 8), new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); f.geometry.translate(0, 0.45, 0); f.rotation.z = Math.PI / 2; f.position.set(e[0], e[1], e[2]); f.visible = false; f.userData.keep = true; RU.kart.add(f); flames.push(f); } }
 makeFlames();
 // the player picks another racer: the old kart is freed, the new one gets its flames, wheels, head turn and glider colours, and the
-// rival grid is rebuilt around it (Haymaker takes the freed slot)
+// rival grid is rebuilt around it (Jawbreaker takes the freed slot)
 function setPlayerRacer(id) { if (RACER_IDS.indexOf(id) < 0) id = DEFAULT_RACER; if (id === PLAYER_ID) return;
-  PLAYER_ID = id; disposeRacer(RACER); RACER = buildRacer(id, THREE); kartBody.add(RACER); RACER.traverse(o => { if (o.isMesh) o.castShadow = true; });
-  RU = RACER.userData; driver = RU.driver; headG = RU.head; wheels = RU.wheels; steerWheel = RU.steer; KC.trim = RU.colors.trim; KC.suit = RU.colors.main;
+  PLAYER_ID = id; for (const c of CLOAK_CLONES.values()) c.dispose(); CLOAK_CLONES.clear(); CLOAK_LIST.length = 4; disposeRacer(RACER); RACER = buildRacer(id, THREE); kartBody.add(RACER); RACER.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  RU = RACER.userData; driver = RU.driver; headG = RU.head; wheels = RU.wheels; steerWheel = RU.steer; PA = RACER_ANIM.create(RACER); KC.trim = RU.colors.trim; KC.suit = RU.colors.main;
   for (const s of gliderSegs) s.material.color.setHex(s.userData.trim ? KC.trim : KC.suit);
   makeFlames(); syncRivals(); resetRivals(); applyCustomAll(); }
 // blob shadow
@@ -337,7 +507,7 @@ const TIERC = [new THREE.Color(0xfff0c0), new THREE.Color(0x3fb4ff), new THREE.C
 
 // ---------------- audio (procedural) ----------------
 const AU = { ctx: null };
-// ---------------- music: "Knockout Cove" (original, round 48). Haymaker's fight-night strut: funk brass in Bb, 124 BPM, 16 bars (31.0 s).
+// ---------------- music: "Knockout Cove" (original, round 48). The champ's fight-night strut: funk brass in Bb, 124 BPM, 16 bars (31.0 s).
 // Bars 1-8 the strut (Bb7 vamp with an Eb7 answer and an F7 lift), bars 9-16 the title-fight chorus (Eb F Gm Bb, Eb F Bb, then a
 // stop-time F7 turnaround with a tom fill back into bar 1). Brass-section stabs, a trumpet-style lead (its hook drops a third and
 // climbs back), funky octave bass, kick / snare / clap / hats / crash. Rendered in plain JS half a bar per slice into four linear stems
@@ -471,6 +641,19 @@ function noiseHit(dur, f0, f1, vol, type) {
   const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(AU.master); s.start(t); s.stop(t + dur + 0.05);
 }
+// round 53 (dinosaur item sounds): a tone that follows a list of [seconds, Hz] points (screeches, whistles, horn notes), through an
+// optional lowpass, with its own attack; and a noise burst that can start later and ring (Q)
+function glide(pts, dur, type, vol, when, lp, atk) {
+  const ctx = AU.ctx; if (!ctx) return; const t = ctx.currentTime + (when || 0), o = ctx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(pts[0][1], t); for (let i = 1; i < pts.length; i++) o.frequency.linearRampToValueAtTime(pts[i][1], t + pts[i][0]);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (atk || 0.012)); g.gain.setValueAtTime(vol, t + dur * 0.62); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.8; o.connect(f); f.connect(g); } else o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + 0.05);
+}
+function noiseAt(when, dur, f0, f1, vol, type, q) {
+  const ctx = AU.ctx; if (!ctx) return; const t = ctx.currentTime + (when || 0);
+  const s = ctx.createBufferSource(); s.buffer = AU.noise; const f = ctx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); f.Q.value = q || 1.2;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(AU.master); s.start(t, (when || 0) % 1); s.stop(t + dur + 0.05);
+}
 // the fight bell (round 48): a small ring bell, struck twice at GO. Rendered once in plain JS: inharmonic partials of a dome bell
 // (ratios 1, 2.32, 2.76, 4.07, 5.4, 6.95) on Bb5, the music's key, a detuned twin of the fundamental for the shimmer, a 4 ms strike click
 function bellBuffer(ctx) { if (AU.bellBuf) return AU.bellBuf; const sr = ctx.sampleRate, n = Math.round(sr * 2.2), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0), f0 = 932.33;
@@ -503,15 +686,45 @@ const SFX = {
   land() { tone(90, 0.16, 'sine', 0.4, 45); noiseHit(0.12, 600, 200, 0.25, 'lowpass'); },
   pop() { noiseHit(0.5, 3000, 300, 0.12, 'lowpass'); },
   finalLap() { [466.16, 587.33, 698.46, 932.33].forEach((f, i) => tone(f, i === 3 ? 0.55 : 0.16, 'triangle', 0.2, null, i * 0.11)); noiseHit(0.4, 900, 5200, 0.16, 'bandpass'); }, // Bb D F Bb rising, last note held (the music's key)
+  // ---- items (round 50; dinosaur sounds round 53): one sound per item, made in code like the rest, at round 50's levels
+  stab(fs, dur, type, vol, when) { for (const f of fs) tone(f, dur, type, vol / Math.sqrt(fs.length), null, when || 0); },
+  item(id, v) { v = v == null ? 1 : v; const S2 = SFX;
+    if (id === 'glove') { glide([[0, 950], [0.07, 2350], [0.2, 2050], [0.34, 1250]], 0.36, 'sawtooth', 0.037 * v, 0, 3800); glide([[0, 1010], [0.07, 2480], [0.2, 2150], [0.34, 1300]], 0.36, 'square', 0.017 * v, 0, 3800);       // Ptero-Punch: a pterodactyl screech (two rough voices, up and falling)...
+      noiseAt(0.02, 0.2, 380, 1500, 0.2 * v, 'bandpass'); noiseAt(0.2, 0.26, 340, 1300, 0.17 * v, 'bandpass'); }                                                                                                             // ...and two wing whooshes
+    else if (id === 'title') { glide([[0, 2600], [0.5, 1500], [1.1, 520]], 1.15, 'sine', 0.04 * v, 0, 0, 0.05); glide([[0, 2650], [0.5, 1535], [1.1, 536]], 1.15, 'triangle', 0.015 * v, 0, 0, 0.05);                         // Meteor: a long falling whistle...
+      tone(70, 0.7, 'sine', 0.38 * v, 42); noiseAt(0, 1.0, 260, 1300, 0.18 * v, 'lowpass'); }                                                                                                                                // ...over a low rumble (the deep thud is the landing: SFX.slam)
+    else if (id === 'supply') { glide([[0, 1250], [0.06, 1900], [0.16, 1450]], 0.18, 'sawtooth', 0.075 * v, 0, 3500); noiseAt(0.04, 0.5, 1100, 320, 0.26 * v, 'lowpass'); S2.stab([523.3, 659.3], 0.1, 'triangle', 0.17 * v, 0.2); } // Nest Drop: a squawk overhead and the parachute's flutter (the egg cracks when it opens: SFX.crack)
+    else if (id === 'nitro' || id === 'nitro3') { noiseAt(0, 0.7, 520, 3900, 0.29 * v, 'bandpass'); tone(110, 0.34, 'sawtooth', 0.1 * v, 250);                                                                              // Lava Nitro: the boost whoosh...
+      for (const [w, f0, f1] of [[0, 190, 430], [0.07, 250, 540], [0.15, 170, 400], [0.22, 290, 620], [0.3, 210, 480], [0.39, 260, 560]]) tone(f0, 0.07, 'sine', 0.13 * v, f1, w); }                                           // ...over bubbling lava (quick rising bloops)
+    else if (id === 'donut') { noiseAt(0, 0.22, 1200, 220, 0.3 * v, 'lowpass', 5); tone(170, 0.2, 'sine', 0.11 * v, 70); noiseAt(0.12, 0.14, 900, 280, 0.4 * v, 'bandpass', 4); tone(360, 0.1, 'sine', 0.16 * v, 140, 0.13); } // Tar Pit: a wet squelch and a glorp
+    else if (id === 'cloak') { for (const [w, f] of [[0, 6200], [0.05, 7600], [0.11, 5200], [0.17, 8200], [0.25, 6000], [0.33, 7000]]) noiseAt(w, 0.075, f, f * 0.7, 0.19 * v, 'bandpass', 1.5); tone(1320, 0.4, 'sine', 0.1 * v, 780); } // Camo Scales: a leaf rustle, a soft falling shimmer
+    else if (id === 'charge') { S2.stab([55, 82.4, 110], 0.42, 'sawtooth', 0.25 * v); noiseAt(0, 1.0, 320, 90, 0.36 * v, 'lowpass');                                                                                          // Stampede: a thundering rumble...
+      for (let i = 0; i < 9; i++) { const w = Math.floor(i / 3) * 0.27 + (i % 3) * 0.075; tone(124 - (i % 3) * 14, 0.09, 'sine', (0.25 - i * 0.017) * v, 48, w); noiseAt(w, 0.04, 900, 300, 0.085 * v, 'lowpass'); } }           // ...with galloping hoofbeats (three triplets)
+    else if (id === 'gong') { for (const [f, d, w, a] of [[116.5, 0.3, 0, 0.26], [174.6, 0.78, 0.27, 0.28]]) { glide([[0, f * 0.93], [0.06, f], [d, f * 0.985]], d, 'sawtooth', a * v, w, f * 5, 0.045); glide([[0, f * 0.936], [0.06, f * 1.006], [d, f * 0.99]], d, 'sawtooth', a * 0.6 * v, w, f * 5, 0.045); glide([[0, f * 2], [d, f * 2]], d, 'triangle', a * 0.3 * v, w, 0, 0.06); } // Crest Call: a deep two-note horn honk (Bb2 up to F3, the music's key)
+      noiseAt(0, 0.16, 900, 500, 0.08 * v, 'bandpass'); }
+    else if (id === 'tumble') { tone(170, 0.09, 'triangle', 0.24 * v, 80); noiseAt(0, 0.03, 2000, 800, 0.16 * v, 'bandpass'); for (let i = 0; i < 6; i++) { noiseAt(0.03 + i * 0.13, 0.19, 420 - i * 20, 150, (0.6 - i * 0.07) * v, 'lowpass', 2.5); if (i % 2) tone(430 - i * 30, 0.035, 'triangle', (0.1 - i * 0.012) * v, 200, 0.05 + i * 0.13); } } }, // Boulder: a knock as it sets off, then a lumpy rolling rumble
+  knock2(v) { const f = 280 + Math.random() * 70; tone(f, 0.06, 'triangle', 0.075 * v, f * 0.48); noiseAt(0, 0.02, 2200, 900, 0.07 * v, 'bandpass'); },                                                                         // the Boulder knocks off a wall
+  crack(v, when) { const w = when || 0; noiseAt(w, 0.018, 5200, 3000, 0.2 * v, 'highpass'); noiseAt(w + 0.035, 0.03, 4200, 2200, 0.2 * v, 'bandpass', 2); tone(1500, 0.035, 'square', 0.07 * v, 700, w + 0.005); },          // an eggshell cracks
+  box() { SFX.crack(0.52); tone(1046.5, 0.06, 'square', 0.1, null, 0.05); tone(1568, 0.1, 'square', 0.09, null, 0.1); },                                                                                                     // a prize egg cracks open: the crack, then the two-note ping
+  tick() { tone(2200, 0.025, 'square', 0.03); },                                                                                       // roulette
+  ready() { tone(1318.5, 0.08, 'triangle', 0.18); tone(1975.5, 0.14, 'triangle', 0.16, null, 0.06); },
+  hit() { tone(170, 0.26, 'square', 0.3, 55); noiseHit(0.32, 1400, 200, 0.42, 'lowpass'); tone(1760, 0.08, 'triangle', 0.1, null, 0.2); tone(2349.3, 0.1, 'triangle', 0.08, null, 0.28); }, // crunch + cartoon stars
+  hitFar() { tone(150, 0.16, 'square', 0.1, 70); noiseHit(0.18, 1200, 300, 0.12, 'lowpass'); },
+  block() { tone(1200, 0.07, 'square', 0.18, 700); noiseHit(0.12, 4000, 1500, 0.22, 'bandpass'); },
+  pop() { noiseHit(0.18, 2500, 400, 0.16, 'bandpass'); tone(520, 0.08, 'sine', 0.08, 260); },
+  warn(f) { tone(f, 0.06, 'square', 0.11); },                                                                                         // a Ptero-Punch or a Meteor homing in: rising beeps
+  slam(v) { tone(80, 0.9, 'sine', 0.5 * v, 32); noiseHit(0.7, 1200, 120, 0.5 * v, 'lowpass'); },
+  whoosh() { noiseHit(0.55, 300, 3200, 0.26, 'bandpass'); noiseHit(0.5, 4000, 400, 0.16, 'bandpass'); tone(110, 0.5, 'sine', 0.25, 55); }, // the slow-mo flash (sound only)
+  steal() { tone(987.8, 0.08, 'triangle', 0.14); tone(740, 0.1, 'triangle', 0.12, null, 0.08); tone(1318.5, 0.12, 'triangle', 0.12, null, 0.18); },
   bell() { const ctx = AU.ctx; if (!ctx || !AU.master) return; const b = bellBuffer(ctx); for (const [d, v] of [[0, 0.42], [0.3, 0.36]]) { const src = ctx.createBufferSource(); src.buffer = b; const g = ctx.createGain(); g.gain.value = v; src.connect(g); g.connect(AU.master); src.start(ctx.currentTime + d); } }, // two strikes, 0.3 s apart
 };
 
 // ---------------- input ----------------
 const keys = {};
 let lastDevice = 'keys', autoGas = false;
-addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); lastDevice = 'keys'; audioInit(); if (SEL.open) { if (!e.repeat || /Arrow/.test(e.code)) selKey(e.code); return; } keys[e.code] = true; if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); if (e.code === 'Enter' && state.phase === 'title') titleGo(); if (e.code === 'Enter' && state.phase === 'results') startRace(); if (e.code === 'Digit9') setDemo(!DEMO); if (e.code === 'Digit7') stripRun('entry'); if (e.code === 'Digit6') stripRun('exit'); if (e.code === 'Digit5') stripRun('hold'); if (e.code === 'Digit4') tourRun(); if (e.code === 'Digit3') tourRun(24, 0.6); if (e.code === 'Digit2') tourRun(24, 0.45, WORLD.CAVE0 - 60); if (e.code === 'Digit8') { state.ts = state.ts === 1 ? 0.25 : state.ts === 0.25 ? 0.1 : 1; call('x' + state.ts, '#bff', 0.6); } if (e.code === 'Digit0') { DEBUG = !DEBUG; el('dbg').style.display = DEBUG ? 'block' : 'none'; } });
+addEventListener('keydown', e => { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault(); lastDevice = 'keys'; audioInit(); if (SEL.open) { if (!e.repeat || /Arrow/.test(e.code)) selKey(e.code); return; } keys[e.code] = true; if (e.code === 'KeyX' && !e.repeat) touchState.itemTap = true; if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); if (e.code === 'Enter' && state.phase === 'title') titleGo(); if (e.code === 'Enter' && state.phase === 'results') startRace(); if (e.code === 'Digit9') setDemo(!DEMO); if (e.code === 'Digit7') stripRun('entry'); if (e.code === 'Digit6') stripRun('exit'); if (e.code === 'Digit5') stripRun('hold'); if (e.code === 'Digit4') tourRun(); if (e.code === 'Digit3') tourRun(24, 0.6); if (e.code === 'Digit2') tourRun(24, 0.45, WORLD.CAVE0 - 60); if (e.code === 'Digit8') { state.ts = state.ts === 1 ? 0.25 : state.ts === 0.25 ? 0.1 : 1; call('x' + state.ts, '#bff', 0.6); } if (e.code === 'Digit0') { DEBUG = !DEBUG; el('dbg').style.display = DEBUG ? 'block' : 'none'; } });
 addEventListener('keyup', e => { keys[e.code] = false; });
-const touchState = { steer: 0, drift: false, brake: false, sid: null, x0: 0 };
+const touchState = { steer: 0, drift: false, brake: false, sid: null, x0: 0, item: false, itemTap: false };
 const touchEl = document.getElementById('touch'), knob = document.getElementById('knob');
 function showTouch() { touchEl.style.display = 'block'; }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { lastDevice = 'touch'; showTouch(); if (!autoGasSet) { autoGas = true; updAutoGasBtn(); } } audioInit(); }, true);
@@ -523,22 +736,24 @@ const endSteer = e => { if (e.pointerId !== touchState.sid) return; touchState.s
 steerZone.addEventListener('pointerup', endSteer); steerZone.addEventListener('pointercancel', endSteer);
 function holdBtn(el, prop) { el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); touchState[prop] = true; el.classList.add('on'); }); const up = () => { touchState[prop] = false; el.classList.remove('on'); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
 holdBtn(document.getElementById('bDrift'), 'drift'); holdBtn(document.getElementById('bBrake'), 'brake');
+{ const bi = document.getElementById('bItem'); bi.addEventListener('pointerdown', e => { e.preventDefault(); if (bi.setPointerCapture) bi.setPointerCapture(e.pointerId); touchState.item = true; touchState.itemTap = true; if (bi.classList) bi.classList.add('on'); }); // tap = use (a Donut drops behind; Glove, Tumbleweed, Title Shot fly ahead); hold = keep a Donut / Tumbleweed behind you, release = drop / fire
+  const up = () => { touchState.item = false; if (bi.classList) bi.classList.remove('on'); }; bi.addEventListener('pointerup', up); bi.addEventListener('pointercancel', up); }
 function readInput() {
   let steer = 0, accel = false, brake = false, drift = false, analog = false;
   const kl = keys.ArrowLeft || keys.KeyA, kr = keys.ArrowRight || keys.KeyD;
   steer = (kr ? 1 : 0) - (kl ? 1 : 0);
-  accel = keys.ArrowUp || keys.KeyW || keys.KeyX && false; brake = keys.ArrowDown || keys.KeyS; drift = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyC;
+  accel = keys.ArrowUp || keys.KeyW || keys.KeyX && false; brake = keys.ArrowDown || keys.KeyS; drift = keys.Space || keys.ShiftLeft || keys.ShiftRight || keys.KeyC; let item = !!keys.KeyX || touchState.item || touchState.itemTap; touchState.itemTap = false;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let fastCharge; for (const gp of pads) { if (!gp) continue; const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0; const b = i => gp.buttons[i] && gp.buttons[i].pressed;
     const dl = b(14), dr = b(15); let a = Math.abs(ax) > 0.12 ? (ax - Math.sign(ax) * 0.12) / 0.88 : 0; if (dl || dr) a = (dr ? 1 : 0) - (dl ? 1 : 0);
     if (a || b(0) || b(5) || b(7)) { lastDevice = 'pad'; }
     if (a) { steer = a; analog = !(dl || dr); if (analog) fastCharge = Math.abs(ax) > 0.3 && Math.atan2(Math.abs(ax), -ay) > 45.5 * DEG; } // MK8: the stick must sit more than 45.5 deg off vertical, toward the drift, to charge fast
     if (gp.vibrationActuator) padHaptic = gp.vibrationActuator;
-    if (b(0)) accel = true; if (b(1)) brake = true; if (b(5) || b(7) || b(4) || b(6)) drift = true; if (b(9) && !state.padStart) { state.padStart = true; if (SEL.open) { /* the select reads the pad itself */ } else if (state.phase === 'title') titleGo(); else if (state.phase === 'results') startRace(); else togglePause(); } if (!b(9)) state.padStart = false; }
+    if (b(0)) accel = true; if (b(1)) brake = true; if (b(5) || b(7)) drift = true; if (b(4) || b(6)) { item = true; lastDevice = 'pad'; } /* L / ZL / LB / LT: item (round 50; they used to drift too) */ if (b(9) && !state.padStart) { state.padStart = true; if (SEL.open) { /* the select reads the pad itself */ } else if (state.phase === 'title') titleGo(); else if (state.phase === 'results') startRace(); else togglePause(); } if (!b(9)) state.padStart = false; }
   if (touchState.sid != null || touchState.drift || touchState.brake) { if (touchState.sid != null) { steer = touchState.steer; analog = true; fastCharge = Math.abs(steer) > T.touchFast; } if (touchState.drift) drift = true; if (touchState.brake) brake = true; }
   if (state.phase === 'count' && touchState.drift) accel = true; // phone: hold DRIFT on the countdown to rev and rocket-start
   if (autoGas && !brake && state.phase !== 'count') accel = true;
-  return { steer, accel, brake, drift, analog, fastCharge };
+  return { steer, accel, brake, drift, analog, fastCharge, item };
 }
 // ---- rumble: gamepad dual-rumble, phone buzz (Android) for the big moments only
 let padHaptic = null, rumbleOn = true;
@@ -582,7 +797,7 @@ function stepRivals() { const racing = state.phase === 'race' || state.phase ===
     const inp = racing ? SIM.cpuInput(r.cpu, k, track, RACING_LINE) : { steer: 0, accel: false, drift: false, analog: true };
     k.vmaxMul += ((held ? SIM.formationMul(progress(k) - pp, r.target) : 1) * coinMul(k) - k.vmaxMul) * 0.02; // eased: held back, never boosted (coins they pick up count, like the player's)
     SIM.stepKart(k, inp, track, T.dt); if (k.lap >= LAPS && r.finishT == null) { if (state.phase === 'race' && kart.lap < LAPS && rivals.every(q => q === r || q.finishT == null)) lineWant(r.id, 'win'); r.finishT = k.t; } // the winner (finishing ahead of the player) has a word
-    for (const e of k.events) if (e === 'tram' || e === 'wave' || e === 'splash') coinLose(k); k.events.length = 0; }
+    for (const e of k.events) { if (e === 'tram' || e === 'wave' || e === 'splash') coinLose(k); RACER_ANIM.event(r.anim, e, k); } k.events.length = 0; }
   const hits = SIM.bumpKarts([{ k: kart, m: MASS[RU.cls], r: RAD[RU.cls] }, ...rivals.map(r => ({ k: r.k, m: r.mass, r: r.rad }))]);
   for (const [i, j, rel] of hits) if (i === 0 && rel > 2.5) { SFX.knock(); rumble(0.5, 0.6, 90); camS.shake = Math.max(camS.shake || 0, 0.15); lineWant(rivals[j - 1].id, 'bump'); }
   // one-liner triggers: a rival passes the player (behind -> ahead within 30 m, with a little hysteresis), the player takes the lead
@@ -591,7 +806,7 @@ function stepRivals() { const racing = state.phase === 'race' || state.phase ===
     const pl = racePlace(); if (LINES.place > 1 && pl === 1) lineWant(PLAYER_ID, 'lead'); LINES.place = pl; }
   else { for (const r of rivals) r.ahead = null; LINES.place = null; } }
 function racePlace() { if (state.place) return state.place; const pp = progress(kart); return 1 + rivals.filter(r => r.finishT != null || progress(r.k) > pp).length; }
-function resetKart() { camS.init = false; camS.init2 = false; kart = SIM.createKart(track); resetRivals(); for (const c of COINS) c.t = 0; kart.coins = 0; const p = S[Math.round(4 / track.step)]; prev = { x: kart.x, z: kart.z, h: kart.heading, y: 0 }; camS.yaw = kart.travel; camS.fov = 55; bot = SIM.createBot(); }
+function resetKart() { camS.init = false; camS.init2 = false; kart = SIM.createKart(track); resetRivals(); for (const c of COINS) c.t = 0; kart.coins = 0; const p = S[Math.round(4 / track.step)]; prev = { x: kart.x, z: kart.z, h: kart.heading, y: 0 }; camS.yaw = kart.travel; camS.fov = 55; bot = SIM.createBot(); itemsReset(); }
 resetKart();
 const el = id => document.getElementById(id);
 function fmt(t) { if (t == null) return '-'; const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(3); }
@@ -614,10 +829,13 @@ function drawMini(k) { const c = el('mini'); if (!c) return; const show = state.
   for (const r of rivals) { const [rx, ry] = MINI.map(r.k.x, r.k.z); g.fillStyle = r.color; g.strokeStyle = '#1b1030'; g.lineWidth = 1.2 * d; g.beginPath(); g.arc(rx, ry, 3 * d, 0, 7); g.fill(); g.stroke(); }
   const [x, y] = MINI.map(k.x, k.z), a = Math.atan2(-Math.sin(k.travel), Math.cos(k.travel)); g.save(); g.translate(x, y); g.rotate(-a); g.fillStyle = cssHex(RU.colors.main); /* the player's arrow in their racer's colour, so it never matches a rival's dot */ g.strokeStyle = '#1b1030'; g.lineWidth = 1.6 * d;
   g.beginPath(); g.moveTo(7 * d, 0); g.lineTo(-5 * d, 4.5 * d); g.lineTo(-2.5 * d, 0); g.lineTo(-5 * d, -4.5 * d); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-let callT = 0, callPri = 0, callLater = null; function callAfter(delay, txt, col, dur, pri) { callLater = { t: delay, txt, col, dur, pri }; }
-function call(txt, col, dur, pri, cls) { pri = pri == null ? 1 : pri; if (callT > 0 && pri < callPri) return; const c = el('call'); c.textContent = txt; c.className = cls ? 'hud ' + cls : 'hud'; c.style.color = col || '#fff'; c.style.opacity = 1; callT = dur || 0.9; callPri = pri; }
+let callT = 0, callPri = 0, callLater = null, RES_ON = false; function callAfter(delay, txt, col, dur, pri) { callLater = { t: delay, txt, col, dur, pri }; }
+// the results panel: while it is up the race HUD is hidden (body.res) and no callout shows (the one on screen is cleared, later ones are dropped)
+function showResults(on) { RES_ON = !!on; el('results').style.display = on ? 'flex' : 'none'; const cl = document.body && document.body.classList; if (cl) cl.toggle('res', !!on);
+  if (on) { callLater = null; callT = 0; const c = el('call'); c.textContent = ''; c.style.opacity = 0; } }
+function call(txt, col, dur, pri, cls) { pri = pri == null ? 1 : pri; if (RES_ON || (callT > 0 && pri < callPri)) return; const c = el('call'); c.textContent = txt; c.className = cls ? 'hud ' + cls : 'hud'; c.style.color = col || '#fff'; c.style.opacity = 1; callT = dur || 0.9; callPri = pri; }
 function startRace() {
-  audioInit(); el('title').style.display = 'none'; el('results').style.display = 'none'; el('pause').style.display = 'none'; if (SEL.open) closeSelect();
+  audioInit(); el('title').style.display = 'none'; showResults(false); el('pause').style.display = 'none'; if (SEL.open) closeSelect();
   resetKart(); state.gasDown = false; state.gasAt = null; state.phase = 'count'; state.count = 3.0; state.paused = false; state.lastBeep = 4; el('pauseBtn').style.display = 'block';
   if (lastDevice === 'touch') showTouch();
 }
@@ -626,9 +844,9 @@ function finish() {
   const bestLap = Math.min(...lt); if (state.best == null || bestLap < state.best) state.best = bestLap;
   const order = [{ name: RU.name, me: true, t: kart.t, p: Infinity }, ...rivals.map(r => ({ name: r.name, me: false, t: r.finishT, p: progress(r.k) }))]
     .sort((A, B) => A.me ? (B.t != null && B.t < A.t ? 1 : -1) : B.me ? (A.t != null && A.t < B.t ? -1 : 1) : (A.t != null && B.t != null) ? A.t - B.t : A.t != null ? -1 : B.t != null ? 1 : B.p - A.p);
-  el('resTitle').textContent = ORD(place) + ' PLACE'; el('resTitle').style.color = RANKC[place - 1]; callAfter(0.9, ORD(place) + ' PLACE!', RANKC[place - 1], 2, 3);
+  el('resTitle').textContent = ORD(place) + ' PLACE'; el('resTitle').style.color = RANKC[place - 1]; // (round 53: the place is the panel's heading; the old place callout showed through behind the panel)
   el('resTable').innerHTML = resRows(order, lt, state.best);
-  setTimeout(() => { el('results').style.display = 'flex'; }, 900);
+  setTimeout(() => { if (state.phase === 'results' && !SEL.open) showResults(true); }, 900);
 }
 function resRows(order, lt, best) { // round 49: the results rows (lap rows label across two columns, so the table fits an upright phone)
   return order.map((o, i) => `<tr${o.me ? ' style="color:#ffd23a"' : ''}><td>${ORD(i + 1)}</td><td class="nm">${o.name}</td><td>${o.me ? fmt(o.t) : o.t != null ? fmt(o.t) : '-'}</td></tr>`).join('')
@@ -662,11 +880,11 @@ function selHighlight(i) { const n = SEL.list.length; if (!n) return; SEL.idx = 
   SEL.list.forEach((q, j) => { const c = SEL.cards[q]; if (c && c.classList) c.classList.toggle('on', j === SEL.idx); });
   const inf = el('selInfo'); if (inf) inf.innerHTML = `<div class="nm" style="color:${cssHex(I.colors.main)}">${I.name}</div><div class="ln">“${(RACER_LINES[id] || [''])[0]}”</div>`;
   el('selGo').textContent = 'RACE AS ' + I.name.split(' ').pop().toUpperCase() + '!'; selShow(id); }
-function openSelect(from) { audioInit(); SEL.from = from || 'title'; selBuild(); selInit(); el('title').style.display = 'none'; el('results').style.display = 'none'; el('select').style.display = 'flex';
+function openSelect(from) { audioInit(); SEL.from = from || 'title'; selBuild(); selInit(); el('title').style.display = 'none'; showResults(false); el('select').style.display = 'flex';
   SEL.open = true; SEL.pad = null; SEL.rep = 0; document.body.classList.add('sel'); selHighlight(Math.max(0, SEL.list.indexOf(PLAYER_ID))); }
 function closeSelect() { SEL.open = false; el('select').style.display = 'none'; document.body.classList.remove('sel'); }
 function selConfirm() { if (!SEL.open) return; const id = SEL.list[SEL.idx]; savePick(id); picked = true; setPlayerRacer(id); racerChip(); closeSelect(); startRace(); }
-function selBack() { if (!SEL.open) return; closeSelect(); el(SEL.from === 'results' ? 'results' : 'title').style.display = 'flex'; }
+function selBack() { if (!SEL.open) return; closeSelect(); if (SEL.from === 'results') showResults(true); else el('title').style.display = 'flex'; }
 el('selGo').onclick = selConfirm; el('selBack').onclick = selBack;
 // arrow moves: left/right step through the cards (wrapping), up/down move a row (the row length is read from the laid-out cards)
 function selMove(dx, dy) { const n = SEL.list.length; if (!n) return; let cols = n;
@@ -691,7 +909,7 @@ function selRender(dt) { if (!SEL.open) return; selPad(dt); if (!SEL.r) return; 
 racerChip();
 function updAutoGasBtn() { el('autoGas').textContent = 'AUTO-GAS: ' + (autoGas ? 'ON' : 'OFF'); }
 el('autoGas').onclick = () => { autoGas = !autoGas; autoGasSet = true; updAutoGasBtn(); };
-function setDemo(on) { DEMO = on; if (on) { el('title').style.display = 'none'; el('results').style.display = 'none'; resetKart(); state.phase = 'race'; state.paused = false; DEBUG = true; el('dbg').style.display = 'block'; } else { state.phase = 'title'; el('title').style.display = 'flex'; } }
+function setDemo(on) { DEMO = on; if (on) { el('title').style.display = 'none'; showResults(false); resetKart(); state.phase = 'race'; state.paused = false; } else { state.phase = 'title'; el('title').style.display = 'flex'; } }
 addEventListener('hashchange', () => setDemo(location.hash.includes('demo')));
 if (DEMO) setDemo(true);
 if (DEBUG) el('dbg').style.display = 'block';
@@ -710,8 +928,65 @@ function drawFx(dt, boostK) {
 
 // ---------------- main loop ----------------
 const perf = { fps: 60, sim: 0, ren: 0 };
-let acc = 0, last = performance.now(), wheelSpin = 0, squash = 0, lean = 0, tierShown = 0, surge = 0, lastSpd = 0, accS = 0, driftBuzz = 0, spinVis = 0, gliderK = 0;
-const susp = { y: 0, v: 0, p: 0, pv: 0 }, drv = { roll: 0, yaw: 0 };
+let acc = 0, last = performance.now(), wheelSpin = 0, tierShown = 0, surge = 0, driftBuzz = 0, spinVis = 0, gliderK = 0, puffN = 0;
+// ---------------- round 51: racer animation hooks (all visual: the sim, items and timings are untouched) ----------------
+// per kart (0 = the player, 1.. = rivals): place, a kart right beside (look), a kart within 12 m behind (chase), an incoming Homing
+// Glove / Title Shot (threat). Filled once per sim tick by animTick (no allocation), read by RACER_ANIM.step through animCtx.
+const AN = { place: new Int8Array(8), prev: new Int8Array(8), look: new Int8Array(8), chase: new Int8Array(8), threat: new Int8Array(8), tside: new Int8Array(8), t: 0 };
+const ACTX = Array.from({ length: 8 }, () => ({ phase: 'title', rev: false, results: 0, look: 0, chase: 0, threat: 0, threatSide: 1 }));
+const kartOf = j => j ? (rivals[j - 1] && rivals[j - 1].k) : kart;
+function animOf(j) { return j ? (rivals[j - 1] && rivals[j - 1].anim) : PA; }
+function sideOf(a, b) { return -Math.sin(a.heading) * (b.x - a.x) + Math.cos(a.heading) * (b.z - a.z); } // b's offset to a's right (m)
+function cpuRev(j) { const r = rivals[j - 1]; if (!r || state.phase !== 'count') return false; const c = state.count; // CPUs blip the throttle, then hold it (good starters early)
+  return c < 1.2 + 0.45 * (1 - Math.min(1, r.start)) || ((3 - c) * 1.6 + j * 0.37) % 1 < 0.24; }
+function animCtx(j) { const c = ACTX[j]; c.phase = DEMO ? 'race' : state.phase; c.rev = j ? cpuRev(j) : (state.phase === 'count' && !!state.gasDown && !DEMO);
+  c.results = j === 0 && state.phase === 'results' && !DEMO ? ((state.place || 9) <= 3 ? 1 : -1) : 0; c.look = AN.look[j]; c.chase = AN.chase[j]; c.threat = AN.threat[j]; c.threatSide = AN.tside[j] || 1; return c; }
+function animTick() { const n = 1 + rivals.length, racing = state.phase === 'race'; AN.t += T.dt;
+  for (let i = 0; i < n; i++) { const a = kartOf(i); AN.look[i] = 0; AN.chase[i] = 0; AN.threat[i] = 0; if (!a) continue; let bl = 49, bc = 144;
+    for (let j = 0; j < n; j++) { if (j === i) continue; const b = kartOf(j); if (!b) continue; const dx = b.x - a.x, dz = b.z - a.z, d2 = dx * dx + dz * dz; if (d2 > 144) continue;
+      const fw = Math.cos(a.heading) * dx + Math.sin(a.heading) * dz, sd = sideOf(a, b);
+      if (d2 < bl && Math.abs(fw) < 4) { bl = d2; AN.look[i] = sd > 0 ? -1 : 1; }                       // a kart right beside: the existing side look
+      if (fw < -1.5 && Math.abs(sd) < 6 && d2 < bc) { bc = d2; AN.chase[i] = sd >= 0 ? 1 : -1; } } }    // a kart within 12 m behind: a glance back
+  if (IST && racing) for (const P of IST.proj) { const j = P.target; if (j == null || j < 0 || j >= n) continue; const gap = (IST.prog[j] || 0) - (P.prog || 0);
+    if (P.kind === 'glove' && gap < 60) { AN.threat[j] = 1; const k = kartOf(j); AN.tside[j] = k && sideOf(k, P) >= 0 ? 1 : -1; }
+    else if (P.kind === 'title' && (P.phase === 'hover' || gap < 150)) AN.threat[j] = 2; }
+  if (!racing) { AN.prev.fill(0); return; }
+  for (let i = 0; i < n; i++) { const a = kartOf(i), pa = progress(a), fa = i > 0 && rivals[i - 1].finishT != null; let pl = 1;
+    for (let j = 0; j < n; j++) { if (j === i) continue; const fb = j > 0 && rivals[j - 1].finishT != null; if (fb && !fa || !fa && !fb && progress(kartOf(j)) > pa) pl++; } AN.place[i] = pl; }
+  for (let i = 0; i < n; i++) { const p0 = AN.prev[i], p1 = AN.place[i]; if (!p0 || p1 >= p0 || kartOf(i).t < 3) continue; // i moved up a place this tick
+    let victim = -1; for (let j = 0; j < n; j++) if (j !== i && AN.prev[j] && AN.place[j] > AN.prev[j]) { const b = kartOf(j), a = kartOf(i); if ((b.x - a.x) ** 2 + (b.z - a.z) ** 2 < 225) { victim = j; break; } }
+    if (p1 <= 3 && RACER_ANIM.celebrate(animOf(i))) {} else if (victim >= 0) RACER_ANIM.react(animOf(i), 'grin', sideOf(kartOf(i), kartOf(victim)));
+    if (victim >= 0) RACER_ANIM.react(animOf(victim), 'glare', sideOf(kartOf(victim), kartOf(i))); }
+  for (let i = 0; i < n; i++) AN.prev[i] = AN.place[i]; }
+// puffs from a racer's own pipes, no allocation (the countdown revs)
+function emitRGB(pool, x, y, z, vx, vy, vz, life, r, g, b) { const p = pool.P[pool.next]; pool.next = (pool.next + 1) % pool.n; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.life = life; p.max = life; p.r = r; p.g = g; p.b = b; }
+function exhaustPuffK(model, k, n) { const E = model.userData.exhausts || [], sc = model.scale.x, c = Math.cos(k.heading), s = Math.sin(k.heading);
+  for (let e = 0; e < E.length; e++) { const lx = E[e][0] * sc, lz = E[e][2] * sc, wx = k.x + c * lx - s * lz, wz = k.z + s * lx + c * lz;
+    for (let i = 0; i < n; i++) emitRGB(smoke, wx, k.y + E[e][1] * sc, wz, -c * (1.2 + Math.random()) + (Math.random() - 0.5), 0.7 + Math.random() * 0.8, -s * (1.2 + Math.random()) + (Math.random() - 0.5), 0.32 + Math.random() * 0.25, 0.82, 0.83, 0.87); } }
+// dizzy stars: three small stars orbit a dizzy racer's head (one instanced draw call for every racer, only while any is dizzy)
+const STARS = (() => { const P = [], pt = i => { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 0.065 : 0.16; return [Math.cos(a) * r, -Math.sin(a) * r]; };
+  for (let i = 0; i < 10; i++) { const A = pt(i), B = pt(i + 1); P.push(0, 0, 0.03, A[0], A[1], 0, B[0], B[1], 0, 0, 0, -0.03, B[0], B[1], 0, A[0], A[1], 0); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+  const m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: 0xffe14a, side: THREE.DoubleSide }), 24); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = false; scene.add(m); return m; })();
+const SV = new THREE.Vector3(); let starsShown = 0;
+function drawStars(t) { let n = 0;
+  for (let j = 0; j <= rivals.length && n < 22; j++) { const A = animOf(j), model = j ? rivals[j - 1].model : RACER; if (!A || A.stars < 0.02 || !model.visible || !A.rig.head) continue;
+    A.rig.head.getWorldPosition(SV); const sc = model.scale.x || 1;
+    for (let i = 0; i < 3; i++) { const an = t * 4.2 + i * 2.094; put(STARS, n++, SV.x + Math.cos(an) * 0.52 * sc, SV.y + (0.48 + 0.06 * Math.sin(an * 2)) * sc, SV.z + Math.sin(an) * 0.52 * sc, t * 3 + i, 0, 0, A.stars * sc); } }
+  done(STARS, n); starsShown = n; }
+// results: the camera swings round to a front three-quarter view of the player's kart, framed to the left (landscape) or the top
+// (upright phone) so the results table sits beside or below the hero
+const RC = { k: 0, ex: 0, ey: 0, ez: 0, tx: 0, ty: 0, tz: 0 };
+function resultsCam(dt, x, y, z, h, cx0, cy0, cz0, fov0) {
+  if (state.phase !== 'results' || DEMO) { RC.k = 0; return false; } RC.k = Math.min(1, RC.k + dt / 0.9); const e = RC.k * RC.k * (3 - 2 * RC.k);
+  const asp = camera.aspect || 1, L = asp >= 1, Fw = L ? 5.4 : 8.0, Sd = L ? 3.2 : 4.7, Up = L ? 1.75 : 2.6, fov = L ? 34 : 44; // landscape: the hero on the left; upright: the hero at the top
+  const c = Math.cos(h), s = Math.sin(h), sc = RACER.scale.x, ex = x + (c * Fw - s * Sd) * sc, ez = z + (s * Fw + c * Sd) * sc, ey = y + Up * sc;
+  let tx = x, ty = y + 0.95 * sc, tz = z; const fx = tx - ex, fy = ty - ey, fz = tz - ez, dist = Math.hypot(fx, fy, fz), rl = Math.hypot(fz, fx) || 1, rx = -fz / rl, rz = fx / rl;
+  const tn = Math.tan(fov * Math.PI / 360);
+  if (L) { tx += rx * dist * tn * asp * 0.5; tz += rz * dist * tn * asp * 0.5; } else { ty -= dist * tn * 0.55; }
+  RC.ex = camera.position.x + (ex - camera.position.x) * e; RC.ey = camera.position.y + (ey - camera.position.y) * e; RC.ez = camera.position.z + (ez - camera.position.z) * e;
+  RC.tx = cx0 + (tx - cx0) * e; RC.ty = cy0 + (ty - cy0) * e; RC.tz = cz0 + (tz - cz0) * e;
+  camera.position.set(RC.ex, RC.ey, RC.ez); camera.lookAt(RC.tx, RC.ty, RC.tz); camera.fov = fov0 + (fov - fov0) * e; camera.updateProjectionMatrix(); return true; }
 const fwd = a => [Math.cos(a), Math.sin(a)];
 function simTick() {
   const inp = DEMO ? SIM.botInput(bot, kart, track) : readInput();
@@ -722,32 +997,35 @@ function simTick() {
     if (!inp.accel) state.gasDown = false;
     inp.accel = false; inp.drift = false; inp.steer = 0;
   }
-  if ((state.phase === 'results' || SEL.open) && !DEMO) { inp.accel = false; inp.steer = 0; inp.drift = false; inp.brake = true; } // menu input never drives the kart behind the racer select
+  if ((state.phase === 'results' || SEL.open) && !DEMO) { inp.accel = false; inp.steer = 0; inp.drift = false; inp.brake = kart.speed > 0.3; inp.item = false; } // round 51: brake to a stop (no reversing) so the hero sits still for the podium camera // menu input never drives the kart behind the racer select
   prev = { x: kart.x, z: kart.z, h: kart.heading, y: kart.y };
   kart.vmaxMul = coinMul(kart); SIM.stepKart(kart, inp, track, T.dt); stepRivals();
   for (const [j, c] of coinStep(COINS, [{ k: kart }, ...rivals.map(r => ({ k: r.k }))], track, T.dt)) if (j === 0) { SFX.coin(); coinHud(true); coinBurst(c.x, c.y, c.z, 8); rumble(0.1, 0.3, 40); }
+  itemTick(inp); // round 50: every item outcome for this tick (items.js), after all karts have moved
+  animTick(); // round 51: places, passes, threats and chasers for the racers' reactions (visual only)
   for (const e of kart.events) if (e === 'tram' || e === 'wave' || e === 'splash') { const n = coinLose(kart); if (n) { SFX.coinLose(); coinHud(true); coinBurst(kart.x, kart.y + 1, kart.z, n * 6); } } // a hit or a fall drops 3 coins
   if (kart.wallRub && kart.speed > 6) { wallSparks(kart, 2); if ((state.grindT = (state.grindT || 0) - T.dt) <= 0) { SFX.grind(); state.grindT = 0.09; rumble(0.15, 0.45, 70); } }
   for (const e of kart.events) {
-    if (e === 'hop') { SFX.hop(); squash = 1; rumble(0, 0.35, 40); }
-    else if (e === 'land') { squash = -0.8; puff(5); susp.v -= 1.2; rumble(0.15, 0.3, 50); }
+    RACER_ANIM.event(PA, e, kart); // round 51: squash, splat, jolts and flinches (racers.js)
+    if (e === 'hop') { SFX.hop(); rumble(0, 0.35, 40); }
+    else if (e === 'land') { puff(5); rumble(0.15, 0.3, 50); }
     else if (e.startsWith('tier')) { const n = +e[4]; SFX.tier(n); burst(n); rumble(0.3, 0.5, 70); }
     else if (e.startsWith('boost')) { const n = +e[5]; SFX.boost(n); call(['', 'MINI-TURBO!', 'SUPER MINI-TURBO!', 'ULTRA MINI-TURBO!'][n], '#' + TIERC[n].getHexString(), 0.9); camS.kick = 1; surge = 1; rumble(0.4 + n * 0.15, 0.6, 120 + n * 60); }
-    else if (e === 'bonk') { SFX.bonk(); camS.shake = 0.35; susp.pv += 3; rumble(1, 1, 220); }
+    else if (e === 'bonk') { SFX.bonk(); camS.shake = 0.35; rumble(1, 1, 220); }
     else if (e === 'launch') { SFX.launch(); }
     else if (e === 'trick') { SFX.trick(); burst(0); }
     else if (e === 'trickBoost') { SFX.boost(2); camS.kick = 1; surge = 1; rumble(0.6, 0.6, 160); }
-    else if (e === 'jumpLand') { SFX.land(); squash = -1.2; puff(14); susp.v -= 3; rumble(0.8, 0.5, 140); }
+    else if (e === 'jumpLand') { SFX.land(); puff(14); rumble(0.8, 0.5, 140); }
     else if (e === 'dash') { SFX.boost(2); camS.kick = 1; surge = 1; rumble(0.5, 0.6, 150); }
     else if (e === 'glide') { SFX.glide(); rumble(0.3, 0.5, 120); }
-    else if (e === 'glideLand') { SFX.land(); squash = -1.2; puff(16); susp.v -= 3; rumble(0.7, 0.5, 140); }
+    else if (e === 'glideLand') { SFX.land(); puff(16); rumble(0.7, 0.5, 140); }
     else if (e === 'ring') { SFX.ring(); camS.kick = 1; surge = 1; rumble(0.3, 0.6, 100); for (const r of W.rings) if (Math.abs(r.s - S[kart.idx].s) < 6) r.flash = 0.35; }
     else if (e === 'bump') { SFX.bump(); surge = 1; rumble(0.6, 0.6, 120); for (const b of W.buoys) if (Math.abs(b.s - S[kart.idx].s) < 5) b.flash = 0.3; burst(0); }
     else if (e === 'tram') { SFX.bonk(); AU.engDuckT = 0.6; tone(1568, 0.3, 'triangle', 0.15); tone(1568, 0.3, 'triangle', 0.12, null, 0.18); camS.shake = 0.4; rumble(1, 0.8, 220); }
     else if (e === 'wave') { SFX.wave(); AU.engDuckT = 0.6; camS.shake = 0.5; rumble(0.9, 0.9, 260); splashFx(26); call('WIPEOUT!', '#9fe8ff', 0.9); }
     else if (e === 'splash') { SFX.splash(); AU.engDuckT = 0.6; rumble(1, 1, 300); splashFx(60); call('SPLASH!', '#9fe8ff', 1.1, 2); fade(1); }
     else if (e === 'respawn') { fade(0); SFX.beep(false); }
-    else if (e === 'scrape') { SFX.scrape(); rumble(0.6, 0.8, 120); camS.shake = Math.max(camS.shake || 0, 0.18); susp.pv += 1.5; wallSparks(kart, 16); }
+    else if (e === 'scrape') { SFX.scrape(); rumble(0.6, 0.8, 120); camS.shake = Math.max(camS.shake || 0, 0.18); wallSparks(kart, 16); }
     else if (e === 'lap' && state.phase === 'race' && !DEMO) {
       if (kart.lap >= LAPS) { call('FINISH!', '#ffd23a', 2, 2); SFX.lap(); finish(); fireworks(10); }
       else if (kart.lap === LAPS - 1) { call('FINAL LAP!', '#ffd23a', 1.6, 2); SFX.finalLap(); AU.duckT = 1.2; AU.engDuckT = 1.2; fireworks(3); } // sting, then the music restarts 6 % faster
@@ -793,17 +1071,22 @@ function render(dt, a, inp) {
   const k = kart;
   const x = SIM.lerp(prev.x, k.x, a), z = SIM.lerp(prev.z, k.z, a), h = prev.h + SIM.angDiff(k.heading, prev.h) * a, y = SIM.lerp(prev.y, k.y, a);
   kartRoot.position.set(x, y, z);
-  // pitch with the slope (or the jump arc), Euler XYZ -> local pitch then yaw
+  // pitch with the slope on the ground; round 51: in the air the body's own pitch follows the jump arc (RACER_ANIM, on kartBody)
   const ia = (k.idx + 4) % N, ib = (k.idx - 4 + N) % N; const slope = Math.atan2(S[ia].h - S[ib].h, 4);
-  const pitchT = k.jump ? Math.atan2(k.vy, Math.max(8, k.speed)) * 0.6 : slope * Math.cos(SIM.angDiff(k.heading, S[k.idx].a));
+  const pitchT = k.jump ? 0 : slope * Math.cos(SIM.angDiff(k.heading, S[k.idx].a));
   camS.pitchK = (camS.pitchK || 0) + (pitchT - (camS.pitchK || 0)) * Math.min(1, dt * 12);
   const pk = S[k.idx]; const bankRollT = k.jump || pk.air ? 0 : -Math.atan(pk.slope || 0);
   camS.rollK = (camS.rollK || 0) + (bankRollT - (camS.rollK || 0)) * Math.min(1, dt * 12);
   kartRoot.rotation.order = 'YZX'; kartRoot.rotation.set(camS.rollK, -h, camS.pitchK);
-  for (const r of rivals) { const q = r.k, m = r.model, rx = SIM.lerp(r.prev.x, q.x, a), rz = SIM.lerp(r.prev.z, q.z, a), ry = SIM.lerp(r.prev.y, q.y, a), rh = r.prev.h + SIM.angDiff(q.heading, r.prev.h) * a;
-    const ddx = rx - x, ddz = rz - z, d2 = ddx * ddx + ddz * ddz; m.visible = d2 < 260 * 260; if (!m.visible) continue;
-    const qa = (q.idx + 4) % N, qb = (q.idx - 4 + N) % N, qp = q.jump ? Math.atan2(q.vy, Math.max(8, q.speed)) * 0.6 : Math.atan2(S[qa].h - S[qb].h, 4) * Math.cos(SIM.angDiff(q.heading, S[q.idx].a));
-    m.position.set(rx, ry, rz); m.rotation.order = 'YZX'; m.rotation.set((q.mode === 'drift' ? -q.driftDir * 0.05 : -q.steer * 0.03) + (q.trick && q.jump ? Math.min(1, q.trickT / 0.42) * Math.PI * 2 * -(q.driftDir || 1) : 0), -rh - (q.spinT > 0 ? (0.85 - q.spinT) * 7.4 : 0), qp); // trick: the same barrel roll as the player's kart
+  for (let ri = 0; ri < rivals.length; ri++) { const r = rivals[ri], q = r.k, m = r.model, rx = SIM.lerp(r.prev.x, q.x, a), rz = SIM.lerp(r.prev.z, q.z, a), ry = SIM.lerp(r.prev.y, q.y, a), rh = r.prev.h + SIM.angDiff(q.heading, r.prev.h) * a;
+    const ddx = rx - x, ddz = rz - z, d2 = ddx * ddx + ddz * ddz, look = kartItemLook(r.n + 1); setCloak(m, look.ghost, false); m.visible = d2 < 260 * 260 && !look.flash;
+    RACER_ANIM.step(r.anim, q, dt, animCtx(ri + 1)); // round 51: every rival animates (its springs run on even off screen; cheap)
+    if (r.anim.puff !== r.puffN) { r.puffN = r.anim.puff; if (d2 < 3600) exhaustPuffK(m, q, 2); }
+    if (!(d2 < 260 * 260)) continue;
+    const qa = (q.idx + 4) % N, qb = (q.idx - 4 + N) % N, qpT = q.jump ? 0 : Math.atan2(S[qa].h - S[qb].h, 4) * Math.cos(SIM.angDiff(q.heading, S[q.idx].a)); r.rootP += (qpT - r.rootP) * Math.min(1, dt * 12);
+    const KR = r.anim.K;
+    m.position.set(rx, ry + KR.y, rz); m.rotation.order = 'YZX'; m.rotation.set(KR.roll + (q.trick && q.jump ? Math.min(1, q.trickT / 0.42) * Math.PI * 2 * -(q.driftDir || 1) : 0), -rh - (q.spinT > 0 ? spinAngle(q, (0.85 - q.spinT) * 7.4) : 0) + KR.yaw, r.rootP + KR.pitch); // trick: the same barrel roll as the player's kart
+    m.scale.set(r.cls * KR.sx, r.cls * KR.sy, r.cls * KR.sz); RACER_ANIM.apply(r.anim, m);
     for (const w of m.userData.wheels) { w.userData.spin.rotation.z -= q.speed * dt / (w.userData.r * m.scale.x); if (w.userData.front) w.rotation.y = -(q.mode === 'drift' ? -q.driftDir * 0.15 + q.steer * 0.25 : q.steer * 0.35); }
     if (m.userData.applyWheels) { r.wspin = (r.wspin || 0) - q.speed * dt / (0.34 * m.scale.x); m.userData.applyWheels(r.wspin, -(q.mode === 'drift' ? -q.driftDir * 0.15 + q.steer * 0.25 : q.steer * 0.35)); }
     if (d2 < 4900) { const c = Math.cos(q.heading), sn = Math.sin(q.heading);
@@ -811,44 +1094,27 @@ function render(dt, a, inp) {
       if (q.wallRub && q.speed > 6) wallSparks(q, 2);
       if (q.boostT > 0 && Math.random() < 0.6) emit(sparks, q.x - c * 1.5, q.y + 0.6, q.z - sn * 1.5, -c * 4, 0.5, -sn * 4, 0.18, TIERC[2]); } }
   const by = k.ground; // ground height under the kart for effects
-  // hop squash + drift lean (body rolls to the outside)
-  squash += (0 - squash) * Math.min(1, dt * 10);
-  const leanT = k.mode === 'drift' ? -k.driftDir * 0.05 : -(k.steer * 0.03) * Math.min(1, k.speed / 15);
-  lean += (leanT - lean) * Math.min(1, dt * 10);
+  // round 51: the kart's squash and stretch, suspension, lean, pitch, wheelie, air pitch, shudder and wobble, and the driver's whole
+  // pose and face come from RACER_ANIM (racers.js), driven only by the sim's kart state and events. kartBody carries the kart-level
+  // motion; the camera follows the sim's position and travel, never kartBody.
+  RACER_ANIM.step(PA, k, dt, animCtx(0)); const KP = PA.K;
+  if (PA.puff !== puffN) { puffN = PA.puff; exhaustPuffK(RACER, k, 3); } // a puff from the pipes on every rev on the grid
   const spin = k.trick && k.jump ? Math.min(1, k.trickT / 0.42) * Math.PI * 2 * -(k.driftDir || 1) : 0;
-  kartBody.rotation.x = lean + spin; kartBody.scale.set(1 - squash * 0.05, 1 + squash * 0.12, 1 - squash * 0.05);
   // wipeout spins the kart round; a bumper gives a quick spin-boost twirl
-  if (k.spinT > 0) spinVis += dt * 13; else if (k.spinBoost > 0) { k.spinBoost -= dt; spinVis += dt * 14; } else spinVis = 0;
-  kartBody.rotation.y = spinVis;
+  if (k.spinT > 0) spinVis = k.spinDur ? spinAngle(k, 0) : spinVis + dt * 13; else if (k.spinBoost > 0) { k.spinBoost -= dt; spinVis += dt * 14; } else spinVis = 0;
+  { const lk = kartItemLook(0); setCloak(RACER, lk.ghost, true); RACER.visible = !lk.flash; } // round 50: see-through while cloaked, flashing while invincible after a hit
   gliderK += ((k.glide ? 1 : 0) - gliderK) * Math.min(1, dt * (k.glide ? 9 : 6)); glider.visible = gliderK > 0.02; glider.scale.set(gliderK, gliderK, gliderK);
-  // suspension: a spring on height and pitch. Gas and boost lift the nose, braking dips it, landings compress it
-  if (dt > 0) { const la = (k.speed - lastSpd) / dt; lastSpd = k.speed; accS += (Math.max(-60, Math.min(60, la)) - accS) * Math.min(1, dt * 8); }
-  const onG = k.air <= 0 && !k.jump;
-  const revK = state.phase === 'count' && state.gasDown && !DEMO ? 1 : 0; if (revK && Math.random() < 0.3) exhaustPuff(1, 0xc8ccd4);
-  const pT = Math.max(-0.07, Math.min(0.08, accS * 0.0016)) + (k.boostT > 0 ? 0.045 : 0) + (k.jump ? 0.06 : 0) + revK * 0.03;
-  const h2 = Math.min(dt, 1 / 30);
-  susp.v += (-180 * susp.y - 2 * 0.45 * Math.sqrt(180) * susp.v) * h2; susp.y += susp.v * h2;
-  susp.pv += (220 * (pT - susp.p) - 2 * 0.5 * Math.sqrt(220) * susp.pv) * h2; susp.p += susp.pv * h2;
-  const vib = onG && k.speed > 2 ? (k.surface === 'grass' ? 0.045 : 0.006) * Math.min(1, k.speed / 20) : 0;
-  kartBody.position.y = susp.y * 0.5 + (Math.random() - 0.5) * vib;
-  kartBody.rotation.z = susp.p + (Math.random() - 0.5) * vib * 0.6;
-  // driver leans into the corner and looks where the kart is going
-  const rollT = k.mode === 'drift' ? k.driftDir * 0.26 + k.steer * 0.08 : k.steer * 0.16 * Math.min(1, k.speed / 15);
-  const yawT = k.mode === 'drift' ? -k.driftDir * 0.32 - k.steer * 0.12 : -k.steer * 0.35;
-  drv.roll += (rollT - drv.roll) * Math.min(1, dt * 9); drv.yaw += (yawT - drv.yaw) * Math.min(1, dt * 7);
-  let look = 0; { let best = 49; for (const r of rivals) { const dx = r.k.x - kart.x, dz = r.k.z - kart.z, d2 = dx * dx + dz * dz; if (d2 < best) { const fw = Math.cos(kart.heading) * dx + Math.sin(kart.heading) * dz, side = -Math.sin(kart.heading) * dx + Math.cos(kart.heading) * dz; if (Math.abs(fw) < 4) { best = d2; look = -Math.sign(side); } } } }
-  drv.look = (drv.look || 0) + (look * 0.75 - (drv.look || 0)) * Math.min(1, dt * 6);
-  driver.rotation.x = drv.roll; headG.rotation.y = drv.yaw + drv.look; headG.rotation.x = -drv.roll * 0.4; if (RU.applyHead) RU.applyHead(headG.rotation.y, headG.rotation.x);
-  driver.rotation.z = -susp.p * 0.5 + (k.boostT > 0 ? 0.06 : 0); // pushed back into the seat on boost
+  const onG = k.air <= 0 && !k.jump, vib = onG && k.speed > 2 ? (k.surface === 'grass' ? 0.045 : 0.006) * Math.min(1, k.speed / 20) : 0;
+  kartBody.position.set(0, KP.y + (Math.random() - 0.5) * vib, KP.z); kartBody.rotation.set(KP.roll + spin, spinVis + KP.yaw, KP.pitch + (Math.random() - 0.5) * vib * 0.6); kartBody.scale.set(KP.sx, KP.sy, KP.sz);
+  RACER_ANIM.apply(PA, RACER); // driver, arms on the wheel (two-bone IK), head, face, dangles, wheel travel, steering wheel
   const frontAng = k.mode === 'drift' ? -k.driftDir * 0.15 + k.steer * 0.25 : k.steer * 0.35;
-  steerWheel.rotation.x = frontAng * 1.8; // the steering wheel (and the paws on it) turn with the front wheels
   wheelSpin += k.speed * dt;
   for (const w of wheels) { w.userData.spin.rotation.z = -wheelSpin / (w.userData.r * RACER.scale.x); w.rotation.y = w.userData.front ? -frontAng : 0; }
   if (RU.applyWheels) RU.applyWheels(-wheelSpin / (0.34 * RACER.scale.x), -frontAng); // a custom model's own wheels
   sun.target.position.set(x, y, z); sun.position.set(x + SUN_OFF.x, y + SUN_OFF.y, z + SUN_OFF.z);
   // flames
   const bk = k.boostT > 0 ? 1 : 0;
-  for (const f of flames) { f.visible = bk > 0; if (bk) { f.material.color.copy(TIERC[Math.max(1, k.lastBoostTier)]).lerp(new THREE.Color(0xffffff), Math.random() * 0.3); f.scale.set(1, 0.8 + Math.random() * 0.6, 1); } }
+  for (const f of flames) { f.visible = bk > 0; if (bk) { f.material.color.copy(boostCol(k.lastBoostTier)).lerp(new THREE.Color(0xffffff), Math.random() * 0.3); f.scale.set(1, 0.8 + Math.random() * 0.6, 1); } }
   // sparks while drifting
   if (k.mode === 'drift' && k.air <= 0) {
     const tier = k.tier; const c = TIERC[tier]; const rate = tier === 0 ? 1 : 4;
@@ -857,12 +1123,12 @@ function render(dt, a, inp) {
   }
   if (k.onWater && k.speed > 8 && !k.jump) { for (const sd of [1, -1]) { const [wx, wz] = wheelWorld(-0.9, 0.8 * sd); emit(smoke, wx, by + 0.3, wz, -Math.cos(h) * 3 + sd * -Math.sin(h) * 3, 2 + Math.random() * 3, -Math.sin(h) * 3 + sd * Math.cos(h) * 3, 0.45, new THREE.Color(0xf2fdff)); } }
   if (k.surface === 'grass' && k.speed > 5 && Math.random() < 0.5) { const [wx, wz] = wheelWorld(-0.9, (Math.random() - 0.5) * 1.4); emit(smoke, wx, by + 0.2, wz, 0, 1, 0, 0.5, new THREE.Color(0x7a9a3a)); }
-  if (k.boostT > 0 && Math.random() < 0.8) { const [ex, ez] = wheelWorld(-1.4, (Math.random() - 0.5) * 0.4); emit(sparks, ex, y + 0.55, ez, -Math.cos(h) * 4, 0.5, -Math.sin(h) * 4, 0.15, TIERC[Math.max(1, k.lastBoostTier)]); }
+  if (k.boostT > 0 && Math.random() < 0.8) { const [ex, ez] = wheelWorld(-1.4, (Math.random() - 0.5) * 0.4); emit(sparks, ex, y + 0.55, ez, -Math.cos(h) * 4, 0.5, -Math.sin(h) * 4, 0.15, boostCol(k.lastBoostTier)); }
   if (k.mode === 'drift' && k.air <= 0 && lastDevice === 'pad') { driftBuzz -= dt; if (driftBuzz <= 0) { driftBuzz = 0.1; rumble(0, 0.12 + k.tier * 0.06, 120); } }
   // glowing spark balls at the rear wheels (tier colour), pulse
   const showFl = k.mode === 'drift' && k.air <= 0 && k.tier > 0;
   flares.forEach((f, j) => { f.visible = showFl; if (showFl) { const [wx, wz] = wheelWorld(-0.75, (j ? 0.72 : -0.72)); f.position.set(wx, by + 0.22, wz); const s = 0.75 + k.tier * 0.25 + Math.random() * 0.35; f.scale.set(s, s, s); f.material.color.copy(TIERC[k.tier]); } });
-  exhaustGlow.visible = k.boostT > 0; if (k.boostT > 0) { const [ex, ez] = wheelWorld(-1.45, 0); exhaustGlow.position.set(ex, 0.6 + y, ez); const s = 1.1 + Math.random() * 0.5; exhaustGlow.scale.set(s, s, s); exhaustGlow.material.color.copy(TIERC[Math.max(1, k.lastBoostTier)]); }
+  exhaustGlow.visible = k.boostT > 0; if (k.boostT > 0) { const [ex, ez] = wheelWorld(-1.45, 0); exhaustGlow.position.set(ex, 0.6 + y, ez); const s = 1.1 + Math.random() * 0.5; exhaustGlow.scale.set(s, s, s); exhaustGlow.material.color.copy(boostCol(k.lastBoostTier)); }
   if (tierFlash.t > 0) { tierFlash.t -= dt; const [wx, wz] = wheelWorld(-0.9, 0); tierFlash.s.visible = true; tierFlash.s.position.set(wx, by + 0.4, wz); const q = 3.2 * (1 - Math.max(0, tierFlash.t) / 0.12) + 1; tierFlash.s.scale.set(q, q, q); tierFlash.s.material.color.copy(tierFlash.col); tierFlash.s.material.opacity = Math.max(0, tierFlash.t / 0.12); } else tierFlash.s.visible = false;
   dashTex.offset.y = (dashTex.offset.y - dt * 2.5) % 1; glideTex.offset.y = (glideTex.offset.y - dt * 3) % 1;
   worldT += dt; worldUpdate(dt, worldT, k);
@@ -895,13 +1161,15 @@ function render(dt, a, inp) {
   const pitch = 9.3 * DEG; const D = 20; // MK8 looks flatter than we did (horizon 34-36 % from the top, not 29 %)
   camera.lookAt(camS.x + cx * D, camS.y - D * Math.tan(pitch), camS.z + cz * D);
   camS.roll = (camS.roll || 0) + ((-k.omega * 0.03 - camS.rollK * 0.35) - (camS.roll || 0)) * Math.min(1, dt * 6); camera.rotateZ(camS.roll);
-  camera.fov = 57 + spdK * 1.5 + camS.boostK * 5; camera.updateProjectionMatrix(); // 57 deg measured from square start-line tiles in MK8 DX footage
-  drawFx(dt, camS.boostK); drawCoins(worldT);
+  IFX.punch = Math.max(0, IFX.punch - dt * 2.6); camera.fov = 57 + spdK * 1.5 + camS.boostK * 5 - 11 * Math.sin(Math.min(1, IFX.punch) * Math.PI / 2); camera.updateProjectionMatrix(); // round 50: the slow-mo flash punches in // 57 deg measured from square start-line tiles in MK8 DX footage
+  resultsCam(dt, x, y, z, h, camS.x + cx * D, camS.y - D * Math.tan(pitch), camS.z + cz * D, camera.fov); // round 51: the podium camera on the results
+  drawFx(dt, camS.boostK); drawCoins(worldT); drawItems(dt, worldT); drawStars(worldT);
   if (state.coinPopT > 0 && (state.coinPopT -= dt) <= 0) el('coins').style.transform = 'scale(1)';
   if (el('coinN').textContent !== String(kart.coins || 0)) coinHud(false);
 
   // ---- HUD
-  drawMini(k);
+  drawMini(k); itemHud(dt);
+  if (IFX.flashT > 0) { IFX.flashT -= dt; const f = el('flash'); if (f) f.style.opacity = Math.max(0, IFX.flashT / 0.36) * 0.75; } else if (IFX.flashT > -1) { IFX.flashT = -1; const f = el('flash'); if (f) f.style.opacity = 0; }
   { const cs = el('course'), on = !DEMO && !SEL.open && (state.phase === 'count' || (state.phase === 'race' && k.t < 2.5 && k.mode !== 'drift')); if (cs && cs._on !== on) { cs._on = on; cs.style.opacity = on ? 1 : 0; } } // the course name under the countdown, gone before the first drift bar
   const lapN = Math.min(LAPS, k.lap + 1);
   el('lap').textContent = DEMO ? 'DEMO' : `LAP ${lapN}/${LAPS}`;
@@ -934,7 +1202,7 @@ function render(dt, a, inp) {
     AU.grass.gain.setTargetAtTime(k.surface === 'grass' && k.speed > 3 ? 0.18 : 0, t, 0.05);
     if (AU.music) { const M = AU.music; if (AU.duckT > 0) { AU.duckT -= dt; if (AU.duckT <= 0) musicRestart(1.06); } // final lap: sting, then the loop restarts 6 % faster (about a semitone up)
       const lvl = state.phase === 'count' ? (DEMO ? 0.22 : 0) : state.phase === 'race' ? (AU.duckT > 0 ? 0.04 : 0.34) : 0.22; // levels set offline: the loop is -15.7 LUFS (round 48's fight-night theme was matched to the old calypso), so x0.34 puts the music about 2.5 dB under the engine at full speed
-      M.g.gain.setTargetAtTime(state.paused ? 0 : lvl, t, AU.duckT > 0 || state.phase === 'count' || (state.phase === 'race' && k.t < 0.3) ? 0.03 : 0.3);
+      if (AU.flashT > 0) AU.flashT -= dt; M.g.gain.setTargetAtTime(state.paused ? 0 : lvl * (AU.flashT > 0 ? 0.25 : 1), t, AU.duckT > 0 || state.phase === 'count' || (state.phase === 'race' && k.t < 0.3) ? 0.03 : 0.3);
       // section mixes (rhythm / chords / lead / high lead, lowpass, cave echo send): the lap plays as three acts
       const SEC = { hill: 'hills', cliff: 'hills', headland: 'hills', cave: 'cave', air: 'glide', beach: 'beach', causeway: 'beach' }, MIX = { town: [1, 1, 1, 0, 20000, 0], hills: [1, 0.6, 1, 0.7, 20000, 0], cave: [1, 0, 0.8, 0, 650, 0.3], glide: [0.5, 1, 1, 1, 20000, 0], beach: [1, 1, 1, 0.35, 20000, 0] };
       const mx = MIX[state.phase === 'race' || DEMO ? SEC[zoneOf(S[k.idx].s)] || 'town' : 'town'];
@@ -1018,7 +1286,7 @@ function stripRun(kind) {
     const inp = { accel: true, analog: true, drift: inDrift, steer: inDrift ? (t < hopAt + 0.12 ? 1 : steerHold) : 0 };
     prev = { x: kart.x, z: kart.z, h: kart.heading, y: kart.y };
     SIM.stepKart(kart, inp, track, T.dt);
-    for (const e of kart.events) { if (e === 'hop') squash = 1; else if (e === 'land') { squash = -0.8; puff(5); } else if (e.startsWith('tier')) burst(+e[4]); else if (e.startsWith('boost')) camS.kick = 1; }
+    for (const e of kart.events) { RACER_ANIM.event(PA, e, kart); if (e === 'land') puff(5); else if (e.startsWith('tier')) burst(+e[4]); else if (e.startsWith('boost')) camS.kick = 1; }
     render(T.dt, 1, inp);
     const ci = caps.indexOf(f);
     if (ci >= 0) {
@@ -1033,7 +1301,7 @@ function stripRun(kind) {
 }
 addEventListener('keydown', e => { const c = el('strip'); if (c && c.style.display !== 'none' && e.code === 'Escape') c.style.display = 'none'; });
 requestAnimationFrame(frame);
-window.__game = { tourRun, resRows,  get kart() { return kart; }, get playerId() { return PLAYER_ID; }, get racer() { return RACER; }, setPlayerRacer, lines: LINES, lineWant, select: { show: openSelect, pick: selHighlight, confirm: selConfirm, back: selBack, move: selMove, key: selKey, state: SEL }, titleGo, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; } };
+window.__game = { anim: { get player() { return PA; }, RACER_ANIM, AN, RC, get stars() { return starsShown; }, animOf, exhaustCount: () => puffN }, get items() { return IST; }, ITEMS, itemDrawCalls, itemEvent, IM, IFX, tourRun, resRows,  get kart() { return kart; }, get playerId() { return PLAYER_ID; }, get racer() { return RACER; }, setPlayerRacer, lines: LINES, lineWant, select: { show: openSelect, pick: selHighlight, confirm: selConfirm, back: selBack, move: selMove, key: selKey, state: SEL }, titleGo, state, track, SIM, camera, audioInit, stripRun, WORLD, startRace, touchState, call, AU, rivals, racePlace, el, get callTxt() { return el('call').textContent; }, showResults, get resShown() { return RES_ON; }, get renderer() { return renderer; }, get scene() { return scene; } };
 }
 </script>
 </body>
